@@ -106,7 +106,7 @@ export function acceptQuest(s: SaveData, id: string): ActionResult {
 }
 
 /** 모아 오기 목표들이 가져갈 물건 */
-const collectCosts = (q: QuestDef) => q.goals.flatMap(g => (g.kind === 'collect' ? [{ id: g.item, n: g.n }] : []));
+const collectCosts = (q: QuestDef) => q.goals.flatMap(g => (g.kind === 'collect' && !g.keep ? [{ id: g.item, n: g.n }] : []));
 
 export function reportQuest(s: SaveData, id: string): ActionResult {
   const q = questDef(id);

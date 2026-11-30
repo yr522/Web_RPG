@@ -52,7 +52,7 @@ export interface Session {
   /** 인벤토리 칸을 캐릭터 자리 바닥에 버리기 */
   dropBag(index: number, n?: number): boolean;
   /** 컷신: 이야기용 진짜 몬스터 만들기 (x = 가운데), 붙잡아 둔 몬스터 풀기 */
-  spawnStory(x: number, elem: Element | null, tag?: string, mob?: MonsterId, elite?: EliteAffix[]): void;
+  spawnStory(x: number, elem: Element | null, tag?: string, mob?: MonsterId, elite?: EliteAffix[], footY?: number): void;
   holdAll(): void;
   releaseHeld(): void;
 }
@@ -157,7 +157,7 @@ export class LocalSession implements Session {
     void this.store.save(this.save);
     return true;
   }
-  spawnStory(x: number, elem: Element | null, tag?: string, mob?: MonsterId, elite?: EliteAffix[]) { this.world.spawnStory(x, elem, tag, true, mob, elite); }
+  spawnStory(x: number, elem: Element | null, tag?: string, mob?: MonsterId, elite?: EliteAffix[], footY?: number) { this.world.spawnStory(x, elem, tag, true, mob, elite, footY); }
   holdAll() { this.world.holdAll(); }
   releaseHeld() { this.world.releaseHeld(); }
 

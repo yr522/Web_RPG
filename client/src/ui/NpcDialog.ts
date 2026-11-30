@@ -39,6 +39,8 @@ import noxPortrait from '../../../assets/img/portrait/nox.png';
 import liamPortrait from '../../../assets/img/portrait/liam.png';
 import crowMalePortrait from '../../../assets/img/portrait/crow_male.png';
 import crowFemalePortrait from '../../../assets/img/portrait/crow_female.png';
+import selenaPortrait from '../../../assets/img/portrait/selena.png';
+import garonPortrait from '../../../assets/img/portrait/garon.png';
 import standSwordsman from '../../../assets/img/standing/swordsman/swordsman_male_neutral.png';
 import standMagician from '../../../assets/img/standing/magician/magician_female_neutral.png';
 import standArcher from '../../../assets/img/standing/archer/archer_male_neutral.png';
@@ -57,7 +59,7 @@ const NPC_PORTRAIT: Record<string, string> = {
   shop: moriPortrait, smith: smithPortrait, smith_daughter: smithDaughterPortrait, masha: mashaPortrait, choir_kid: choirKidPortrait, gatherer: gathererPortrait, sebastian: sebastianPortrait,
   // 메인스토리 1장 (2026-11-30). 모리(습격 컷신용)는 매점 모리 그림
   lord: fumbletonPortrait, pamal: pamalPortrait, nox: noxPortrait, liam: liamPortrait, mori: moriPortrait,
-  crow1: crowMalePortrait, crow2: crowFemalePortrait, crow3: crowMalePortrait, crow4: crowFemalePortrait };
+  crow1: crowMalePortrait, crow2: crowFemalePortrait, crow3: crowMalePortrait, crow4: crowFemalePortrait, selena: selenaPortrait, garon: garonPortrait };
 
 /** 교수님 메뉴에 나오는 퀘스트 */
 

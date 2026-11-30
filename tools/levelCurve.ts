@@ -48,10 +48,13 @@ const STEPS: Step[] = [
   { label: '생일 3 초대장 배달', quests: ['bd3'] },
   { label: '생일 4 날아간 악보 (들짐승 ~10)', quests: ['bd4'], kills: [['beast', 10]], want: [8.7, 9.5] },
   { label: '(선택) 폭죽 재료 원소 구슬 10개 (원소 슬라임 ~100)', optional: true, kills: [['slime_elem', 100]] },
-  // ---- 메인스토리 1장 「까마귀의 둥지」 상부 (9~12). Q6~Q10 은 다음 작업 ----
+  // ---- 메인스토리 1장 「까마귀의 둥지」 상부 (9~12). 무색 원석 5개(20%) → 돌게 ~25마리 ----
   { label: '1장 Q1~Q2 도난당한 물건의 행방', quests: ['c1q1', 'c1q2'] },
   { label: '1장 Q3~Q4 안개 늪지대 (독개구리 10 · 늪지 덩굴 10)', quests: ['c1q3', 'c1q4'], kills: [['swamp_frog', 10 * AROUND], ['swamp_vine', 10 * AROUND]] },
   { label: '1장 Q5 광산 뒷갱도 초입 (두더지 10)', quests: ['c1q5'], kills: [['mine_mole', 10 * AROUND]], want: [10.3, 11] },
+  { label: '1장 Q6~Q7 광부들·돌게 (~25)', quests: ['c1q6', 'c1q7'], kills: [['stone_crab', 25]] },
+  { label: '1장 Q8 마나폰', quests: ['c1q8'], kills: [['manaphone', 1]] },
+  { label: '1장 Q9~Q10 파말 보고·저마다의 밤', quests: ['c1q9', 'c1q10'], want: [11.8, 12.5] },
 ];
 
 /** 레벨을 소수로 (12.5 = Lv 12 에서 다음 레벨 경험치 절반) */

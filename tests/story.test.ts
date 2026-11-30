@@ -318,6 +318,42 @@ describe('메인스토리 1장 상부: 습격 → Q1 ~ Q5', () => {
       expect(questState(s, 'c1q5')).toBe('done');
       expect(visible(s, 'mine_mid', 'liam')).toBe(true);
       expect(mapPortals(s, 'mine_entry').some(pt => pt.to === 'mine_mid')).toBe(true);
+      // Q6: 중층에서 리암 → 광부와 대화 → 리암 (광부들 탈출) → Q7
+      expect(visible(s, 'mine_mid', 'miner_a')).toBe(true);
+      talk(s, 'liam');
+      expect(questState(s, 'c1q6')).toBe('active');
+      talk(s, 'miner_b');
+      expect(questState(s, 'c1q6')).toBe('ready');
+      talk(s, 'liam');
+      expect(questState(s, 'c1q6')).toBe('done');
+      expect(questState(s, 'c1q7')).toBe('active');
+      expect(visible(s, 'mine_mid', 'miner_a')).toBe(false);
+      // Q7: 무색 원석 5개 (보고해도 안 가져감) → 마나폰이 발판에
+      addItem(s, 'colorless_ore', 5);
+      expect(questState(s, 'c1q7')).toBe('ready');
+      talk(s, 'liam');
+      expect(questState(s, 'c1q7')).toBe('done');
+      expect(countItem(s, 'colorless_ore')).toBe(5);
+      expect(visible(s, 'mine_mid', 'phone_idle')).toBe(true);
+      // Q8: 리암 → 마나폰(이름표) 처치 → 해킹당한 마나폰 → 원격 통신 → Q9
+      talk(s, 'liam');
+      expect(questState(s, 'c1q8')).toBe('active');
+      expect(visible(s, 'mine_mid', 'phone_idle')).toBe(false);
+      questsOnKill(s, 'manaphone', 'c1_phone');
+      expect(questState(s, 'c1q8')).toBe('ready');
+      playCut(s, questDef('c1q8')!.readyScene!.cutscene);
+      expect(visible(s, 'mine_mid', 'hacked_phone')).toBe(true);
+      talk(s, 'hacked_phone');
+      expect(questState(s, 'c1q8')).toBe('done');
+      expect(questState(s, 'c1q9')).toBe('ready');
+      // Q9: 파말 보고 → Q10 (내 머리 위 !) → 기숙사 침대
+      talk(s, 'pamal');
+      expect(questState(s, 'c1q9')).toBe('done');
+      expect(npcMark(s, 'self')).toBe('!');
+      talk(s, 'self');
+      expect(questState(s, 'c1q10')).toBe('ready');
+      talk(s, 'bed');
+      expect(questState(s, 'c1q10')).toBe('done');
     });
   }
   it('직업마다 자기 소중한 물건 대사만 나옴', () => {

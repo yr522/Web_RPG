@@ -13,7 +13,7 @@ export type QuestGoal = (
   /** 몬스터 처치. mob: 몬스터 종류 (없으면 아무거나). tag 가 있으면 그 이름표 몬스터만 셈 (보스 등, 컷신의 fight 로 나옴) */
   | { kind: 'kill'; mob?: MonsterId; n: number; tag?: string }
   /** 물건 모아 오기 (가방에 있는 개수로 셈, 보고할 때 가져감) */
-  | { kind: 'collect'; item: string; n: number }
+  | { kind: 'collect'; item: string; n: number; /** 보고할 때 가져가지 않음 (나중에도 쓰는 재료) */ keep?: boolean }
   /** 누구에게 말 걸기 (그 NPC 대사에 { do: { quest: 'report' } } 가 있어야 끝남) */
   | { kind: 'talk'; npc: string }
   /** 어느 맵에 가 보기 */
@@ -238,6 +238,29 @@ export const QUESTS: QuestDef[] = [
   {
     id: 'c1q5', name: '어둠 속의 방해꾼', main: true, desc: '우회 갱도의 광산 두더지를 처치하고, 안쪽 옛 환기구 레버를 당기자.', giver: 'liam', where: 'mine_entry',
     goals: [{ kind: 'kill', mob: 'mine_mole', n: 10 }, { kind: 'flags', flags: ['c1_lever'], label: '옛 환기구 레버 작동' }], reward: { exp: 800, gold: 1500 },
+  },
+  {
+    id: 'c1q6', name: '봉쇄된 갱도의 증언', main: true, desc: '중층에 갇혀 있던 영지 광부들의 이야기를 듣고 리암에게 알리자.', giver: 'liam', where: 'mine_mid',
+    goals: [{ kind: 'flags', flags: ['c1_miners'], label: '영지 광부들과 대화' }], reward: { exp: 300 },
+  },
+  {
+    // 무색 원석은 나중에도 쓰는 재료라 보고할 때 가져가지 않음 (keep)
+    id: 'c1q7', name: '껍데기를 뒤집어쓴 방해꾼', main: true, desc: '중층 폐기 구역의 돌게를 처치하고 무색 원석을 모아 리암에게 보여 주자.', giver: 'liam', where: 'mine_mid',
+    goals: [{ kind: 'collect', item: 'colorless_ore', n: 5, keep: true }], reward: { exp: 500, gold: 2000 },
+  },
+  {
+    // 마나폰(이름표 c1_phone)을 쓰러뜨리면 그 자리에 해킹당한 마나폰 → 말을 걸면 원격 통신 컷신
+    id: 'c1q8', name: '마나폰 해킹 작전', main: true, desc: '중층 발판 위의 마나폰을 쓰러뜨리고, 해킹당한 마나폰에 접속하자.', giver: 'liam', where: 'mine_mid',
+    goals: [{ kind: 'kill', n: 1, tag: 'c1_phone', text: '마나폰 격파' }, { kind: 'talk', npc: 'hacked_phone' }], reward: { exp: 500 },
+    readyScene: { map: 'mine_mid', x: 700, cutscene: 'c1_hacked' }, next: 'c1q9',
+  },
+  {
+    id: 'c1q9', name: '광산의 진상 보고', main: true, desc: '영지 마을의 파말에게 광산에서 알아낸 사실을 보고하자.', giver: 'pamal', where: 'town',
+    goals: [{ kind: 'talk', npc: 'pamal' }], reward: { exp: 400, gold: 1500 },
+  },
+  {
+    id: 'c1q10', name: '저마다의 밤', main: true, desc: '기숙사 방으로 돌아가서 쉬자.', giver: 'self', where: 'dorm',
+    goals: [{ kind: 'talk', npc: 'bed' }], reward: { exp: 200 },
   },
 
   // ---- 교수님 일일 퀘스트 (2026-11-21, 예전 반복 퀘스트 q1·q2 대신. 범용 하나: 아무 몬스터나. 마릿수·보상 임시) ----

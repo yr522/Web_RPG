@@ -35,7 +35,7 @@ export type MapId = 'school' | 'field' | 'field2' | 'crossroad' | 'guard_a' | 'g
   | 'school_hall' | 'school_hallway' | 'classroom_sword' | 'classroom_magic' | 'classroom_bow' | 'my_workshop' | 'road'
   | 'dungeon1' | 'dungeon2' | 'dungeon3' | 'training' | 'town' | 'honey_field' | 'gather_test'
   | 'auditorium' | 'training_wing' | 'training_room' | 'training_joint' | 'training_joint2'
-  | 'swamp' | 'mine_entry' | 'mine_mid';
+  | 'swamp' | 'mine_entry' | 'mine_mid' | 'refinery';
 
 export interface MapDef {
   name: string;
@@ -185,6 +185,8 @@ const STOLEN: [string, number, number | undefined, string][] = [
   ['c1_goods4', ROAD.right + ROAD.w - 140, ROAD.y, '(털실 뭉치다. 이것도 아니다.)'],
   ['c1_goods5', 1120, undefined, '(빵 바구니다. 내 물건은 여기 없다.)'],
 ];
+/** 1장 광산 뒷갱도 중층: 마나폰이 나타나는 빈 발판 (가운데, 발 높이) */
+const MID_PHONE = { x: 860, y: 340 };
 /** 원소 슬라임 서식지 왼쪽 위 발판 (꿀 슬라임 서식지 포탈) */
 const FIELD2_HONEY = { x: 40, y: 240, w: 170, portal: 110 };
 /** 학교 복도 그림 속 강의실 문 자리 (왼쪽부터 검술과 · 마법학과 · 궁술과 · 나중 직업 2개) */
@@ -503,12 +505,32 @@ export const MAPS: Record<MapId, MapDef> = {
       { x: 640, mob: 'mine_mole', y: 300 }, { x: 980, mob: 'mine_mole', y: 240 },
     ],
   },
-  // 광산 뒷갱도 중층 (내용은 다음 작업: 광부들·돌게·마나폰)
+  // 광산 뒷갱도 중층: 왼쪽 = 리암·갇혀 있던 광부들 (Q6 끝나면 탈출), 가운데 빈 발판 = 마나폰 (Q7~Q8), 오른쪽 = 폐기 구역 돌게
   mine_mid: {
     name: '광산 뒷갱도 중층', width: 1500, indoor: true, bgColor: 0x1d1820,
-    platforms: [],
+    platforms: [{ x: MID_PHONE.x - 100, y: MID_PHONE.y, w: 200 }, { x: 1180, y: 360, w: 200 }],
     portals: [{ x: 70, to: 'mine_entry', toX: 1360, label: '광산 뒷갱도 초입' }],
-    npcs: [{ id: 'liam', x: 260, when: { quest: 'c1q5', state: 'done' } }],
+    npcs: [
+      { id: 'liam', x: 260, when: { quest: 'c1q5', state: 'done' } },
+      ...(['miner_a', 'miner_b', 'miner_c'] as const).map((id, i) => ({ id, x: 360 + i * 70, when: { all: [{ quest: 'c1q5', state: 'done' }, { not: { quest: 'c1q6', state: 'done' } }] } as Cond })),
+      // 빈 발판 위 마나폰 (Q7 보고 ~ Q8 받기 전), 쓰러뜨린 자리의 해킹당한 마나폰 (Q8 보고 전)
+      { id: 'phone_idle', x: MID_PHONE.x, y: MID_PHONE.y, when: { all: [{ quest: 'c1q7', state: 'done' }, { quest: 'c1q8', state: 'none' }] } },
+      { id: 'hacked_phone', x: MID_PHONE.x, y: MID_PHONE.y, when: { quest: 'c1q8', state: 'ready' } },
+    ],
+    signs: [],
+    spawns: [
+      ...[1060, 1180, 1300, 1420].map(x => ({ x, mob: 'stone_crab' as const })),
+      { x: 1230, mob: 'stone_crab', y: 300 }, { x: 1330, mob: 'stone_crab', y: 300 },
+    ],
+    // Q8 하는 중에 다시 들어오면 마나폰이 다시 나옴
+    enterScene: [{ when: { quest: 'c1q8', state: 'active' }, cutscene: 'c1_phone_fight' }],
+  },
+  // 제련소 내부 (원격 통신 컷신 전용 장면 맵): 테이블 위 마나폰 옆의 셀레나·수나, 뒤의 가론. 오른쪽 끝 = 혹시 남으면 중층으로
+  refinery: {
+    name: '제련소', width: 1400, indoor: true, safe: true, bgColor: 0x2c1e18,
+    platforms: [],
+    portals: [{ x: 1340, to: 'mine_mid', toX: MID_PHONE.x - 40, label: '광산 뒷갱도 중층' }],
+    npcs: [{ id: 'garon', x: 300 }, { id: 'selena', x: 380 }, { id: 'refinery_phone', x: 450 }, { id: 'suna', x: 520 }],
     signs: [],
     spawns: [],
   },
@@ -684,5 +706,5 @@ export const MAP_BGM: Partial<Record<MapId, string>> = {
   // 골렘 보스
   golem_room: 'GelimerLab', golem_scene: 'GelimerLab',
   // 메인스토리 1장 상부 (2026-11-30, 임시)
-  swamp: 'MoonlightShadow', mine_entry: 'LowGradeOre', mine_mid: 'LowGradeOre',
+  swamp: 'MoonlightShadow', mine_entry: 'LowGradeOre', mine_mid: 'LowGradeOre', refinery: 'LowGradeOre',
 };

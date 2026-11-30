@@ -98,6 +98,10 @@ interface Actor {
   home: number; x: number; face: 1 | -1; to: number | null; speed: number; pose: Motion | null; t: number;
   /** 점프 중 경과 시간 (null = 땅) */
   jumpT: number | null;
+  /** 발이 닿는 높이 (발판 위 NPC, 없으면 땅) */
+  ground?: number;
+  /** 몬스터 그림을 쓰는 대화 NPC (TALK_NPCS 의 look) */
+  mobLook?: boolean;
   /** 그림 크기 배율 (대화 NPC 의 scale, 없으면 1) */
   scale?: number;
   /** 동급생: 그 직업 플레이어 그림 (root 는 이 그림의 root) */
@@ -400,7 +404,8 @@ export class GameScene extends Phaser.Scene implements Stage {
     for (const a of this.actors.values()) if (a.kind === 'mob') { a.root.destroy(); a.label.destroy(); }
     this.actors.clear();
     for (const n of mapNpcs(save, world.mapId)) {
-      const x = n.x, y = GROUND_Y;
+      // y = 발 높이 (발판 위 NPC 는 maps.ts 의 y)
+      const x = n.x, y = n.y ?? GROUND_Y;
       // 터치·클릭으로 대화
       const zone = this.add.zone(x, y - 55, n.id === 'shop' ? 132 : n.id === 'bed' ? 190 : 80, n.id === 'bed' ? 110 : 125).setInteractive({ useHandCursor: true });
       zone.on('pointerdown', () => {
@@ -413,12 +418,22 @@ export class GameScene extends Phaser.Scene implements Stage {
       if (n.id === 'prof') {
       }
       if (n.id === 'prof' || (TALK_NPCS[n.id] && TALK_NPCS[n.id].prop !== 'bed')) {
-        const qm = this.makeQuestMark().setPosition(x, GROUND_Y - QMARK_NPC_TOP).setVisible(false);
+        const qm = this.makeQuestMark().setPosition(x, y - QMARK_NPC_TOP).setVisible(false).setData('y', y);
         this.mapLayer.add(qm);
         this.npcMarks.set(n.id, qm);
       }
       // 교수님은 이야기 대사가 있어도 그림은 교수님 그대로
       const talk = n.id === 'prof' || n.id === 'smith' || n.id === 'shop' ? undefined : TALK_NPCS[n.id];
+      if (talk?.look) {
+        // 몬스터 그림을 쓰는 대화 NPC (마나폰 등)
+        const m = talk.look, root = this.add.sprite(x, y + 1, mobTexture(m, null), 0).setOrigin(0.5, 1).setDepth(4);
+        root.setScale(MONSTERS[m].h / root.frame.height);
+        const label = this.text(talk.name, 12, '#fff').setOrigin(0.5, 0).setPosition(x, y + 6);
+        this.mapLayer.add(root);
+        this.mapLayer.add(label);
+        this.actors.set(`npc:${n.id}`, { kind: 'npc', root, label, elem: null, home: x, x, face: -1, to: null, speed: 0, pose: null, t: 0, jumpT: null, ground: y, mobLook: true });
+        continue;
+      }
       if (talk?.prop === 'lever') {
         // 레버 (임시 그림): 받침 + 손잡이. 당긴 뒤(c1_lever)에는 손잡이가 반대로
         const pulled = (save.flags.c1_lever ?? 0) > 0, k = pulled ? 1 : -1;
@@ -439,7 +454,7 @@ export class GameScene extends Phaser.Scene implements Stage {
         av.update(0, x, y, -1, 'idle');
         this.mapLayer.add(av.root);
         this.mapLayer.add(label);
-        this.actors.set(`npc:${n.id}`, { kind: 'npc', root: av.root, label, elem: null, home: x, x, face: -1, to: null, speed: 0, pose: null, t: 0, jumpT: null, av });
+        this.actors.set(`npc:${n.id}`, { kind: 'npc', root: av.root, label, elem: null, home: x, x, face: -1, to: null, speed: 0, pose: null, t: 0, jumpT: null, av, ground: y });
         continue;
       }
       if (talk) {
@@ -449,7 +464,7 @@ export class GameScene extends Phaser.Scene implements Stage {
         if (talk.scale) root.setScale(AVATAR_SCALE * -1 * talk.scale, AVATAR_SCALE * talk.scale);
         this.mapLayer.add(root);
         this.mapLayer.add(label);
-        this.actors.set(`npc:${n.id}`, { kind: 'npc', root, label, elem: null, home: x, x, face: -1, to: null, speed: 0, pose: null, t: 0, jumpT: null, scale: talk.scale });
+        this.actors.set(`npc:${n.id}`, { kind: 'npc', root, label, elem: null, home: x, x, face: -1, to: null, speed: 0, pose: null, t: 0, jumpT: null, scale: talk.scale, ground: y });
         continue;
       }
       if (n.id === 'storage') {
@@ -690,7 +705,7 @@ export class GameScene extends Phaser.Scene implements Stage {
     const bob = Math.sin(this.time.now / 200) * 3;
     for (const [id, c] of this.npcMarks) {
       const m: QuestMark = id === 'prof' ? professorMark(session.save, session.nowMs()) : npcMark(session.save, id, session.nowMs());
-      if (m && !this.cut.running) { this.setQuestMark(c, m); c.setVisible(true).setY(GROUND_Y - QMARK_NPC_TOP + bob); } else c.setVisible(false);
+      if (m && !this.cut.running) { this.setQuestMark(c, m); c.setVisible(true).setY((c.getData('y') ?? GROUND_Y) - QMARK_NPC_TOP + bob); } else c.setVisible(false);
     }
     this.updateFloats(dt);
 
@@ -894,7 +909,7 @@ export class GameScene extends Phaser.Scene implements Stage {
    */
   private updateActors(dt: number) {
     for (const a of this.actors.values()) {
-      const mob = a.kind === 'mob';
+      const mob = a.kind === 'mob' || !!a.mobLook;
       let frame = 0;
       if (a.to !== null) {
         const d = a.to - a.x, step = a.speed * dt;
@@ -902,7 +917,7 @@ export class GameScene extends Phaser.Scene implements Stage {
         a.t += dt;
         if (a.to !== null) frame = mob ? Math.floor(a.t * 6) % 2 : 1 + (Math.floor(a.t / 0.22) % 2);
       } else if (a.pose === 'crouch') frame = mob ? 2 : 4;
-      let y = GROUND_Y;
+      let y = a.ground ?? GROUND_Y;
       if (a.jumpT !== null) {
         a.jumpT += dt;
         const k = Math.min(1, a.jumpT / ACTOR_JUMP.time);
@@ -921,7 +936,7 @@ export class GameScene extends Phaser.Scene implements Stage {
         root.setPosition(a.x, y).setScale(AVATAR_SCALE * a.face * (a.scale ?? 1), AVATAR_SCALE * (a.scale ?? 1));
         for (const sp of root.list as Phaser.GameObjects.Sprite[]) sp.setFrame(frame);
       }
-      a.label.setPosition(a.x, GROUND_Y + 6);
+      a.label.setPosition(a.x, (a.ground ?? GROUND_Y) + 6);
     }
   }
 
@@ -979,7 +994,7 @@ export class GameScene extends Phaser.Scene implements Stage {
       const a = this.actors.get(who);
       if (a) {
         const lift = a.jumpT !== null ? Math.sin(Math.PI * Math.min(1, a.jumpT / ACTOR_JUMP.time)) * ACTOR_JUMP.h : 0;
-        b.update(dt, a.x, GROUND_Y - lift - (a.kind === 'mob' ? MOB_HEAD : AVATAR_HEAD) - 4);
+        b.update(dt, a.x, (a.ground ?? GROUND_Y) - lift - (a.kind === 'mob' || a.mobLook ? MOB_HEAD : AVATAR_HEAD) - 4);
         continue;
       }
       const n = mapNpcs(sv, wd.mapId).find(o => `npc:${o.id}` === who);
