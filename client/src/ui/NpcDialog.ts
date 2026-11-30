@@ -33,12 +33,15 @@ import gathererPortrait from '../../../assets/img/portrait/rabbit_gatherer.png';
 import mashaPortrait from '../../../assets/img/portrait/masha.png';
 import sebastianPortrait from '../../../assets/img/portrait/sebastian_nautral.png';
 import smithDaughterPortrait from '../../../assets/img/portrait/blacksmith_daughter.png';
+<<<<<<< HEAD
 import fumbletonPortrait from '../../../assets/img/portrait/fumbleton.png';
 import pamalPortrait from '../../../assets/img/portrait/pamal.png';
 import noxPortrait from '../../../assets/img/portrait/nox.png';
 import liamPortrait from '../../../assets/img/portrait/liam.png';
 import crowMalePortrait from '../../../assets/img/portrait/crow_male.png';
 import crowFemalePortrait from '../../../assets/img/portrait/crow_female.png';
+=======
+>>>>>>> f66f6ea0cd56c73d42c4a4bd55b9539487b9e616
 import standSwordsman from '../../../assets/img/standing/swordsman/swordsman_male_neutral.png';
 import standMagician from '../../../assets/img/standing/magician/magician_female_neutral.png';
 import standArcher from '../../../assets/img/standing/archer/archer_male_neutral.png';
