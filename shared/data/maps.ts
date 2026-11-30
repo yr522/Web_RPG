@@ -230,6 +230,8 @@ export const MAPS: Record<MapId, MapDef> = {
       { id: 'smith_daughter', x: 1465 },
       // 떠돌이 상인 (2026-11-21): 학교 앞
       { id: 'wanderer', x: 880 },
+      // 레이싱 걸 (2026-11-30): 탈것 상점
+      { id: 'racing_girl', x: 790 },
       // 튜토리얼을 끝내야 서 있음 (미니 챕터 시작)
       { id: 'mage_friend', x: 680, when: friend({ all: [{ quest: 'mg5', state: 'none' }, TUT_DONE] }) },
       // 미니 챕터를 끝내고 학교로 돌아옴

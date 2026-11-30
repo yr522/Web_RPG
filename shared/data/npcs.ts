@@ -33,7 +33,7 @@ export type DialogueStep =
   | { choices: { label: string; reply: DialogueStep[] }[] }
   | { do: Effect }
   | { cutscene: string }
-  | { open: 'coinShop' | 'npcShop' };
+  | { open: 'coinShop' | 'npcShop' | 'mountShop' };
 
 export type Cond =
   /** 플래그 값 비교 (없는 플래그 = 0) */
@@ -630,6 +630,18 @@ export const TALK_NPCS: Record<string, TalkNpcDef> = {
     name: '성형사',
     icon: '💄',
     dialogue: [],
+  },
+  // 레이싱 걸 (2026-11-30): 마법 학교 앞, 탈것 상점
+  racing_girl: {
+    name: '레이싱 걸',
+    icon: '🏁',
+    dialogue: [{
+      choices: [
+        { label: '누구세요?', reply: [{ line: '저는 레이싱 가문의 셋째, 레이싱 걸이라고 해요~' }] },
+        { label: '탈 것이란?', reply: [{ line: '이 드넓은 세계를 쉽게 이동하기 위해 만들어진 편리한 수단이죠~ 하나 장만해보세요~ 가격은 책임 못 지지만요!' }] },
+        { label: '구매하기', reply: [{ open: 'mountShop' }] },
+      ],
+    }],
   },
   // 대장장이의 딸 (2026-11-21): 대장장이 옆, 대화만 (준비 중)
   smith_daughter: {

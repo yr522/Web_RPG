@@ -19,10 +19,12 @@ export interface Command {
   /** 지금 누르고 있는 스킬 슬롯 (꾹 누르기·연타용) */
   skillHeld: SlotKey[];
   potionPressed: ('hp' | 'mp')[];
+  /** 탈것 타기·내리기 (V) */
+  mountPressed: boolean;
 }
 
 export const emptyCommand = (): Command => ({
-  move: 0, up: false, down: false, jumpPressed: false, upPressed: false, skillPressed: [], skillHeld: [], potionPressed: [],
+  move: 0, up: false, down: false, jumpPressed: false, upPressed: false, skillPressed: [], skillHeld: [], potionPressed: [], mountPressed: false,
 });
 
 export type GameEvent =

@@ -16,6 +16,9 @@ import { CUTSCENES } from '../data/cutscenes';
 import { timeInfo } from '../sim/clock';
 import type { SaveData } from '../sim/save';
 import { isEyeColor, isFace } from '../data/looks';
+import type { SubStatId } from '../data/substats';
+import { subUp } from './substats';
+import { MOUNTS, MOUNT_SHOP } from '../data/mounts';
 
 export type MenuAction =
   | { type: 'buy'; item: ItemId; n: number }
@@ -28,6 +31,10 @@ export type MenuAction =
   | { type: 'learn'; skill: string; element: Element | null }
   | { type: 'attend'; skill: string }
   | { type: 'stat'; stat: StatId }
+  /** 부스탯 1단계 올리기 */
+  | { type: 'subStat'; stat: SubStatId }
+  /** 레이싱 걸에게 탈것 사기 (한 번만) */
+  | { type: 'mountBuy'; mount: string }
   | { type: 'useReset' }
   /** 스킬 포인트로 배운 스킬 레벨 +1 */
   | { type: 'skillUp'; skill: string }
@@ -293,6 +300,20 @@ export function applyAction(s: SaveData, a: MenuAction, nowMs: number, rng: () =
       s.statPts--;
       s.stats[a.stat]++;
       return { ok: true, statsChanged: true };
+    }
+    case 'subStat': {
+      const why = subUp(s, a.stat);
+      return why ? fail(why) : { ok: true, statsChanged: true };
+    }
+    case 'mountBuy': {
+      const m = MOUNT_SHOP.includes(a.mount) ? MOUNTS[a.mount] : undefined;
+      if (!m) return fail('살 수 없는 탈것이야');
+      if (s.mounts.includes(a.mount)) return fail('이미 가진 탈것이야');
+      if (s.gold < m.price) return fail('골드가 부족해');
+      s.gold -= m.price;
+      s.mounts.push(a.mount);
+      s.mountPick ??= a.mount;
+      return { ok: true, banner: `${m.name} 구매!` };
     }
     case 'useReset': {
       if (!removeItem(s, 'reset')) return fail('초기화 주문서가 없어');

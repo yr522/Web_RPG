@@ -230,7 +230,8 @@ export class PlayerAvatar {
 
     if (!pose) {
       const walking = me.onGround && !me.action && Math.abs(me.vx) > 20;
-      const next: LoopName = me.downT > 0 ? 'down' : !me.onGround ? 'jump' : me.crouch ? 'crouch' : walking ? 'walk' : 'idle';
+      // 탈것을 타고 있으면 앉은 모습 (앉기 그림)
+      const next: LoopName = me.downT > 0 ? 'down' : me.data.riding ? 'crouch' : !me.onGround ? 'jump' : me.crouch ? 'crouch' : walking ? 'walk' : 'idle';
       if (next !== this.loop) { this.loop = next; this.t = 0; }
       this.t += dt;
       const l = LOOPS[this.loop];
