@@ -28,9 +28,13 @@
 //   { fx: { kind, at, to, y } }           코드로 그린 임시 연출: boom 폭발 · smoke 연기 · pulse 파동(붉은 기운) · paper 날리는 종이 · flag 떨어지는 깃발 · arrow 화살(at → to)
 //   { mob: { …, mob, elite } }            연출용 몬스터를 아무 몬스터로 (mob 없으면 슬라임), elite = 정예 특성
 //   단계마다 cls: [직업…]                   그 직업으로 할 때만 이 단계를 함
+//
+// 2026-11-30 메인스토리 1장에서 추가:
+//   { spawn: { mob, x, y, tag } }          그 자리에 진짜 몬스터 (y = 발 높이, 없으면 땅). 컷신이 끝나면 싸움 시작. tag = 이름표
+//   { go: { map, x } }                     플레이어를 다른 맵으로 옮김 (장면 전환: 다른 곳 비추기 → 다시 돌아오기). 앞뒤로 fade 를 같이 씀
 
 import type { Element } from './elements';
-import { GROUND_Y } from './maps';
+import { GROUND_Y, type MapId } from './maps';
 import type { Effect } from './npcs';
 import type { ClassId } from './classes';
 import type { EliteAffix, MonsterId } from './monsters';
@@ -57,6 +61,8 @@ export type CutStep = (
   | { fx: { kind: FxKind; at: CutX; to?: CutX; y?: number } }
   | { remove: Who }
   | { fight: { who: Who; tag?: string } }
+  | { spawn: { mob: MonsterId; x: number; y?: number; tag?: string } }
+  | { go: { map: MapId; x: number } }
   | { wait: number }
   | { do: Effect }
 ) & { wait?: number | false; cls?: ClassId[] };
@@ -185,8 +191,147 @@ const TUT: Record<string, CutStep[]> = {
   ],
 };
 
+// ---- 메인스토리 1장 「까마귀의 둥지」 상부 (2026-11-30). 대사는 npcs.ts c1_scene, 마을 자리는 maps.ts town ----
+/** 습격 때 까마귀단 졸개 넷 */
+const CROWS = ['npc:crow1', 'npc:crow2', 'npc:crow3', 'npc:crow4'] as const;
+const C1: Record<string, CutStep[]> = {
+  // 잔치 당일: 생일 준비(bd1~bd4)를 다 끝내고 마을에 들어오면 (town enterScene)
+  c1_raid: [
+    { do: { flag: 'c1_rs', set: 0 } },
+    { lock: true },
+    { ui: false },
+    // 마을 입구: 모리가 떠돌이 책 상인에게서 입문서를 삼
+    { cam: { x: 270, zoom: 1.3, time: 0.8 } },
+    { talk: 'c1_scene' },
+    // 잔치 준비가 끝난 마을을 왼쪽에서 오른쪽으로
+    { cam: { x: 300, zoom: 1.15, time: 0.6 } },
+    { cam: { x: 1400, zoom: 1.15, time: 3.5 } },
+    // 광장 단상의 영주님
+    { cam: { x: 'npc:lord', zoom: 1.25, time: 1 } },
+    { talk: 'c1_scene' },
+    // 오른쪽(카메라 밖)에서 졸개들이 걸어 들어옴
+    { cam: { x: 1250, zoom: 1.1, time: 0.8 }, wait: false },
+    { walk: { who: CROWS[0], to: 1230, speed: 220 }, wait: false },
+    { walk: { who: CROWS[1], to: 1310, speed: 220 }, wait: false },
+    { walk: { who: CROWS[2], to: 1390, speed: 220 }, wait: false },
+    { walk: { who: CROWS[3], to: 1470, speed: 220 } },
+    { talk: 'c1_scene' },
+    ...CROWS.map((who, i): CutStep => ({ say: { who, text: '네!', life: 1.6 }, wait: i === CROWS.length - 1 ? 1.2 : 0.12 })),
+    { talk: 'c1_scene' },
+    // 졸개들이 각자 NPC 에게 다가감 → 페이드 (그림이 생기면 장식이 뜯긴 마을로)
+    { walk: { who: CROWS[0], to: 'npc:pamal', speed: 260 }, wait: false },
+    { walk: { who: CROWS[1], to: 'npc:smith', speed: 260 }, wait: false },
+    { walk: { who: CROWS[2], to: 'npc:lord', speed: 260 }, wait: false },
+    { walk: { who: CROWS[3], to: 'npc:sebastian', speed: 260 }, wait: 1.2 },
+    { fade: 'out', time: 0.8 },
+    { do: { flag: 'c1_raid', set: 1 } },
+    { wait: 0.4 },
+    { cam: 'follow', time: 0.1 },
+    { fade: 'in', time: 0.8 },
+  ],
+  // Q1: 파말에게 피해 상황 보고 → 녹스 난입·소매치기 (파말 대화에서)
+  c1_nox: [
+    { do: { flag: 'c1_s', set: 0 } },
+    { lock: true },
+    { ui: false },
+    // 파말과 플레이어를 비추는 줌 인, 플레이어 위치 조정
+    { walk: { who: 'player', to: 910 } },
+    { face: { who: 'player', dir: 1 } },
+    { cam: { x: 935, zoom: 1.3, time: 0.8 } },
+    { talk: 'c1_scene' },
+    // 녹스가 왼쪽(카메라 밖)에서 걸어 들어옴 (토막 1 이 켜지면 마을에 나타남)
+    { wait: 0.2 },
+    { cam: { x: 880, zoom: 1.2, time: 0.6 }, wait: false },
+    { walk: { who: 'npc:nox', to: 845, speed: 260 } },
+    { face: { who: 'npc:nox', dir: 1 } },
+    { face: { who: 'player', dir: -1 } },
+    { talk: 'c1_scene' },
+    // 맞장구치며 플레이어 곁을 스치듯 지나간 뒤, 손을 흔들며 화면 밖으로
+    { walk: { who: 'npc:nox', to: 'player', speed: 200 } },
+    { wait: 0.3 },
+    { walk: { who: 'npc:nox', to: 120, speed: 240 } },
+    { talk: 'c1_scene' },
+    // 카메라를 왼쪽으로: 녹스가 이쪽을 보며
+    { face: { who: 'npc:nox', dir: 1 } },
+    { cam: { x: 'npc:nox', zoom: 1.3, time: 1 } },
+    { talk: 'c1_scene' },
+    { fade: 'out', time: 0.6 },
+    { cam: 'follow', time: 0.1 },
+    { fade: 'in', time: 0.6 },
+    { talk: 'c1_scene' },
+  ],
+  // Q7 보고 직후: 중층 빈 발판 위에 마나폰이 불쑥 (Q7 이 끝나면 발판에 나타남)
+  c1_phone: [
+    { lock: true },
+    { ui: false },
+    { wait: 0.3 },
+    { cam: { x: 'npc:phone_idle', zoom: 1.4, time: 0.8 } },
+    { say: { who: 'npc:phone_idle', text: '삐삐, 삐삐. 침입자인가?', life: 2.6 }, wait: 2.4 },
+    { cam: 'follow', time: 0.6 },
+  ],
+  // Q8 받기 (또는 Q8 중에 중층에 다시 들어옴): 발판 위 마나폰이 진짜 몬스터로
+  c1_phone_fight: [
+    { lock: true },
+    { ui: false },
+    { wait: 0.3 },
+    { cam: { x: 860, zoom: 1.2, time: 0.6 } },
+    { spawn: { mob: 'manaphone', x: 860, y: 340, tag: 'c1_phone' } },
+    { wait: 0.6 },
+    { cam: 'follow', time: 0.5 },
+  ],
+  // Q8: 마나폰을 쓰러뜨림 → 스파크와 함께 잠금이 풀리고 그 자리에 해킹당한 마나폰 (readyScene)
+  c1_hacked: [
+    { lock: true },
+    { ui: false },
+    { wait: 0.3 },
+    { cam: { x: 860, zoom: 1.3, time: 0.6 } },
+    { fx: { kind: 'boom', at: 860, y: 300 } },
+    { wait: 0.8 },
+    { talk: 'c1_scene' },
+    { cam: 'follow', time: 0.5 },
+  ],
+  // Q8: 해킹당한 마나폰에 접속 → 카메라가 제련소 내부로 (셀레나·수나) → 치지직, 다시 중층으로
+  c1_remote: [
+    { do: { flag: 'c1_rm', set: 0 } },
+    { do: { flag: 'c1_hk', set: 1 } },
+    { lock: true },
+    { ui: false },
+    { fade: 'out', time: 0.5 },
+    { go: { map: 'refinery', x: 1300 } },
+    { cam: { x: 420, zoom: 1.4, time: 0.1 } },
+    { fade: 'in', time: 0.6 },
+    { talk: 'c1_scene' },
+    { fx: { kind: 'smoke', at: 450 } },
+    { wait: 0.4 },
+    { fade: 'out', time: 0.3 },
+    { go: { map: 'mine_mid', x: 820 } },
+    { cam: { x: 'player', zoom: 1.2, time: 0.1 } },
+    { fade: 'in', time: 0.5 },
+    { talk: 'c1_scene' },
+  ],
+  // Q10: 기숙사 침대 → 직업별 독백 → 페이드
+  c1_night: [
+    { lock: true },
+    { ui: false },
+    { cam: { x: 'player', zoom: 1.3, time: 0.8 } },
+    { talk: 'c1_scene' },
+    { fade: 'out', time: 1.2 },
+    { wait: 0.8 },
+    { cam: 'follow', time: 0.1 },
+    { fade: 'in', time: 0.8 },
+  ],
+  // Q3: 안개 늪지대에 처음 들어오면 리암이 멈춰 세움 (swamp enterScene)
+  c1_swamp: [
+    { lock: true },
+    { ui: false },
+    { cam: { x: 'npc:liam', zoom: 1.25, time: 0.8 } },
+    { talk: 'liam' },
+  ],
+};
+
 export const CUTSCENES: Record<string, CutStep[]> = {
   ...TUT,
+  ...C1,
   mg_steal: steal('npc:mage_friend'),
   // 마법사 직업: 동급생 검사와 함께
   mg_steal_w: steal('npc:warrior_friend'),

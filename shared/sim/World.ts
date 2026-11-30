@@ -184,9 +184,10 @@ export class World implements SkillWorld {
    * 이야기용 몬스터: 컷신이 그 자리에 진짜 몬스터를 만든다. 한 번만 나오고, held 면 컷신이 끝날 때까지 가만히.
    * x = 가운데. 만든 몬스터 id 를 돌려준다.
    */
-  spawnStory(x: number, elem: Element | null, tag?: string, held = true, mob?: MonsterId, elite?: EliteAffix[]) {
+  spawnStory(x: number, elem: Element | null, tag?: string, held = true, mob?: MonsterId, elite?: EliteAffix[], footY?: number) {
     const m: MonsterId = mob ?? (elem ? 'slime_elem' : 'slime');
-    const e = this.spawnEnemy(m, x - MONSTERS[m].w / 2, elem);
+    // footY: 발이 닿는 높이 (발판 위 등, 없으면 땅)
+    const e = this.spawnEnemy(m, x - MONSTERS[m].w / 2, elem, footY === undefined ? undefined : footY - MONSTERS[m].h - 1);
     e.tag = tag; e.held = held; e.once = true;
     if (elite?.length) { this.makeElite(e, elite); e.x = x - e.w / 2; e.y = GROUND_Y - e.h; }
     return e.id;
@@ -1440,10 +1441,12 @@ export class World implements SkillWorld {
   }
 
   /** 줍기: 가방에 넣고(자리가 없으면 그대로) 영영 사라짐, 줍기 목표 숫자 */
-  private takePickup(p: PlayerState, o: { id: string; x: number; y?: number; item: string }) {
+  private takePickup(p: PlayerState, o: { id: string; x: number; y?: number; item: string; say?: string }) {
     if (!addItem(p.data, o.item)) return this.warn(p, BAG_FULL);
     p.data.flags[`got_${o.id}`] = 1;
     this.float(o.x, (o.y ?? GROUND_Y) - 40, `+${itemDef(o.item)?.name ?? o.item}`, '#ffffff', 15, 0.8);
+    // 주울 때 혼잣말 (maps.ts pickups 의 say)
+    if (o.say) this.events.push({ type: 'say', who: p.id, text: o.say, life: 3 });
     for (const q of questsOnGather(p.data, o.item)) this.questReady(p, q);
   }
 

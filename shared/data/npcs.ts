@@ -1,6 +1,7 @@
 // 대화 NPC 와 대사 (교수님·매점 모리는 메뉴가 있는 특수 NPC 라 여기 없음)
 //
 // 대사 쓰는 법: 위에서부터 차례로 나온다.
+//   { line: '대사', cls: ['mage'] }  → 그 직업으로 할 때만 나오는 대사. 글 안의 {이름} 은 플레이어 이름으로 바뀜
 //   { line: '대사' }                  → 대사 한 줄 (누르면 다음)
 //   { line: '대사', who: 'player' }   → 플레이어가 하는 말 (이름 자리에 플레이어 이름)
 //   { line: '대사', who: 'NPC id' }   → 다른 NPC 가 하는 말 (이름 자리에 그 NPC 이름)
@@ -27,7 +28,8 @@ export type Effect =
   | { gold: number };
 
 export type DialogueStep =
-  | { line: string; who?: string }
+  /** cls: 이 직업으로 할 때만 나오는 대사. 글 안의 {이름} = 플레이어 이름 */
+  | { line: string; who?: string; cls?: ClassId[] }
   | { choices: { label: string; reply: DialogueStep[] }[] }
   | { do: Effect }
   | { cutscene: string }
@@ -63,8 +65,8 @@ export interface TalkNpcDef {
   talks?: { when: Cond; steps: DialogueStep[] }[];
   /** 플레이어가 다가오면 머리 위에 잠깐 뜨는 말풍선 */
   bubble?: { text: string; life: number };
-  /** 사람이 아니라 물건 (임시 그림) */
-  prop?: 'bed';
+  /** 사람이 아니라 물건 (임시 그림). bed = 배경 그림 속 침대 (안 보임), lever = 코드로 그린 레버 */
+  prop?: 'bed' | 'lever';
   /** 그림 색 (임시 그림을 어둡게 등) */
   tint?: number;
   /** 그림 크기 배율 (작은 NPC 등, 없으면 1) */
@@ -73,6 +75,8 @@ export interface TalkNpcDef {
   guide?: boolean;
   /** 그 직업 플레이어 그림으로 (동급생). 없으면 임시 뼈대 그림 */
   avatar?: ClassId;
+  /** 이 몬스터 그림으로 (마나폰 등, 2026-11-30) */
+  look?: import('./monsters').MonsterId;
 }
 
 /** 튜토리얼(입학식)을 끝냈거나, 튜토리얼이 생기기 전에 미니 챕터를 시작한 캐릭터 (2026-11-25) */
@@ -109,6 +113,32 @@ const deliver = (id: string, reply: string, who?: string): { when: Cond; steps: 
     { do: { flag: `bd3_${id}`, set: 1 } },
   ],
 });
+
+// ---- 메인스토리 1장 「까마귀의 둥지」 상부 (2026-11-30, 대사는 유저 시나리오 그대로) ----
+/** 까마귀단 습격 컷신을 본 뒤 (c1_raid) */
+export const C1_RAID_DONE: Cond = { flag: 'c1_raid', gte: 1 };
+/** 생일 준비(bd1~bd4)를 다 끝내고 아직 습격 전: 마을에 들어가면 습격 컷신 */
+export const C1_RAID_PENDING: Cond = { all: [...(['bd1', 'bd2', 'bd3', 'bd4'] as const).map(id => ({ quest: id, state: 'done' }) as Cond), { flag: 'c1_raid', lt: 1 }] };
+/** 장면 대화 한 토막 (컷신 talk 로 차례로 엶): flag 값이 n 일 때, 끝나면 n + 1 */
+const chunk = (flag: string, n: number, steps: DialogueStep[], extra?: Cond): { when: Cond; steps: DialogueStep[] } => ({
+  when: extra ? { all: [extra, { flag, eq: n }] } : { flag, eq: n },
+  steps: [...steps, { do: { flag, set: n + 1 } }],
+});
+/** Q6: 영지 광부들 (누구에게 말을 걸어도 같은 대화) */
+const MINERS: { when: Cond; steps: DialogueStep[] } = {
+  when: { all: [{ quest: 'c1q6', state: 'active' }, { flag: 'c1_miners', lt: 1 }] },
+  steps: [
+    { line: '어이쿠, 리암 대장! 그리고 마법학교 학생들까지! 정말 와 줬구만!', who: 'miner_a' },
+    { line: '제발 살려 줘! 출입구가 전부 봉쇄돼서 며칠째 여기서 꼼짝도 못 하고 갇혀 있었어!', who: 'miner_b' },
+    { line: '안심해. 우리가 밖으로 나갈 길을 열어 줄게. 그나저나 왜 너희만 안에 갇힌 거지?', who: 'cls:warrior' },
+    { line: '며칠 전 검은 천칭 상회 놈들이 영주님 직인이 찍힌 계약서를 들고 와선 광부들을 내쫓았는데…… 하필 우리 몇 명이 철수하다가 제련소 안쪽에 산더미처럼 쌓인 빛바랜 무색 원석들을 봐 버렸거든! 입을 막으려고 놈들이 출구를 다 틀어막고 우릴 가둬 버린 거야!', who: 'miner_a' },
+    { line: '게다가 오늘 아침엔 상단 용병들이 커다란 측정 기계를 짊어진 안경 쓴 여자까지 데려와서 그 무색 돌덩이들을 정밀하게 조사하고 있더라고!', who: 'miner_b' },
+    { line: '안경 쓴 여자에 측정 기계……?! 상단이랑 같이 움직이는 연구원인가 봐!', who: 'cls:mage' },
+    { do: { flag: 'c1_miners', set: 1 } },
+  ],
+};
+/** 까마귀단 졸개 (습격 컷신에만) */
+const crowGrunt = (): TalkNpcDef => ({ name: '까마귀단 졸개', icon: '🐦‍⬛', tint: 0x4a4458, dialogue: [] });
 
 export const TALK_NPCS: Record<string, TalkNpcDef> = {
   // ---- 마법공학의 유산 (대사는 줄거리만 알 수 있게 넣은 임시) ----
@@ -364,6 +394,14 @@ export const TALK_NPCS: Record<string, TalkNpcDef> = {
     icon: '💭',
     dialogue: [],
     talks: [
+      // 1장 Q10 저마다의 밤 (Q9 를 끝내면 내 머리 위 !, 2026-11-30)
+      {
+        when: { all: [{ quest: 'c1q9', state: 'done' }, { quest: 'c1q10', state: 'none' }] },
+        steps: [
+          { line: '(오늘은 많은 일이 있었다. 기숙사 방으로 돌아가서 쉬자.)', who: 'player' },
+          { do: { quest: 'give', id: 'c1q10' } },
+        ],
+      },
       {
         // 2026-11-25: Lv 3 → 5, 튜토리얼을 끝낸 뒤
         when: { all: [{ cls: 'mage' }, { level: { gte: 5 } }, { quest: 'mgm2', state: 'none' }, { quest: 'tu7', state: 'done' }] },
@@ -461,7 +499,21 @@ export const TALK_NPCS: Record<string, TalkNpcDef> = {
     ],
   },
   // 입학식 강당 (tu1 동안만)
-  lord: { name: '펌블턴 경', icon: '👑', tint: 0xe8d08a, dialogue: [] },
+  lord: {
+    name: '펌블턴 경', icon: '👑', tint: 0xe8d08a, dialogue: [],
+    // 1장: 까마귀단 습격 뒤 마을 (2026-11-30)
+    talks: [
+      {
+        when: { all: [C1_RAID_DONE, { not: { quest: 'c1q1', state: 'none' } }] },
+        steps: [
+          { line: '이, 이 무엄한 산적 놈들!! 감히 내 생일잔치를 이 꼴로 만들어?! 세바스찬! 당장 왕립 경비대에 전령을 보내고 현상금을 걸어라! 놈들을 샅샅이 잡아들여야 내 분이 풀릴 것 같으니까아악!! 아이고오!!' },
+          { line: '진정하십시오, 영주님. 지금 즉시 왕립 경비대에 지원을 요청하겠습니다. 그러니 먼저 안정을 취하시는 게 어떠신지요.', who: 'sebastian' },
+          { line: '그, 그래. 그래야겠다... 이봐라, 마차를 대령해라!' },
+        ],
+      },
+      { when: C1_RAID_DONE, steps: [{ line: '으으, 어디서 나타난 놈들이야!?' }] },
+    ],
+  },
   prof_sword: { name: '검술과 바르크 교수', icon: '⚔️', tint: 0xc89a8a, dialogue: [] },
   prof_magic: { name: '마법학과 엘린 교수', icon: '🔮', tint: 0xb0a0e0, dialogue: [] },
   prof_bow: { name: '궁술과 시엘 교수', icon: '🏹', tint: 0xa0d0a8, dialogue: [] },
@@ -616,6 +668,7 @@ export const TALK_NPCS: Record<string, TalkNpcDef> = {
     icon: '🧁',
     dialogue: [{ line: '요즘 마을이 북적북적하지? 다들 영주님 생신 잔치 준비로 정신이 없어.' }],
     talks: [
+      { when: C1_RAID_DONE, steps: [{ line: '어떡해, 정말 큰일이네... 도적단이 마을까지 들이닥치다니. 그런데 꿀케이크는 왜 하나도 훔쳐가지 않았을까?' }] },
       deliver('masha', '어머, 초대장이 이제야 왔네! 잔치 날 꿀케이크 잔뜩 구워 갈게.'),
       {
         when: { all: [{ quest: 'mg13', state: 'done' }, { level: { gte: 3 } }, { quest: 'bd1', state: 'none' }] },
@@ -648,6 +701,15 @@ export const TALK_NPCS: Record<string, TalkNpcDef> = {
     icon: '🎩',
     dialogue: [{ line: '영주님의 생신 잔치 준비로 영지 전체가 분주합니다. 저 역시 마찬가지고요.' }],
     talks: [
+      // 1장 Q1: 까마귀단 습격 뒤 (2026-11-30)
+      {
+        when: { all: [C1_RAID_DONE, { quest: 'c1q1', state: 'none' }] },
+        steps: [
+          { line: '영주님께서는 지금 충격으로 성에 들어가셨으니, 왕립 경비대가 도착하기 전까지 영지 가도 쪽으로 도주한 잔당들이 흘리고 간 마을 사람들의 물건이라도 먼저 수습해야 할 것 같습니다.' },
+          { line: '도난당한 물건이 있으시다면, 우선 [로스 경비대(마을 경비대)]의 파말 대장님께 말씀해 주시면 피해 장부에 기록해 두겠습니다. 학생분들께서도 혹시 잃어버리신 물건이 없는지 한번 확인해 보시겠습니까?' },
+          { do: { quest: 'give', id: 'c1q1' } },
+        ],
+      },
       {
         when: { all: [{ quest: 'mg13', state: 'done' }, { level: { gte: 3 } }, { quest: 'bd3', state: 'none' }] },
         steps: [
@@ -677,6 +739,7 @@ export const TALK_NPCS: Record<string, TalkNpcDef> = {
     icon: '🎵',
     dialogue: [{ line: '……. (부끄러운 듯 고개를 돌린다)' }],
     talks: [
+      { when: C1_RAID_DONE, steps: [{ line: '훌쩍... 축가 악보는 안 가져갔는데, 시커먼 아저씨들이 갑자기 소리를 질러서 너무 무서웠어요... 영주님 생일잔치가 엉망이 돼서 속상해요...' }] },
       deliver('choir_kid', '……초대장. 고, 고마워요.'),
       {
         when: { all: [{ flag: 'bd3_choir_kid', gte: 1 }, { quest: 'bd4', state: 'none' }] },
@@ -738,7 +801,11 @@ export const TALK_NPCS: Record<string, TalkNpcDef> = {
     name: '모리',
     icon: '🛒',
     dialogue: [],
-    talks: [deliver('shop', '초대장이요? 잔치 날엔 매점 문 닫고 놀러 가야겠네요!')],
+    talks: [
+      deliver('shop', '초대장이요? 잔치 날엔 매점 문 닫고 놀러 가야겠네요!'),
+      // 까마귀단 습격 뒤 한 번만 (그다음은 매점 창)
+      { when: { all: [C1_RAID_DONE, { flag: 'c1_mori', lt: 1 }] }, steps: [{ line: '으어엉... 내 마법입문서!' }, { do: { flag: 'c1_mori', set: 1 } }] },
+    ],
   },
   // 대 장장이: 영주님 동상 (bd2). 줄 퀘스트·보고할 퀘스트가 없으면 대장간 창이 열림
   smith: {
@@ -747,6 +814,8 @@ export const TALK_NPCS: Record<string, TalkNpcDef> = {
     dialogue: [],
     talks: [
       deliver('smith', '초대장? …동상 만드느라 바빠 죽겠는데. 뭐, 공짜 밥이면 가야지.', 'smith'),
+      // 까마귀단 습격 뒤 한 번만 (그다음은 대장간 창)
+      { when: { all: [C1_RAID_DONE, { flag: 'c1_smith', lt: 1 }] }, steps: [{ line: '젠장할, 내가 그 동상들을 어떻게 만들었는데...', who: 'smith' }, { do: { flag: 'c1_smith', set: 1 } }] },
       {
         when: { all: [{ quest: 'mg13', state: 'done' }, { level: { gte: 3 } }, { quest: 'bd2', state: 'none' }] },
         steps: [
@@ -773,6 +842,8 @@ export const TALK_NPCS: Record<string, TalkNpcDef> = {
     prop: 'bed',
     dialogue: [{ line: '(아직 잘 시간은 아니다.)', who: 'player' }],
     talks: [
+      // 1장 Q10 저마다의 밤: 직업별 독백 (c1_scene) → 페이드
+      { when: { quest: 'c1q10', state: 'ready' }, steps: [{ cutscene: 'c1_night' }] },
       {
         when: { all: [{ quest: 'mg4', state: 'ready' }, { time: 'night' }] },
         steps: [
@@ -795,6 +866,302 @@ export const TALK_NPCS: Record<string, TalkNpcDef> = {
         ],
       },
     ],
+  },
+
+  // ---- 메인스토리 1장 「까마귀의 둥지」 상부 (2026-11-30, 유저 시나리오 그대로) ----
+  // 로스 경비대 리더 파말 (마을, 습격 때부터)
+  pamal: {
+    name: '파말',
+    icon: '🛡️',
+    dialogue: [{ line: '놓쳐버렸군...' }],
+    talks: [
+      // Q9: 광산의 진상 보고 → Q10 (내 머리 위 !)
+      {
+        when: { quest: 'c1q9', state: 'ready' },
+        steps: [
+          { line: '무사히 돌아왔구나! 방금 용병패 리암에게서 갇혀 있던 광부들을 무사히 구출해 인계받았다는 연락을 받았다. 그나저나 광산 안쪽에서는 대체 무슨 일이 벌어지고 있던 거냐?' },
+          { line: '광산을 봉쇄한 건 뒷세계 상단인 검은 천칭 상회였습니다. 영주님 직인이 찍힌 계약서를 악용해 광부들을 내쫓고 감금한 채, 마력이 빠져나간 무색 원석을 조사하고 있었습니다.', who: 'cls:warrior' },
+          { line: '게다가 통신 마도구로 엿들은 대화에 따르면, 원석에서 순수 마력을 강제로 빨아먹은 건 까마귀단이고, 그 뒤에는 고대 유물까지 얽혀 있대요!', who: 'cls:mage' },
+          { line: '……까마귀단 리더 역시 그 광산을 자주 드나들었다는 광부들의 증언도 확보했습니다.', who: 'cls:archer' },
+          { line: '……그렇군. 단순한 산적떼의 도둑질이 아니라 거대 상단과 고대 유물까지 얽힌 중대 사안이었단 말인가. 학생들끼리 무리하지 않고 이렇게 정확한 정보를 가져와 준 덕분에 큰 화를 면했다. 정말 수고 많았다.' },
+          { line: '왕립 경비대 본대도 곧 당도할 테니, 당장 내일 경비대를 구성해서 광산에 직접 가보겠다. 오늘은 날도 저물었으니 너희는 어서 학교로 돌아가서 푹 쉬도록 해라.' },
+          { do: { quest: 'report', id: 'c1q9' } },
+        ],
+      },
+      // Q1: 피해 상황 보고 → 녹스 난입 컷신 (대화는 c1_scene)
+      { when: { quest: 'c1q1', state: 'ready' }, steps: [{ cutscene: 'c1_nox' }] },
+      // Q2: 도난품 보고 → 안개 늪지대 허가 (Q3 자동 수락)
+      {
+        when: { quest: 'c1q2', state: 'ready' },
+        steps: [
+          { line: '……이 녀석들, 시키지도 않은 위험한 추격을 감행하다니! 다치지 않았으니 다행이지만 다음부턴 무모하게 뛰어들지 마라. 그래도 덕분에 마을 사람들의 소중한 생계 물품들을 이렇게나 많이 되찾았군. 정말 고맙다.' },
+          { line: '그런데 참 기이하군…… 값나가는 금붙이나 식기류는 가도 길바닥에 죄다 버리듯 흘려 놓고, 정작 일부 물건만 악착같이 챙겨 달아났으니 말이야. 무슨 속셈인지 도통 알 수가 없어.' },
+          { line: '……무언가 기준이 있는 걸까.', who: 'cls:archer' },
+          { line: '응! 나도 방금 그 생각 했어! 이거 봐, 값비싼 금반지나 은식기 같은 건 길바닥에 죄다 내팽개쳐 뒀잖아? 그런데 원소 불꽃, 마법 입문서, 그리고 방금 빼앗긴 부적까지…… 마력이 깃든 물건만 단 하나도 안 돌아왔어.', who: 'cls:mage', cls: ['warrior'] },
+          { line: '응! 나도 방금 그 생각 했어! 이거 봐, 값비싼 금반지나 은식기 같은 건 길바닥에 죄다 내팽개쳐 뒀잖아? 그런데 원소 불꽃, 마법 입문서, 그리고 방금 빼앗긴 여행 일지까지…… 마력이 깃든 물건만 단 하나도 안 돌아왔어.', who: 'cls:mage', cls: ['mage'] },
+          { line: '응! 나도 방금 그 생각 했어! 이거 봐, 값비싼 금반지나 은식기 같은 건 길바닥에 죄다 내팽개쳐 뒀잖아? 그런데 원소 불꽃, 마법 입문서, 그리고 방금 빼앗긴 목걸이까지…… 마력이 깃든 물건만 단 하나도 안 돌아왔어.', who: 'cls:mage', cls: ['archer'] },
+          { line: '공방에서 훔쳐 간 것도 골렘의 \'순수 마력 결정체\'였지. 단순한 금품 목적의 범죄가 아니야.', who: 'cls:warrior' },
+          { line: '아직 공기 중에 마력의 흐름이 남아있어! 가도 끝자락에서 남쪽 안개 늪지대 방면으로 이어지고 있어…… 지금 당장 추적해서 혼쭐을 내버리자!', who: 'cls:mage' },
+          { line: '안 된다! 안개 늪지대는 짙은 독안개에 변이 몬스터까지 들끓는 위험 구역이다. 가도 순찰이라면 몰라도, 학생들끼리 늪지대에 들여보낼 순 없어.' },
+          { line: '왕립 경비대가 올 때까지 기다리면 흔적이 전부 질 거예요. 제발 허락해주세요.', who: 'cls:warrior' },
+          { line: '하지만 자네들은 영주님과 학교 교수님들께서 아끼시는 신입생들이야. 만약 늪지대에서 무슨 일이라도 생기면, 경비대장인 내가 무슨 면목으로 학교와 영주님을 뵙겠어!' },
+          { line: '그, 그건 그렇지만…… 그래도 마력 흔적이 점점 옅어지고 있단 말이에요, 대장님!', who: 'cls:mage' },
+          { line: '……죄송합니다, 대장님. 어른 말씀을 거역하려는 건 아닙니다. 위험한 곳이라는 것도 잘 알고 있어요.', who: 'cls:archer' },
+          { line: '하지만 방금 빼앗긴 건 돈으로 다시 살 수 있는 물건이 아닙니다. 제 친구에게…… 둘도 없는 소중한 유품이자 약속이 담긴 물건이에요. 무모하게 싸우진 않겠습니다. 위험해지면 바로 물러날 테니, 부디 초입까지만이라도 흔적을 쫓게 허락해 주십시오.', who: 'cls:archer', cls: ['warrior', 'mage'] },
+          { line: '하지만 방금 빼앗긴 목걸이는…… 제게 가족이나 다름없는 분들이 남겨 주신, 세상에서 하나뿐인 소중한 물건입니다. 무모하게 싸우진 않겠습니다. 위험해지면 바로 물러날 테니, 부디 초입까지만이라도 흔적을 쫓게 허락해 주십시오.', who: 'cls:archer', cls: ['archer'] },
+          { line: '맞아요! 마력 흔적이 지워지기 전에 저희가 먼저 추적할 수 있게 남쪽 안개 늪지대 통행만 허가해 주세요, 대장님!', who: 'cls:mage' },
+          { line: '좋다. 자네들의 눈빛을 보니 말린다고 들을 녀석들이 아니군. 마침 며칠 전 광부들 의뢰로 늪지대 초입을 살피던 소규모 용병패가 있을 테니 그쪽과 상황을 공유해 보도록 해. 나도 왕립 경비대가 도착하는 대로 뒤를 받치게 하겠다.' },
+          { do: { quest: 'report', id: 'c1q2' } },
+        ],
+      },
+    ],
+  },
+  // 은발의 까마귀단 도적 녹스 (Q1 컷신에만: 파말과 대화 중 왼쪽에서 들어와 소매치기)
+  nox: { name: '녹스', icon: '🐦‍⬛', tint: 0xd8d8e8, dialogue: [] },
+  // 습격 컷신에만 나오는 사람들
+  book_merchant: { name: '떠돌이 책 상인', icon: '📚', dialogue: [] },
+  mori: { name: '모리', icon: '🛒', dialogue: [] },
+  crow1: crowGrunt(), crow2: crowGrunt(), crow3: crowGrunt(), crow4: crowGrunt(),
+  // 장면 대화 (컷신 talk 로만 엶, 맵에 없음). 플래그 c1_rs = 습격 컷신 토막, c1_s = 녹스 컷신 토막
+  c1_scene: {
+    name: '',
+    icon: '🏘️',
+    dialogue: [],
+    talks: [
+      // ---- 습격: 잔치 당일 ----
+      chunk('c1_rs', 0, [
+        { line: '크흠, 마침 왕도에서 곧 열리는 300주년 봉인 기념제 때문에 고대 문헌 시세가 하늘을 찌르는데, 특별히 싸게 넘기는 겁니다. 마력이 은은하게 스며든 희귀 입문서라구요.', who: 'book_merchant' },
+        { line: '헤헤, 이걸로 독학해서 나도 멋진 마법사가 될 거야!', who: 'mori' },
+      ], C1_RAID_PENDING),
+      chunk('c1_rs', 1, [
+        { line: '에헴! 오늘 이렇게 성대한 잔치 자리에 모여 준 사랑하는 영지 주민 여러분, 진심으로 감사하오! 지난 한 해 여러분이 땀 흘려 일군 풍요로운 삶과 평화야말로 우리 가문의 가장 큰 자랑이라네!', who: 'lord' },
+        { line: '그리고 무엇보다! 우리 가문이 되살린 명문 마법학교의 전도유망한 신입생들까지 오늘 주빈으로 함께해 주었으니, 이 영지의 앞날은 그야말로 찬란할 뿐이야! 자, 모두 잔을 높이 들고——', who: 'lord' },
+      ], C1_RAID_PENDING),
+      chunk('c1_rs', 2, [
+        { line: '파티도 여기까지다!', who: 'crow1' },
+        { line: '두목님의 명령이다, 마나 냄새 나는 물건은 모조리 쓸어 담아!', who: 'crow1' },
+      ], C1_RAID_PENDING),
+      chunk('c1_rs', 3, [
+        { line: '뭐, 뭐야?! 도적단이다! 내 마법입문서에 손대지 마!', who: 'mori' },
+        { line: '이 자식들이 감히 잔치판에 들이닥쳐?!', who: 'smith' },
+        { line: '주민들은 뒤로 물러나십시오! 로스 경비대, 전원 방어 태세! 이놈들을 막아선다!', who: 'pamal' },
+      ], C1_RAID_PENDING),
+      // ---- Q1: 파말과 대화 중 녹스 난입 ----
+      chunk('c1_s', 0, [
+        { line: '학생, 무사해서 다행이군. 지금 마을 주민들의 도난 피해 내역을 장부에 정리하고 있는 중인데…… 혹시 자네도 도적단에게 도난당한 물건이 있나?', who: 'pamal' },
+        { line: '아뇨, 저는 따로 도난당한 물건은 없어요.', who: 'player' },
+      ], { quest: 'c1q1', state: 'ready' }),
+      chunk('c1_s', 1, [
+        { line: '어이쿠, 마을 분위기가 왜 이렇게 살벌한가 했더니 방금 한바탕 소동이 있었나 보네? 다들 표정이 아주 울상이잖아.', who: 'nox' },
+        { line: '음? 못 보던 얼굴인데…… 아, 자네도 마법학교 신입생인가? 오늘 잔치에 초대받은 학생들이 여럿이라 미처 얼굴을 다 못 익혔군.', who: 'pamal' },
+        { line: '아하하, 네, 뭐 그런 셈이죠! 마침 이 근처를 지나가던 길에 소란스럽길래 구경 좀 하러 왔습니다, 경비대장 아저씨.', who: 'nox' },
+        { line: '그래, 다른 학생들처럼 다친 데가 없다니 다행이구나. 하필 영주님 생일잔치 날에 이런 변고가 생겨서 정신이 하나도 없네. 너희도 당분간은 가도 바깥으로 혼자 돌아다니지 말고 학교 울타리 안에 머물도록 해라.', who: 'pamal' },
+        { line: '아이참, 걱정 마세요. 놈들이 워낙 날쌔서 어설프게 쫓아갔다간 코 베이기 십상일 텐데, 누가 겁 없이 쫓아가겠어요? 그죠?', who: 'nox' },
+        { line: '(……우리 기수 중에 저런 얼굴은 없었던 것 같은데. 왠지 기척이 낯설어.)', who: 'player', cls: ['warrior'] },
+        { line: '(어라? 입학식 때 신입생 명단에서 못 본 얼굴인데…… 저런 애가 있었나?)', who: 'player', cls: ['mage'] },
+        { line: '(……신입생 명찰도 안 달고 있잖아. 저런 애가 있었나.)', who: 'player', cls: ['archer'] },
+      ], { quest: 'c1q1', state: 'ready' }),
+      chunk('c1_s', 2, [
+        // 동급생 둘이 눈치챔
+        { line: '잠깐만…… {이름}, 방금 저 녀석 손놀림 봤어?! 네 품속에서 뭔가 빼간 것 같은데!', who: 'cls:archer', cls: ['warrior'] },
+        { line: '어?! 주머니 확인해 봐! 소중한 물건이 없어졌잖아!', who: 'cls:mage', cls: ['warrior'] },
+        { line: '잠깐만…… {이름}, 방금 저 녀석 손놀림 봤어?! 네 가방 쪽에서 뭔가 빼간 것 같은데!', who: 'cls:archer', cls: ['mage'] },
+        { line: '품속을 확인해 봐. 소중한 물건이 사라졌어.', who: 'cls:warrior', cls: ['mage'] },
+        { line: '잠깐만…… {이름}, 방금 저 녀석 손놀림 봤어?! 네 품속에서 뭔가 빼간 것 같은데!', who: 'cls:mage', cls: ['archer'] },
+        { line: '목 주변을 확인해 봐. 소중한 물건이 없어졌어.', who: 'cls:warrior', cls: ['archer'] },
+        // 내 소중한 물건
+        { line: '방금…… 도난당했어. 내 쌍둥이와 나눠 가진 부적이 없어……!', who: 'player', cls: ['warrior'] },
+        { line: '방금…… 도난당했어요! 우리 부모님이 물려주신 여행 일지가 없어졌어요!', who: 'player', cls: ['mage'] },
+        { line: '방금…… 도난당했어. 양부모님이 만들어 주신 목걸이가 없어……!', who: 'player', cls: ['archer'] },
+      ], { quest: 'c1q1', state: 'ready' }),
+      chunk('c1_s', 3, [
+        { line: '하핫, 너희가 [까마귀단]을 잡을 수 있을 거 같아?♪ 잘 받아간다!', who: 'nox' },
+      ], { quest: 'c1q1', state: 'ready' }),
+      chunk('c1_s', 4, [
+        { line: '저 좀도둑 녀석, 까마귀단 패거리였어!', who: 'cls:mage' },
+        { line: '까마귀단……!', who: 'cls:warrior' },
+        { line: '저 길은 영지 가도로 향하는 길이야. 까마귀단이 사라진 방향과 같아. 빨리 쫓아가자.', who: 'cls:archer' },
+        { do: { flag: 'c1_stolen', set: 1 } },
+        { do: { quest: 'report', id: 'c1q1' } },
+        { do: { quest: 'give', id: 'c1q2' } },
+      ], { quest: 'c1q1', state: 'ready' }),
+      // ---- Q8: 마나폰을 쓰러뜨림 (readyScene c1_hacked) ----
+      {
+        when: { all: [{ quest: 'c1q8', state: 'ready' }, { flag: 'c1_hk', lt: 1 }] },
+        steps: [
+          { line: '우와앗, 진짜로 뚫렸어요! 역시 리암 씨 말대로 줘패니까 되네요!', who: 'cls:mage' },
+          { line: '……정말 무식한 방법인데 반박할 수가 없네. 어서 확인해서 제련소 안쪽 상황을 살펴보자.', who: 'cls:archer' },
+          { do: { flag: 'c1_hk', set: 1 } },
+        ],
+      },
+      // ---- Q8: 원격 통신 훔쳐보기 (c1_remote, 토막 c1_rm) ----
+      chunk('c1_rm', 0, [
+        { line: '어때, 수나? 왕립 경비대 놈들 귀에 들어가기 전에 결론을 내야 하니까 서둘러 줘.', who: 'selena' },
+        { line: '재촉하지 마세요, 지부장님. 마력 잔류 파동이 기이할 정도로 깔끔하게 잘려 나갔거든요. 고대 마법공학 문헌에서나 보던 \'강제 추출\' 패턴이랑 거의 일치하는데…… 방금 마지막 데이터 오차 검증까지 끝났습니다.', who: 'suna' },
+        { line: '그래서? 자연 고갈인가, 아니면 누군가의 수작인가?', who: 'selena' },
+        { line: '자연 고갈은 절대 아닙니다. 외부의 변이된 마력 핵이나 강제 추출 장치 같은 매개체로 원석 속 순수 마력만 기생충처럼 빨아먹은 껍데기예요.', who: 'suna' },
+        { line: '……호오. 역시 내 감이 맞았군. 까마귀단 놈들이 원석 자체를 안 챙기고 단물만 쪽 빨아먹은 뒤 미련 없이 물러난 것도, 애초에 목적이 마력석 속 순수 마력뿐이었기 때문이었어.', who: 'selena' },
+        { line: '상회 쪽에서도 그 도적단에게 넘겨받은 물건이 있다고 들었습니다만…… 그것도 같은 출처입니까?', who: 'suna' },
+        { line: '흥, 거래 대가로 고대 유물 중 하나를 받아 챙기긴 했지. 문제라면 사용법조차 모르는 데다 완성품도 아닌 반쪽짜리라 당장은 아무 짝에도 쓸모가 없다는 거지만. 어쨌든 이 이상 놈들과 엮여서 왕국 눈밖에 날 필요는 없겠군.', who: 'selena' },
+      ], { quest: 'c1q8', state: 'ready' }),
+      chunk('c1_rm', 1, [
+        { line: '방금 들으셨어요?! 원석 마력을 강제로 빨아먹은 건 까마귀단이고, 상회 쪽은 대가로 고대 유물까지 받았대요!', who: 'cls:mage' },
+        { line: '……그리고 그 까마귀단 놈들은 이미 마력만 빨아먹고 이 광산에서 물러났다는 소리군.', who: 'cls:archer' },
+        { line: '……그래. 우리가 여기 온 건 물건을 훔쳐 간 녹스와 까마귀단을 쫓기 위해서였지. 저 안쪽에 남은 건 상회 녀석들뿐이니, 지금 당장 우리가 덮칠 이유는 없어.', who: 'cls:warrior' },
+        { line: '맞아, 아주 냉정한 판단이야. 저 화면에 비친 여자…… 뒷세계에서도 악명 높은 거대 상단 「검은 천칭 상회」의 지부장 셀레나야. 게다가 등 뒤에 서 있던 철갑 덩치 봤지? 상회에서도 손꼽히는 호위대장 가론인데, 현상금만 해도 어마어마한 실력자라 너희가 지금 정면으로 맞붙을 상대가 아니야.', who: 'liam' },
+        { line: '거기다 나도 이놈의 마나 멀미 때문에 한계고, 무엇보다 중층에 대피시켜 둔 광부 아저씨들부터 어서 바깥으로 안전하게 모시고 나가야 하잖아. 광산 안에 까마귀단도 없는 마당에 더 깊숙이 내려갈 필요는 없어.', who: 'liam' },
+        { line: '……리암 씨 말이 맞아. 목적이던 진상 파악은 끝났으니, 여기서 더 움직이는 건 무의미해.', who: 'cls:archer' },
+        { line: '그래, 지금은 일단 복귀해서 로스 경비대(파말 대장)에게 우리가 알아낸 사실을 전부 전하자! 나는 중층 광부 아저씨들을 모시고 바깥 쪽으로 안전하게 인계해 둘게. 너희도 어서 영지 마을로 돌아가서 파말 대장한테 보고해!', who: 'liam' },
+        { line: '네! 리암 씨도 조심해서 올라가세요!', who: 'cls:mage' },
+        { do: { quest: 'report', id: 'c1q8' } },
+      ], { quest: 'c1q8', state: 'ready' }),
+      // ---- Q10: 저마다의 밤 (기숙사 침대, c1_night) ----
+      {
+        when: { quest: 'c1q10', state: 'ready' },
+        steps: [
+          { line: '(……손이 미세하게 떨리고 식은땀이 나네. 오늘 광산에서 너무 무리해서 몸살이라도 난 건가.)', who: 'player', cls: ['warrior'] },
+          { line: '(……어릴 땐 이렇게 열이 나거나 몸이 아플 때마다, 항상 곁에 앉아서 차가운 물수건을 갈아주며 밤새 챙겨줬었는데.)', who: 'player', cls: ['warrior'] },
+          { line: '(……나 혼자만 마법학교에 합격해 입학하게 되었다고 말했던 그날…… 언제나 따뜻하게 날 바라봐 주던 그 눈빛이, 순식간에 차가운 원망과 거리감으로 변했었지.)', who: 'player', cls: ['warrior'] },
+          { line: '(고향에 남은 가족들은 지금쯤 잘 지내고 있을까…… 미안해, 정말 미안하다…….)', who: 'player', cls: ['warrior'] },
+          { line: '(……적어도 내게 건네줬던 그 가족의 부적만큼은, 무슨 일이 있어도 내 손으로 반드시 되찾아야 해.)', who: 'player', cls: ['warrior'] },
+          { line: '(후아…… 온몸이 뻐근하고 피곤하긴 한데, 가슴속 두근거림이 가시질 않네! 책으로만 보던 사건을 직접 파헤치는 건 역시 최고야!)', who: 'player', cls: ['mage'] },
+          { line: '(특히 검사랑 궁수…… 입학한 지 며칠 되지도 않았는데, 묵묵히 앞장서 주는 검사랑 빈틈을 메워 주는 궁수랑 같이 있으면 오래전부터 함께해 온 친구처럼 정말 편하단 말이지.)', who: 'player', cls: ['mage'] },
+          { line: '(그나저나 광산 폐기 구역에서 느꼈던 그 기묘한 마력 파동…… 마력석으로 가득해서 자칫하면 마나 멀미로 위험할 수 있는 곳이었는데도, 난 왜 그렇게 심장이 뛰었을까? 그 짙은 마력의 원리랑 원석의 비밀, 언젠가 꼭 내 눈으로 직접 확인해 보고 싶어!)', who: 'player', cls: ['mage'] },
+          { line: '(그 전에 먼저 은발 도적에게 빼앗긴 부모님의 여행 일지부터 꼭 되찾아 와야지! 내일은 꼭 단서를 잡을 거야!)', who: 'player', cls: ['mage'] },
+          { line: '(……영지 마을 습격, 순수 마력만 빨려 나간 무색 원석, 그리고 상회가 받아 챙겼다는 고대 유물까지. 단순한 산적패인 까마귀단과 거대 상단인 검은 천칭 상회가 그저 평범한 거래 관계로만 얽혀 있을 것 같진 않아.)', who: 'player', cls: ['archer'] },
+          { line: '(……그래도 마법사랑 검사, 저 두 녀석은 생각보다 그리 나쁘지 않네. 시끄럽고 무모할 때도 있지만, 등을 맡길 수 있을 만큼 믿음직스러워.)', who: 'player', cls: ['archer'] },
+          { line: '(고향 마을에서 날 거두어 사랑으로 길러 주신 아버지, 어머니…… 두 분은 지금쯤 무사히 잘 계시겠지.)', who: 'player', cls: ['archer'] },
+          { line: '(비록 목걸이는 도적에게 빼앗겼지만…… 가슴팍 빈자리 너머로 미세하게 울리는 정령의 온기만큼은 아직 끊기지 않고 이어져 있어.)', who: 'player', cls: ['archer'] },
+          { line: '(아버지, 어머니, 걱정 마세요. 두 분이 남겨 주신 그 [정령의 목걸이], 하루빨리 제 손으로 되찾아 오겠습니다.)', who: 'player', cls: ['archer'] },
+          { do: { quest: 'report', id: 'c1q10' } },
+        ],
+      },
+    ],
+  },
+  // 강철 늑대단 청년 리더 리암 (안개 늪지대 → 광산 뒷갱도 초입 → 중층)
+  liam: {
+    name: '리암',
+    icon: '🐺',
+    dialogue: [],
+    talks: [
+      // Q3: 안개 늪지대에 들어오면 (맵 enterScene → 이 대화)
+      {
+        when: { quest: 'c1q3', state: 'ready' },
+        steps: [
+          { line: '거기 마법학교 학생들, 잠깐 멈춰! 이 앞은 변이 몬스터 소굴이라 그냥 들어가면 위험해!' },
+          { line: '우리는 영지 마을에서 물건을 훔쳐 달아난 은발의 까마귀단 도적을 쫓아왔어. 나한테 정말 소중한 물건까지 빼앗겼거든.', who: 'player', cls: ['warrior'] },
+          { line: '저희는 영지 마을에서 물건을 훔쳐 간 은발의 까마귀단 도적을 쫓아왔어요! 제게 너무나 소중한 물건까지 빼앗겨서 꼭 되찾아야 하거든요!', who: 'player', cls: ['mage'] },
+          { line: '……영지 마을에서 물건을 훔쳐 달아난 은발의 까마귀단 도적을 쫓아왔어. 소중한 물건까지 빼앗겼거든.', who: 'player', cls: ['archer'] },
+          { line: '까마귀단? 아, 아까 마을 쪽이 소란스럽다 했더니 도적단 놈들이었나! 난 이 근처에서 잡일이나 몬스터 토벌로 밥 벌어먹는 소규모 용병패 「강철 늑대단」의 리암이야.' },
+          { line: '용병단이 왜 며칠 전부터 이런 늪지대 한복판에 캠프를 치고 있는 거지?', who: 'cls:archer' },
+          { line: '영지 광산 때문이지. 며칠 전 뒷세계 거대 상단인 「검은 천칭 상회」 놈들이 광산 정문을 틀어막으면서, 안에서 수상한 광경을 목격한 광부 아저씨 몇 명을 입막음하려고 통째로 가둬 버렸거든.' },
+          { line: '네엣?! 광부 아저씨들이 안에 갇혀 있다고요?!', who: 'cls:mage' },
+          { line: '응. 바깥으로 쫓겨난 광부들이 동료를 구해 달라고 쌈짓돈을 모아 의뢰했어. 우리도 어차피 이 마을 근처에서 신세 지며 일하는 처지라, 푼돈이어도 의리로 나섰지. 게다가 쫓겨난 광부 아저씨들 말로는…… 요즘 그 영지 광산에 까마귀단 놈들, 심지어 까마귀단의 리더까지 제집 드나들듯 자주 들락거렸다더군.' },
+          { line: '까마귀단의 리더가 영지 광산을 드나들었다고……? 검은 천칭 상회와 까마귀단이 뒤에서 연결되어 있다는 뜻이군.', who: 'cls:warrior' },
+          { line: '그럼 우리가 쫓던 도적단 단서도 전부 그 광산 안에 있을 가능성이 커요!', who: 'cls:mage' },
+          { line: '사정이 딱 맞아떨어지네. 광부들이 알려준 옛 뒷갱도 우회로까지는 찾아냈는데, 우리 셋만으론 앞길을 막는 늪지 몬스터 놈들을 뚫기가 벅차서 발이 묶여 있던 참이야.' },
+          { line: '우리도 반드시 광산 안으로 들어가야 해. 앞길 몬스터 정리를 도울 테니 우회로 위치를 알려줘.', who: 'cls:warrior' },
+          { line: '오, 마법학교 학생들이 힘을 보태준다면야 대환영이지! 딱 앞길만 같이 뚫어주면 바로 안내해 줄게!' },
+          { do: { quest: 'report', id: 'c1q3' } },
+          { do: { quest: 'give', id: 'c1q4' } },
+        ],
+      },
+      { when: { quest: 'c1q4', state: 'active' }, steps: [{ line: '딱 앞길만 같이 뚫어주면 바로 안내해 줄게!' }] },
+      {
+        when: { quest: 'c1q4', state: 'ready' },
+        steps: [
+          { line: '제법인데! 실전 감각이 살아 있어서 큰 도움이 됐어. 약속대로 늪지대 북동쪽 바위 틈의 광산 뒷갱도 우회로를 열어 둘게. 남은 두 녀석은 바깥 망을 보게 두고, 나도 너희랑 같이 들어가서 갇힌 아저씨들 구출을 돕겠어!' },
+          { do: { quest: 'report', id: 'c1q4' } },
+        ],
+      },
+      // Q5: 광산 뒷갱도 초입
+      {
+        when: { all: [{ quest: 'c1q4', state: 'done' }, { quest: 'c1q5', state: 'none' }] },
+        steps: [
+          { line: '여기야. 오랫동안 안 쓰던 우회 갱도라 먼지가 뽀얗구만. 중층으로 내려가는 통로가 막혀 있는데, 저 안쪽 옛 환기구 레버를 당기면 열릴 거야. 흙더미에서 튀어나오는 두더지 놈들만 조심해!' },
+          { do: { quest: 'give', id: 'c1q5' } },
+        ],
+      },
+      { when: { quest: 'c1q5', state: 'active' }, steps: [{ line: '저 안쪽 옛 환기구 레버를 당기면 열릴 거야. 흙더미에서 튀어나오는 두더지 놈들만 조심해!' }] },
+      {
+        when: { quest: 'c1q5', state: 'ready' },
+        steps: [
+          { line: '좋았어, 중층 통로가 열렸어! 자, 어서 내려가서 광부 아저씨들부터 찾아보자고!' },
+          { do: { quest: 'report', id: 'c1q5' } },
+        ],
+      },
+      // Q6: 광산 뒷갱도 중층, 갇혀 있던 광부들
+      {
+        when: { all: [{ quest: 'c1q5', state: 'done' }, { quest: 'c1q6', state: 'none' }] },
+        steps: [
+          { line: '아저씨들! 강철 늑대단 리암입니다! 다치신 데는 없으세요?!' },
+          { do: { quest: 'give', id: 'c1q6' } },
+        ],
+      },
+      // Q6 보고 → Q7 (광부들은 탈출해서 사라짐)
+      {
+        when: { quest: 'c1q6', state: 'ready' },
+        steps: [
+          { do: { quest: 'report', id: 'c1q6' } },
+          { do: { quest: 'give', id: 'c1q7' } },
+          { line: '아저씨들, 일단 이 중층 입구 쪽에서 숨을 좀 고르고 계세요. 학생들, 저쪽 중층 폐기 구역에 상단이 버리고 간 [무색 원석]들이 흩어져 있을 텐데…… 어엇, 조심해! 광산 바위를 등껍질처럼 뒤집어쓴 [돌게] 놈들이 원석을 죄다 삼키고 돌아다니잖아!' },
+          { line: '돌게 놈들을 처치해서 [무색 원석]을 회수하자.', who: 'cls:warrior' },
+        ],
+      },
+      // Q7 보고: 원석 파동 대화 → 빈 발판 위에 마나폰
+      {
+        when: { quest: 'c1q7', state: 'ready' },
+        steps: [
+          { line: '이거 봐! 원래 영지 광산에서 캐던 마력 광석 원석들인데 빛이 하나도 없어. 누군가 정밀 측정기로 파동까지 분석한 잔류 흔적이 남아 있어!', who: 'cls:mage' },
+          { line: '……단순히 도굴만 한 게 아니라, 저쪽에서도 원석에 무슨 일이 일어났는지 캐내고 있었다는 뜻이군.', who: 'cls:archer' },
+          { do: { quest: 'report', id: 'c1q7' } },
+          { cutscene: 'c1_phone' },
+        ],
+      },
+      // Q8: 마나폰 해킹 작전
+      {
+        when: { all: [{ quest: 'c1q7', state: 'done' }, { quest: 'c1q8', state: 'none' }] },
+        steps: [
+          { line: '어이쿠, 저 녀석은 왕국에서 쓰는 통신 도구 \'마나폰\'이잖아? 저게 이례적으로 이런 갱도 중층까지 혼자 올라온 걸 보니, 아까 우리가 떠드는 소리를 듣고 올라온 모양인데…….' },
+          { line: '저 녀석, 아래쪽 본대랑 연결돼 있을 텐데. 해킹할 수만 있으면 안쪽 상황을 낱낱이 알 수 있을 것 같아.' },
+          { line: '어떻게 하는 건데?', who: 'cls:warrior' },
+          { line: '기술자가 아니면 어려울 텐데.', who: 'cls:archer' },
+          { line: '에이, 별거 없어! 그냥 줘패면 돼!' },
+          { line: '와, 멋지다! 너희 둘은 힘도 세니까 단번에 해낼 수 있을 거야!', who: 'cls:mage' },
+          { line: '이게 무슨 무식한 소리야…….', who: 'cls:archer' },
+          { line: '…….', who: 'cls:warrior' },
+          { line: '하하, 진짜라니까! 기계는 원래 될 때까지 두들겨 패면 고쳐지거나 주파수가 뚫리는 법이야! 나도 어렸을 때 고장 난 장치는 주먹으로 툭툭 쳐서 고쳤거든.' },
+          { line: '……그건 고친 게 아니라 부수기 직전까지 몰아붙인 거 아니야?', who: 'cls:archer' },
+          { line: '괜찮아, 괜찮아! 망가지지 않을 정도로만 적당히 힘 조절해서 줘패면 되잖아! 자, 검사, 궁수, 부탁해!', who: 'cls:mage' },
+          { line: '알았어. 일단 해 보는 수밖에 없겠군.', who: 'cls:warrior' },
+          { line: '좋아, 그 기세야! 그럼 저 녀석 해킹은 너희한테 맡기고, 난 그사이에 구출한 광부 아저씨들을 모시고 바깥 경비대 쪽으로 안전하게 인계해 둘게! 조심들 하라고!' },
+          { do: { quest: 'give', id: 'c1q8' } },
+          { cutscene: 'c1_phone_fight' },
+        ],
+      },
+    ],
+    guide: true,
+  },
+  // 광산 뒷갱도 중층에 갇혀 있던 영지 광부들 (Q6, 대화를 마치고 Q6 을 보고하면 탈출해서 사라짐)
+  miner_a: { name: '영지 광부 A', icon: '⛏️', tint: 0xb09070, dialogue: [], talks: [MINERS] },
+  miner_b: { name: '영지 광부 B', icon: '⛏️', tint: 0x9a8470, dialogue: [], talks: [MINERS] },
+  miner_c: { name: '영지 광부', icon: '⛏️', tint: 0x8a7a6a, dialogue: [], talks: [MINERS] },
+  // 마나폰 (Q7 끝에 중층 빈 발판 위에 나타남, Q8 을 받으면 진짜 몬스터로)
+  phone_idle: { name: '마나폰', icon: '📟', look: 'manaphone', dialogue: [] },
+  // 해킹당한 마나폰 (Q8: 마나폰을 쓰러뜨린 자리) → 원격 통신 컷신
+  hacked_phone: { name: '해킹당한 마나폰', icon: '📟', look: 'manaphone', dialogue: [], talks: [{ when: { quest: 'c1q8', state: 'ready' }, steps: [{ cutscene: 'c1_remote' }] }] },
+  // 제련소 내부 (원격 통신 컷신에만)
+  selena: { name: '셀레나', icon: '⚖️', tint: 0x6a3a5a, dialogue: [] },
+  suna: { name: '수나', icon: '👓', tint: 0x8aa0c0, dialogue: [] },
+  garon: { name: '가론', icon: '🛡️', tint: 0x50545c, scale: 1.25, dialogue: [] },
+  refinery_phone: { name: '마나폰', icon: '📟', look: 'manaphone', dialogue: [] },
+  // 광산 뒷갱도 초입 안쪽의 옛 환기구 레버 (Q5)
+  mine_lever: {
+    name: '옛 환기구 레버',
+    icon: '🕹️',
+    prop: 'lever',
+    dialogue: [],
+    talks: [{ when: { all: [{ quest: 'c1q5', state: 'active' }, { flag: 'c1_lever', lt: 1 }] }, steps: [{ line: '(레버를 당겼다.)', who: 'player' }, { do: { flag: 'c1_lever', set: 1 } }] }],
   },
 
   test: {

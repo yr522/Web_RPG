@@ -6,7 +6,7 @@ import { CUTSCENES } from '../shared/data/cutscenes';
 import { MAPS, type MapId } from '../shared/data/maps';
 import { expNeed, type ClassId } from '../shared/data/classes';
 import { questDef } from '../shared/data/quests';
-import { applyEffect, checkCond, mapNpcs, mapPickups, npcMark, pickTalk } from '../shared/rules/story';
+import { applyEffect, checkCond, mapNpcs, mapPickups, mapPortals, npcMark, pickTalk } from '../shared/rules/story';
 import { World } from '../shared/sim/World';
 import { GROUND_Y } from '../shared/data/maps';
 import { ADVANCE, ADVANCE_LINES } from '../shared/data/advance';
@@ -255,4 +255,113 @@ describe('전직 (뼈대)', () => {
       expect(advanceLine(s)?.name).toBe(ADVANCE_LINES[cls][1].name);
     });
   }
+});
+
+describe('메인스토리 1장 상부: 습격 → Q1 ~ Q5', () => {
+  const talk = (s: SaveData, npc: string) => play(s, pickTalk(s, npc)!.steps);
+  const visible = (s: SaveData, map: MapId, id: string) => mapNpcs(s, map).some(n => n.id === id);
+  for (const cls of ['warrior', 'mage', 'archer'] as ClassId[]) {
+    it(cls, () => {
+      const s = newSave('t', cls, 'M');
+      for (const id of ['mg13', 'bd1', 'bd2', 'bd3', 'bd4']) s.quests[id] = { active: false, counts: [], done: true };
+      s.level = 9;
+      // 마을에 들어가면 습격 컷신 (한 번만): 졸개들은 사라지고 파말·영주님이 남음
+      expect(visible(s, 'town', 'crow1')).toBe(true);
+      enterScenes(s, 'town');
+      expect(s.flags.c1_raid).toBe(1);
+      expect(visible(s, 'town', 'crow1')).toBe(false);
+      expect(visible(s, 'town', 'pamal')).toBe(true);
+      expect((MAPS.town.enterScene ?? []).some(e => checkCond(s, e.when))).toBe(false);
+      // Q1: 세바스찬 → 파말 (녹스 컷신)
+      expect(npcMark(s, 'sebastian')).toBe('!');
+      talk(s, 'sebastian');
+      expect(questState(s, 'c1q1')).toBe('ready');
+      talk(s, 'pamal');
+      expect(questState(s, 'c1q1')).toBe('done');
+      expect(questState(s, 'c1q2')).toBe('active');
+      expect(s.flags.c1_stolen).toBe(1);
+      expect(visible(s, 'town', 'nox')).toBe(false);
+      // Q2: 가도 도난품 5개 (주울 때 혼잣말)
+      const w = new World('road', 1);
+      const p = w.addPlayer('p', s, 300);
+      const goods = mapPickups(s, 'road').filter(o => o.item === 'stolen_goods');
+      expect(goods.length).toBe(5);
+      for (const o of goods) {
+        p.x = o.x - p.w / 2; p.y = (o.y ?? GROUND_Y) - p.h; p.onGround = true;
+        (w as unknown as { takePickup(p: unknown, o: unknown): void }).takePickup(p, o);
+      }
+      expect(w.takeEvents().filter(e => e.type === 'say').length).toBe(5);
+      expect(questState(s, 'c1q2')).toBe('ready');
+      expect(mapPortals(s, 'road').some(pt => pt.to === 'swamp')).toBe(false);
+      talk(s, 'pamal');
+      expect(questState(s, 'c1q2')).toBe('done');
+      expect(questState(s, 'c1q3')).toBe('active');
+      expect(mapPortals(s, 'road').some(pt => pt.to === 'swamp')).toBe(true);
+      // Q3: 늪지대에 들어가면 리암이 멈춰 세움 → Q4
+      s.map = 'swamp'; questsOnVisit(s, 'swamp'); enterScenes(s, 'swamp');
+      expect(questState(s, 'c1q3')).toBe('done');
+      expect(questState(s, 'c1q4')).toBe('active');
+      for (let i = 0; i < 10; i++) { questsOnKill(s, 'swamp_frog'); questsOnKill(s, 'swamp_vine'); }
+      talk(s, 'liam');
+      expect(questState(s, 'c1q4')).toBe('done');
+      expect(visible(s, 'swamp', 'liam')).toBe(false);
+      expect(visible(s, 'mine_entry', 'liam')).toBe(true);
+      expect(mapPortals(s, 'swamp').some(pt => pt.to === 'mine_entry')).toBe(true);
+      // Q5: 초입에서 리암 → 두더지 + 레버 → 리암, 리암은 중층으로
+      talk(s, 'liam');
+      expect(questState(s, 'c1q5')).toBe('active');
+      for (let i = 0; i < 10; i++) questsOnKill(s, 'mine_mole');
+      expect(questState(s, 'c1q5')).toBe('active');
+      talk(s, 'mine_lever');
+      expect(questState(s, 'c1q5')).toBe('ready');
+      talk(s, 'liam');
+      expect(questState(s, 'c1q5')).toBe('done');
+      expect(visible(s, 'mine_mid', 'liam')).toBe(true);
+      expect(mapPortals(s, 'mine_entry').some(pt => pt.to === 'mine_mid')).toBe(true);
+      // Q6: 중층에서 리암 → 광부와 대화 → 리암 (광부들 탈출) → Q7
+      expect(visible(s, 'mine_mid', 'miner_a')).toBe(true);
+      talk(s, 'liam');
+      expect(questState(s, 'c1q6')).toBe('active');
+      talk(s, 'miner_b');
+      expect(questState(s, 'c1q6')).toBe('ready');
+      talk(s, 'liam');
+      expect(questState(s, 'c1q6')).toBe('done');
+      expect(questState(s, 'c1q7')).toBe('active');
+      expect(visible(s, 'mine_mid', 'miner_a')).toBe(false);
+      // Q7: 무색 원석 5개 (보고해도 안 가져감) → 마나폰이 발판에
+      addItem(s, 'colorless_ore', 5);
+      expect(questState(s, 'c1q7')).toBe('ready');
+      talk(s, 'liam');
+      expect(questState(s, 'c1q7')).toBe('done');
+      expect(countItem(s, 'colorless_ore')).toBe(5);
+      expect(visible(s, 'mine_mid', 'phone_idle')).toBe(true);
+      // Q8: 리암 → 마나폰(이름표) 처치 → 해킹당한 마나폰 → 원격 통신 → Q9
+      talk(s, 'liam');
+      expect(questState(s, 'c1q8')).toBe('active');
+      expect(visible(s, 'mine_mid', 'phone_idle')).toBe(false);
+      questsOnKill(s, 'manaphone', 'c1_phone');
+      expect(questState(s, 'c1q8')).toBe('ready');
+      playCut(s, questDef('c1q8')!.readyScene!.cutscene);
+      expect(visible(s, 'mine_mid', 'hacked_phone')).toBe(true);
+      talk(s, 'hacked_phone');
+      expect(questState(s, 'c1q8')).toBe('done');
+      expect(questState(s, 'c1q9')).toBe('ready');
+      // Q9: 파말 보고 → Q10 (내 머리 위 !) → 기숙사 침대
+      talk(s, 'pamal');
+      expect(questState(s, 'c1q9')).toBe('done');
+      expect(npcMark(s, 'self')).toBe('!');
+      talk(s, 'self');
+      expect(questState(s, 'c1q10')).toBe('ready');
+      talk(s, 'bed');
+      expect(questState(s, 'c1q10')).toBe('done');
+    });
+  }
+  it('직업마다 자기 소중한 물건 대사만 나옴', () => {
+    const lines = (TALK_NPCS.c1_scene.talks ?? []).flatMap(t => t.steps).filter((st): st is { line: string; who?: string; cls?: ClassId[] } => 'line' in st);
+    for (const [cls, item] of [['warrior', '부적'], ['mage', '여행 일지'], ['archer', '목걸이']] as const) {
+      const mine = lines.filter(l => l.who === 'player' && l.cls?.includes(cls) && l.line.includes('도난당했'));
+      expect(mine.length).toBe(1);
+      expect(mine[0].line).toContain(item);
+    }
+  });
 });

@@ -147,6 +147,15 @@ const ITEM_LIST = {
   rawhide: { name: '생가죽', kind: 'etc', icon: '🟤', img: 'item/material/rawhide', desc: '', sell: 4 },
   invitation: { name: '생일 초대장', kind: 'etc', icon: '💌', desc: '' },
   music_sheet: { name: '악보', kind: 'etc', icon: '🎼', desc: '' },
+  // ---- 메인스토리 1장 상부 (2026-11-30, 아이콘 그림 없음 → 이모지, 이름·판매가 임시) ----
+  // 영지 가도에 떨어진 마을 사람들의 도난품 (Q2, 주워서 파말에게)
+  stolen_goods: { name: '도난품', kind: 'etc', icon: '📦', desc: '' },
+  frog_slime: { name: '독개구리 점액', kind: 'etc', icon: '🐸', desc: '', sell: 6 },
+  vine_stem: { name: '늪지 덩굴 줄기', kind: 'etc', icon: '🌿', desc: '', sell: 6 },
+  mole_claw: { name: '두더지 발톱', kind: 'etc', icon: '🦔', desc: '', sell: 7 },
+  plain_stone: { name: '평범한 돌', kind: 'etc', icon: '🪨', desc: '', sell: 1 },
+  // 무색 원석: 마력이 빠져나간 원석. 퀘스트 전용 아님, 나중에도 쓰는 재료
+  colorless_ore: { name: '무색 원석', kind: 'etc', icon: '💎', desc: '', sell: 20 },
   // 튜토리얼 벌청소 (학교 홀·마법 학교에 떨어진 것을 주움, 2026-11-25)
   trash: { name: '쓰레기', kind: 'etc', icon: '🗑️', desc: '' },
   // 우클릭으로 사용: 서 있는 자리에 설치 → 3초 뒤 발사 (FIREWORK)

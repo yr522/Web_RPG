@@ -169,6 +169,9 @@ export class CutscenePlayer {
       this.stage.mobRemove(who.slice(4));
       return;
     }
+    if ('spawn' in step) { const sp = step.spawn; this.session.spawnStory(sp.x, null, sp.tag, sp.mob, undefined, sp.y); return; }
+    // 새 맵의 몬스터도 컷신 동안 가만히
+    if ('go' in step) { this.session.takePortal(step.go.map, step.go.x); this.session.holdAll(); await this.sleep(0.4); return; }
     if ('say' in step) { this.stage.say(step.say.who, step.say.text, step.say.life ?? CUTSCENE.sayLife); return; }
     if ('cam' in step) {
       const c = step.cam;

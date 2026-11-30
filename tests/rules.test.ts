@@ -71,7 +71,7 @@ describe('성장', () => {
     expect(s.statPts).toBe(6);
     expect(r.fullHeal).toBe(true);
   });
-  it('최대 레벨(14)에서 멈추고, 그 뒤 경험치는 안 쌓임', () => {
+  it('최대 레벨(MAX_LEVEL)에서 멈추고, 그 뒤 경험치는 안 쌓임', () => {
     const s = fresh();
     gainExp(s, 1e7);
     expect(s.level).toBe(MAX_LEVEL);

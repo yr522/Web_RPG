@@ -2,7 +2,7 @@
 // 학교에서 왼쪽으로 쭉 들어가는 구성: 학교 → 뒷숲 → 원소 슬라임 서식지 → 갈림길 → (가운데 포탈) 경비기계 A·B 지역 → 공방 입구
 import type { Element } from './elements';
 import type { MonsterId } from './monsters';
-import { TUT_DONE, type Cond } from './npcs';
+import { C1_RAID_DONE, C1_RAID_PENDING, TUT_DONE, type Cond } from './npcs';
 export const GROUND_Y = 470;
 /** 슬라임 숲 배경 (학교 뒷숲·원소 슬라임 서식지). 1672×941, 바닥 풀 윗면이 위에서 768px */
 const FOREST_BG: { imgs: [string, string, string]; groundY: number } = { imgs: ['forest_morning', 'forest_day', 'forest_night'], groundY: 768 };
@@ -34,7 +34,8 @@ export interface Spawn { x: number; mob: MonsterId; elem?: Element; y?: number; 
 export type MapId = 'school' | 'field' | 'field2' | 'crossroad' | 'guard_a' | 'guard_b' | 'workshop_gate' | 'dorm' | 'guard_a_quiet' | 'workshop' | 'under_trial' | 'under_cleared' | 'under' | 'golem_room' | 'golem_scene'
   | 'school_hall' | 'school_hallway' | 'classroom_sword' | 'classroom_magic' | 'classroom_bow' | 'my_workshop' | 'road'
   | 'dungeon1' | 'dungeon2' | 'dungeon3' | 'training' | 'town' | 'honey_field' | 'gather_test'
-  | 'auditorium' | 'training_wing' | 'training_room' | 'training_joint' | 'training_joint2';
+  | 'auditorium' | 'training_wing' | 'training_room' | 'training_joint' | 'training_joint2'
+  | 'swamp' | 'mine_entry' | 'mine_mid' | 'refinery';
 
 export interface MapDef {
   name: string;
@@ -77,7 +78,7 @@ export interface MapDef {
    * 한 번만 줍는 물건 (↑ 로 주움, 주우면 영영 사라짐: 플래그 got_<id>). when = 이 조건일 때만 보임.
    * y = 발이 닿는 높이 (없으면 땅). 그림이 없으면 흰 상자
    */
-  pickups?: { id: string; x: number; y?: number; item: string; when?: Cond }[];
+  pickups?: { id: string; x: number; y?: number; item: string; when?: Cond; /** 주울 때 플레이어 머리 위 말풍선 */ say?: string }[];
   /** 채집물 (gather.ts 의 GATHER_NODES 종류). y = 발이 닿는 높이 (없으면 땅) */
   gathers?: { x: number; y?: number; node: string }[];
   /** 던전 마지막 방: 다 잡으면 주는 보상 */
@@ -176,6 +177,16 @@ const ROAD = (() => {
   const width = 1360, mid = width / 2, w = 420, gap = 220, y = 360;
   return { width, y, left: mid - gap / 2 - w, right: mid + gap / 2, w };
 })();
+/** 1장 Q2 영지 가도 도난품: [id, x, 발 높이(없으면 땅), 주울 때 혼잣말] */
+const STOLEN: [string, number, number | undefined, string][] = [
+  ['c1_goods1', 260, undefined, '(은식기다. 내가 찾는 물건이 아니다.)'],
+  ['c1_goods2', ROAD.left + 140, ROAD.y, '(금반지다. 이것도 아니다.)'],
+  ['c1_goods3', 760, undefined, '(구리 냄비다. 이것도 아니다.)'],
+  ['c1_goods4', ROAD.right + ROAD.w - 140, ROAD.y, '(털실 뭉치다. 이것도 아니다.)'],
+  ['c1_goods5', 1120, undefined, '(빵 바구니다. 내 물건은 여기 없다.)'],
+];
+/** 1장 광산 뒷갱도 중층: 마나폰이 나타나는 빈 발판 (가운데, 발 높이) */
+const MID_PHONE = { x: 860, y: 340 };
 /** 원소 슬라임 서식지 왼쪽 위 발판 (꿀 슬라임 서식지 포탈) */
 const FIELD2_HONEY = { x: 40, y: 240, w: 170, portal: 110 };
 /** 학교 복도 그림 속 강의실 문 자리 (왼쪽부터 검술과 · 마법학과 · 궁술과 · 나중 직업 2개) */
@@ -248,9 +259,21 @@ export const MAPS: Record<MapId, MapDef> = {
     bgTime: { imgs: ['school_morning', 'school_day', 'school_night'], groundY: 584 },
     platforms: [],
     portals: [{ x: 90, to: 'school', toX: SCHOOL_TOWN_X - 100, label: '마법 학교' }],
-    npcs: [{ id: 'surgeon', x: 380 }, { id: 'masha', x: 620 }, { id: 'sebastian', x: 1150 }, { id: 'choir_kid', x: 1360 }, { id: 'firework_master', x: 1560 }],
+    npcs: [
+      { id: 'surgeon', x: 380 }, { id: 'masha', x: 620 }, { id: 'sebastian', x: 1150 }, { id: 'choir_kid', x: 1360 }, { id: 'firework_master', x: 1560 },
+      // ---- 메인스토리 1장 (2026-11-30) ----
+      // 잔치 당일 (습격 컷신 동안만): 입구의 모리·떠돌이 책 상인, 대 장장이, 오른쪽 끝의 까마귀단 졸개 넷
+      { id: 'mori', x: 230, when: C1_RAID_PENDING }, { id: 'book_merchant', x: 310, when: C1_RAID_PENDING }, { id: 'smith', x: 1250, when: C1_RAID_PENDING },
+      ...[1600, 1630, 1660, 1690].map((x, i) => ({ id: `crow${i + 1}`, x, when: C1_RAID_PENDING })),
+      // 광장 단상의 영주님, 로스 경비대 파말 (잔치 당일부터)
+      { id: 'lord', x: 720, when: { any: [C1_RAID_PENDING, C1_RAID_DONE] } },
+      { id: 'pamal', x: 960, when: { any: [C1_RAID_PENDING, C1_RAID_DONE] } },
+      // 녹스: Q1 컷신에서 왼쪽 끝에 나타나 걸어 들어옴 (c1_s 토막 1부터)
+      { id: 'nox', x: 40, when: { all: [{ quest: 'c1q1', state: 'ready' }, { flag: 'c1_s', gte: 1 }] } },
+    ],
     signs: [],
     spawns: [],
+    enterScene: [{ when: C1_RAID_PENDING, cutscene: 'c1_raid' }],
   },
   // 영지 가도 (2026-11-21): 마을과 같은 배경(건물 없음), 마을 폭의 4/5, 같은 길이 2층 발판 2개 대칭. 들짐승
   // 악보 5장 (날아간 악보 bd4 하는 동안만 보임, 주우면 영영 사라짐)
@@ -258,7 +281,11 @@ export const MAPS: Record<MapId, MapDef> = {
     name: '영지 가도', width: ROAD.width, top: -150,
     bgTime: { imgs: ['school_morning', 'school_day', 'school_night'], groundY: 584 },
     platforms: [{ x: ROAD.left, y: ROAD.y, w: ROAD.w }, { x: ROAD.right, y: ROAD.y, w: ROAD.w }],
-    portals: [{ x: 90, to: 'school', toX: SCHOOL_ROAD.portal, toY: SCHOOL_ROAD.y, label: '마법 학교' }],
+    portals: [
+      { x: 90, to: 'school', toX: SCHOOL_ROAD.portal, toY: SCHOOL_ROAD.y, label: '마법 학교' },
+      // 1장: 파말이 늪지대 통행을 허락하면 (Q2 보고 뒤) 가도 끝 → 안개 늪지대
+      { x: ROAD.width - 70, to: 'swamp', toX: 140, label: '안개 늪지대', when: { not: { quest: 'c1q3', state: 'none' } } },
+    ],
     npcs: [],
     signs: [],
     spawns: [
@@ -272,6 +299,8 @@ export const MAPS: Record<MapId, MapDef> = {
       { id: 'sheet3', x: ROAD.width / 2, item: 'music_sheet', when: { quest: 'bd4', state: 'active' } },
       { id: 'sheet4', x: ROAD.right + 160, y: ROAD.y, item: 'music_sheet', when: { quest: 'bd4', state: 'active' } },
       { id: 'sheet5', x: 1180, item: 'music_sheet', when: { quest: 'bd4', state: 'active' } },
+      // 1장 Q2: 까마귀단이 흘리고 간 도난품 5개 (주울 때 혼잣말)
+      ...STOLEN.map(([id, x, y, say]) => ({ id, x, y, item: 'stolen_goods', say, when: { quest: 'c1q2', state: 'active' } as Cond })),
     ],
   },
   // 꿀 슬라임 서식지 (2026-11-21): 학교 뒷숲 배치를 그대로 (임시). 배경 forest_inside (1672×941, 풀 윗면 849) → 폭은 그림 비율대로
@@ -440,6 +469,71 @@ export const MAPS: Record<MapId, MapDef> = {
   },
   // 개인 공방 (2026-11-21): 이 맵에서만 제작(J). 배경 school_workshop (기숙사와 같은 틀, 왼쪽 문 = 나가는 포탈)
   // 채집 공간 (임시, 2026-11-22): 배경 없음. 1·3층 = 푸른나비초, 2·4층 = 주석. 포탈 옆 세발토끼 채집가 (낫·곡괭이)
+  // ---- 메인스토리 1장 「까마귀의 둥지」 상부 (2026-11-30). 배경 그림 없음 → 한 가지 색 (임시) ----
+  // 안개 늪지대: 영지 가도 끝. 왼쪽 초입 = 강철 늑대단 야영지(리암, 몬스터 없음), 안쪽 = 독개구리·늪지 덩굴. 오른쪽 끝(북동쪽 바위 틈) = 광산 뒷갱도 우회로 (Q4 뒤)
+  swamp: {
+    name: '안개 늪지대', width: 1700, bgColor: 0x23302a,
+    platforms: [{ x: 620, y: 360, w: 200 }, { x: 960, y: 290, w: 180 }, { x: 1280, y: 360, w: 200 }],
+    portals: [
+      { x: 70, to: 'road', toX: ROAD.width - 140, label: '영지 가도' },
+      { x: 1630, to: 'mine_entry', toX: 140, label: '광산 뒷갱도', when: { quest: 'c1q4', state: 'done' } },
+    ],
+    npcs: [{ id: 'liam', x: 260, when: { all: [{ not: { quest: 'c1q3', state: 'none' } }, { not: { quest: 'c1q4', state: 'done' } }] } }],
+    signs: [],
+    spawns: [
+      ...[520, 760, 1040, 1300, 1520].map(x => ({ x, mob: 'swamp_frog' as const })),
+      ...[640, 900, 1180, 1420, 1580].map(x => ({ x, mob: 'swamp_vine' as const })),
+      { x: 700, mob: 'swamp_frog', y: 300 }, { x: 1040, mob: 'swamp_vine', y: 230 }, { x: 1360, mob: 'swamp_frog', y: 300 },
+    ],
+    enterScene: [{ when: { quest: 'c1q3', state: 'ready' }, cutscene: 'c1_swamp' }],
+  },
+  // 광산 뒷갱도 초입: 오래 안 쓴 우회 갱도. 광산 두더지, 안쪽 끝 옛 환기구 레버. 오른쪽 끝 = 중층 (Q5 뒤)
+  mine_entry: {
+    name: '광산 뒷갱도 초입', width: 1500, indoor: true, bgColor: 0x241d18,
+    platforms: [{ x: 560, y: 360, w: 200 }, { x: 900, y: 300, w: 180 }],
+    portals: [
+      { x: 70, to: 'swamp', toX: 1560, label: '안개 늪지대' },
+      { x: 1430, to: 'mine_mid', toX: 140, label: '광산 뒷갱도 중층', when: { quest: 'c1q5', state: 'done' } },
+    ],
+    npcs: [
+      { id: 'liam', x: 240, when: { all: [{ quest: 'c1q4', state: 'done' }, { not: { quest: 'c1q5', state: 'done' } }] } },
+      { id: 'mine_lever', x: 1300 },
+    ],
+    signs: [],
+    spawns: [
+      ...[480, 700, 860, 1020, 1180].map(x => ({ x, mob: 'mine_mole' as const })),
+      { x: 640, mob: 'mine_mole', y: 300 }, { x: 980, mob: 'mine_mole', y: 240 },
+    ],
+  },
+  // 광산 뒷갱도 중층: 왼쪽 = 리암·갇혀 있던 광부들 (Q6 끝나면 탈출), 가운데 빈 발판 = 마나폰 (Q7~Q8), 오른쪽 = 폐기 구역 돌게
+  mine_mid: {
+    name: '광산 뒷갱도 중층', width: 1500, indoor: true, bgColor: 0x1d1820,
+    platforms: [{ x: MID_PHONE.x - 100, y: MID_PHONE.y, w: 200 }, { x: 1180, y: 360, w: 200 }],
+    portals: [{ x: 70, to: 'mine_entry', toX: 1360, label: '광산 뒷갱도 초입' }],
+    npcs: [
+      { id: 'liam', x: 260, when: { quest: 'c1q5', state: 'done' } },
+      ...(['miner_a', 'miner_b', 'miner_c'] as const).map((id, i) => ({ id, x: 360 + i * 70, when: { all: [{ quest: 'c1q5', state: 'done' }, { not: { quest: 'c1q6', state: 'done' } }] } as Cond })),
+      // 빈 발판 위 마나폰 (Q7 보고 ~ Q8 받기 전), 쓰러뜨린 자리의 해킹당한 마나폰 (Q8 보고 전)
+      { id: 'phone_idle', x: MID_PHONE.x, y: MID_PHONE.y, when: { all: [{ quest: 'c1q7', state: 'done' }, { quest: 'c1q8', state: 'none' }] } },
+      { id: 'hacked_phone', x: MID_PHONE.x, y: MID_PHONE.y, when: { quest: 'c1q8', state: 'ready' } },
+    ],
+    signs: [],
+    spawns: [
+      ...[1060, 1180, 1300, 1420].map(x => ({ x, mob: 'stone_crab' as const })),
+      { x: 1230, mob: 'stone_crab', y: 300 }, { x: 1330, mob: 'stone_crab', y: 300 },
+    ],
+    // Q8 하는 중에 다시 들어오면 마나폰이 다시 나옴
+    enterScene: [{ when: { quest: 'c1q8', state: 'active' }, cutscene: 'c1_phone_fight' }],
+  },
+  // 제련소 내부 (원격 통신 컷신 전용 장면 맵): 테이블 위 마나폰 옆의 셀레나·수나, 뒤의 가론. 오른쪽 끝 = 혹시 남으면 중층으로
+  refinery: {
+    name: '제련소', width: 1400, indoor: true, safe: true, bgColor: 0x2c1e18,
+    platforms: [],
+    portals: [{ x: 1340, to: 'mine_mid', toX: MID_PHONE.x - 40, label: '광산 뒷갱도 중층' }],
+    npcs: [{ id: 'garon', x: 300 }, { id: 'selena', x: 380 }, { id: 'refinery_phone', x: 450 }, { id: 'suna', x: 520 }],
+    signs: [],
+    spawns: [],
+  },
   gather_test: {
     name: '채집 공간', width: GATHER_MAP.width, safe: true, top: -150, bgColor: 0x24302a,
     platforms: GATHER_MAP.floors.slice(1).map(y => ({ x: GATHER_MAP.left, y, w: GATHER_MAP.w })),
@@ -611,4 +705,6 @@ export const MAP_BGM: Partial<Record<MapId, string>> = {
   dungeon1: 'LowGradeOre', dungeon2: 'LowGradeOre', dungeon3: 'LowGradeOre',
   // 골렘 보스
   golem_room: 'GelimerLab', golem_scene: 'GelimerLab',
+  // 메인스토리 1장 상부 (2026-11-30, 임시)
+  swamp: 'MoonlightShadow', mine_entry: 'LowGradeOre', mine_mid: 'LowGradeOre', refinery: 'LowGradeOre',
 };
