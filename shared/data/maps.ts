@@ -94,6 +94,8 @@ export interface MapDef {
   spawns: Spawn[];
 }
 
+/** 공방 지하: 골렘 퀘스트(mg11) 하는 중, 또는 지하 시험(mg10)은 끝났는데 mg11 을 못 받음 */
+const MG11_WAIT: Cond = { any: [{ quest: 'mg11', state: 'active' }, { all: [{ quest: 'mg10', state: 'done' }, { quest: 'mg11', state: 'none' }] }] };
 /** 동급생 마법사 (검사·궁수만 보임) 이 서 있는 조건 */
 const friend = (c: Cond): Cond => ({ all: [{ not: { cls: 'mage' } }, c] });
 /** 동급생 검사 (마법사에게만 보임, 동급생 마법사와 같은 자리) 가 서 있는 조건 */
@@ -589,7 +591,8 @@ export const MAPS: Record<MapId, MapDef> = {
     portals: [
       { x: UNDER.mid, to: 'golem_room', toX: 220, label: '???', confirm: '강력한 기운이 느껴집니다. 이동하시겠습니까?', boss: 'golem' },
     ],
-    npcs: [{ id: 'mage_friend', x: UNDER.mid + 110, when: friend({ quest: 'mg11', state: 'active' }) }, { id: 'warrior_friend', x: UNDER.mid + 110, when: wfriend({ quest: 'mg11', state: 'active' }) }],
+    // mg11 을 못 받고 넘어온 저장(2026-11-30 버그)도 동급생이 서 있어서 다시 받을 수 있음
+    npcs: [{ id: 'mage_friend', x: UNDER.mid + 110, when: friend(MG11_WAIT) }, { id: 'warrior_friend', x: UNDER.mid + 110, when: wfriend(MG11_WAIT) }],
     signs: [],
     spawns: [],
     becomes: { when: { quest: 'mg11', state: 'done' }, to: 'under' },

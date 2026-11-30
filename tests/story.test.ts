@@ -365,3 +365,19 @@ describe('메인스토리 1장 상부: 습격 → Q1 ~ Q5', () => {
     }
   });
 });
+
+describe('공방 지하: mg10 만 끝나고 mg11 을 못 받은 저장 (2026-11-30 버그)', () => {
+  for (const cls of ['warrior', 'mage', 'archer'] as ClassId[]) {
+    it(cls, () => {
+      const s = newSave('t', cls, 'M');
+      for (const id of ['tu7', 'mg2', 'mg4', 'mgm2', 'mgm4', 'mgm5', 'mg5', 'mg6', 'mg7', 'mg9', 'mg10']) s.quests[id] = { active: false, counts: [], done: true };
+      s.level = 7;
+      const friend = cls === 'mage' ? 'warrior_friend' : 'mage_friend';
+      expect(mapNpcs(s, 'under_cleared').some(n => n.id === friend)).toBe(true);
+      expect(npcMark(s, friend)).toBe('!');
+      play(s, pickTalk(s, friend)!.steps);
+      expect(questState(s, 'mg11')).toBe('active');
+      expect(mapNpcs(s, 'under_cleared').some(n => n.id === friend)).toBe(true);
+    });
+  }
+});
