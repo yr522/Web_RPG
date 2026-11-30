@@ -16,6 +16,7 @@ import { QuestWindow } from './ui/QuestWindow';
 import { SkillWindow } from './ui/SkillWindow';
 import { showSelectScreen } from './ui/SelectScreen';
 import { pickTalk } from '@shared/rules/story';
+import { MAPS } from '@shared/data/maps';
 import { setupMobileGate } from './ui/MobileGate';
 import { showLoading } from './ui/Loading';
 import { NoticeWindow } from './ui/NoticeWindow';
@@ -113,7 +114,16 @@ async function boot() {
   hud.onUpdate.push(() => charWindow.update());
   // 메뉴가 아닌 NPC 창(대화·상점·대장장이·창고)은 맵이 바뀌면 자동으로 닫힘
   let lastMap = session.world.mapId;
-  hud.onUpdate.push(() => { const m = session.world.mapId; if (m === lastMap) return; lastMap = m; dialogs.close(); storageWindow.close(); beautyWindow.close(); });
+  // 맵을 옮기면 NPC 창을 닫음. 같은 자리의 다른 맵으로 바뀐 것(becomes, 예: 공방 지하 시험 → 끝난 지하)은 그대로 둠
+  // (2026-11-30: 지하 동급생 대사 중 mg10 보고로 맵이 바뀌어 대화가 닫혀서 mg11 을 못 받던 버그)
+  hud.onUpdate.push(() => {
+    const m = session.world.mapId;
+    if (m === lastMap) return;
+    const swapped = MAPS[lastMap]?.becomes?.to === m;
+    lastMap = m;
+    if (swapped) return;
+    dialogs.close(); storageWindow.close(); beautyWindow.close();
+  });
   hud.onRevive = () => session.revive();
   hud.onQuestPin = id => { const r = session.act({ type: 'questPin', id }); if (!r.ok && r.msg) hud.toast(r.msg); };
   // 교수님: 이야기 대사(보고 등)가 있으면 그 대화, 아니면 교수님 메뉴

@@ -230,6 +230,11 @@ export const TALK_NPCS: Record<string, TalkNpcDef> = {
           { do: { quest: 'give', id: 'mg11' } },
         ],
       },
+      // mg10 만 끝나고 mg11 을 못 받은 저장 (2026-11-30 버그): 다시 받기
+      {
+        when: { all: [{ quest: 'mg10', state: 'done' }, { quest: 'mg11', state: 'none' }] },
+        steps: [{ line: '이 공방의 마지막 경비일 거야. 쓰러뜨리자!' }, { do: { quest: 'give', id: 'mg11' } }],
+      },
       { when: { quest: 'mg11', state: 'active' }, steps: [{ line: '이 문 너머야. 준비되면 들어가자.' }] },
       // 12. 골렘을 잡은 뒤 (결정체를 빼앗긴 직후, 장면 전용 맵)
       {
@@ -357,6 +362,11 @@ export const TALK_NPCS: Record<string, TalkNpcDef> = {
           { line: '그럼 저걸 쓰러뜨려야 끝나겠네. 준비되면 들어가자.' },
           { do: { quest: 'give', id: 'mg11' } },
         ],
+      },
+      // mg10 만 끝나고 mg11 을 못 받은 저장 (2026-11-30 버그): 다시 받기
+      {
+        when: { all: [{ quest: 'mg10', state: 'done' }, { quest: 'mg11', state: 'none' }] },
+        steps: [{ line: '그럼 저걸 쓰러뜨려야 끝나겠네. 준비되면 들어가자.' }, { do: { quest: 'give', id: 'mg11' } }],
       },
       { when: { quest: 'mg11', state: 'active' }, steps: [{ line: '이 문 너머야. 준비되면 들어가자.' }] },
       // 12. 골렘을 잡은 뒤 (결정체를 빼앗긴 직후, 장면 전용 맵)
