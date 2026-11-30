@@ -1,7 +1,8 @@
 // 몬스터 (기획서 10장, 14장 수치)
 
 /** 몬스터 종류 */
-export type MonsterId = 'training_doll' | 'training_doll_x' | 'slime' | 'slime_elem' | 'honey_slime' | 'beast' | 'guard_a' | 'guard_b' | 'guard_c' | 'guard_d' | 'golem' | 'guard_boss' | 'dummy';
+export type MonsterId = 'training_doll' | 'training_doll_x' | 'slime' | 'slime_elem' | 'honey_slime' | 'beast' | 'guard_a' | 'guard_b' | 'guard_c' | 'guard_d' | 'golem' | 'guard_boss' | 'dummy'
+  | 'swamp_frog' | 'swamp_vine' | 'mine_mole' | 'stone_crab' | 'manaphone';
 
 /**
  * 움직임 종류
@@ -45,6 +46,7 @@ export interface MonsterDef {
 const SCRAP_DROPS = [{ item: 'scrap_rusty', chance: 0.3, group: 'scrap' }, { item: 'scrap_good', chance: 0.15, group: 'scrap' }];
 
 export const MONSTERS: Record<MonsterId, MonsterDef> = {
+  // 2026-11-30 최대 레벨 20: 레벨 구간을 다시 나눔 (튜토 1~3 · 슬라임 3~5 · 유산 5~7 · 생일 7~9 · 1장 상부 9~12). 체력·피해는 그대로, 레벨(경험치 감소 기준)만 바꿈
   slime: {
     // 크기 1.2배 (42×30 → 50×36, 2026-11-18)
     // 2026-11-25 레벨 잠금: 목표 Lv 2~3, 경험치 10 → 8
@@ -61,13 +63,13 @@ export const MONSTERS: Record<MonsterId, MonsterDef> = {
   // 꿀 슬라임 (영주님의 생일잔치, 2026-11-21): 세기는 원소 슬라임과 같음. 그림 assets/img/sprites/enemies/03_honeySlime
   honey_slime: {
     // 2026-11-25: 생일잔치 목표 Lv 10~12 → 체력 260 → 560, 피해 12 → 17 (경험치는 꿀 50개 사냥이 너무 커지지 않게 18, 레벨은 퀘스트 보상으로 맞춤)
-    name: '꿀 슬라임', level: 10, hp: 560, exp: 18, touch: 17, gold: [12, 18], w: 50, h: 36, ai: 'snail', speed: [30, 45], chase: 1.5,
+    name: '꿀 슬라임', level: 8, hp: 560, exp: 18, touch: 17, gold: [12, 18], w: 50, h: 36, ai: 'snail', speed: [30, 45], chase: 1.5,
     drops: [{ item: 'honey', chance: 0.7 }],
   },
   // 들짐승 (영지 가도, 2026-11-21): 황소 + 하이에나. 임시 그림, 수치 임시. 걸어서 쫓아오다 돌진
   beast: {
     // 2026-11-25: 목표 Lv 11~12 → 체력 480 → 720, 피해 18 → 24, 경험치 32 → 48
-    name: '들짐승', level: 11, hp: 720, exp: 48, touch: 24, gold: [20, 30], w: 64, h: 42, ai: 'charger', speed: [45, 60], chase: 1.6,
+    name: '들짐승', level: 9, hp: 720, exp: 48, touch: 24, gold: [20, 30], w: 64, h: 42, ai: 'charger', speed: [45, 60], chase: 1.6,
     drops: [{ item: 'rawhide', chance: 0.2 }],
   },
   // 마법공학의 유산 (임시 그림, 수치 임시)
@@ -81,16 +83,31 @@ export const MONSTERS: Record<MonsterId, MonsterDef> = {
     drops: SCRAP_DROPS,
   },
   guard_b: {
-    name: '경비기계B', level: 6, hp: 370, exp: 28, touch: 18, gold: [30, 45], w: 56, h: 58, ai: 'charger', speed: [35, 45], chase: 1.5,
+    name: '경비기계B', level: 5, hp: 370, exp: 28, touch: 18, gold: [30, 45], w: 56, h: 58, ai: 'charger', speed: [35, 45], chase: 1.5,
     drops: [{ item: 'workshop_key', chance: 0.05, max: 1, quest: 'mg9' }, ...SCRAP_DROPS],
   },
-  guard_c: { name: '경비기계C', level: 8, hp: 500, exp: 38, touch: 22, gold: [35, 50], w: 50, h: 60, ai: 'walker', speed: [40, 50], chase: 1.5 },
-  guard_d: { name: '경비기계D', level: 7, hp: 210, exp: 30, touch: 15, gold: [25, 35], w: 34, h: 26, ai: 'flyer', speed: [60, 80], chase: 1.4 },
+  guard_c: { name: '경비기계C', level: 6, hp: 500, exp: 38, touch: 22, gold: [35, 50], w: 50, h: 60, ai: 'walker', speed: [40, 50], chase: 1.5 },
+  guard_d: { name: '경비기계D', level: 5, hp: 210, exp: 30, touch: 15, gold: [25, 35], w: 34, h: 26, ai: 'flyer', speed: [60, 80], chase: 1.4 },
   // 던전 잊힌 공방 마지막 방 (그림은 경비기계C 를 키워서 임시)
-  guard_boss: { name: '고대 수호기계', level: 10, hp: 3900, exp: 200, touch: 25, gold: [150, 220], w: 80, h: 96, ai: 'charger', speed: [40, 50], chase: 1.4, boss: true, look: 'guard_c' },
-  golem: { name: '마법 골렘', level: 9, hp: 4250, exp: 300, touch: 17, gold: [300, 400], w: 138, h: 210, ai: 'golem', speed: [42, 42], chase: 1, boss: true,
+  guard_boss: { name: '고대 수호기계', level: 7, hp: 3900, exp: 200, touch: 25, gold: [150, 220], w: 80, h: 96, ai: 'charger', speed: [40, 50], chase: 1.4, boss: true, look: 'guard_c' },
+  golem: { name: '마법 골렘', level: 7, hp: 4250, exp: 300, touch: 17, gold: [300, 400], w: 138, h: 210, ai: 'golem', speed: [42, 42], chase: 1, boss: true,
     // 무기: 셋 중 하나만 (합 20%, 직업 상관없이)
     drops: [...['golem_sword', 'golem_staff', 'golem_bow'].map(item => ({ item, chance: 0.2 / 3, group: 'golem_weapon' })), { item: 'golem_gloves', chance: 0.2 }] },
+  // ---- 메인스토리 1장 「까마귀의 둥지」 상부 (2026-11-30). 그림 없음 → 코드로 그린 임시 그림, 수치 임시 ----
+  // 안개 늪지대: 독개구리 · 늪지 덩굴 (Lv 9~10)
+  swamp_frog: { name: '독개구리', level: 9, hp: 760, exp: 55, touch: 24, gold: [22, 32], w: 48, h: 34, ai: 'slime', speed: [40, 60], chase: 1.6,
+    drops: [{ item: 'frog_slime', chance: 0.3 }] },
+  // 거의 제자리 (느리게 꿈틀)
+  swamp_vine: { name: '늪지 덩굴', level: 10, hp: 900, exp: 62, touch: 26, gold: [24, 34], w: 40, h: 60, ai: 'walker', speed: [8, 14], chase: 1.2,
+    drops: [{ item: 'vine_stem', chance: 0.3 }] },
+  // 광산 뒷갱도 초입: 광산 두더지 (Lv 11)
+  mine_mole: { name: '광산 두더지', level: 11, hp: 1000, exp: 70, touch: 28, gold: [26, 38], w: 46, h: 34, ai: 'charger', speed: [45, 60], chase: 1.6,
+    drops: [{ item: 'mole_claw', chance: 0.3 }] },
+  // 광산 뒷갱도 중층 폐기 구역: 돌게 (Lv 12). 평범한 돌 80% 또는 무색 원석 20% (둘 중 하나는 꼭)
+  stone_crab: { name: '돌게', level: 12, hp: 1250, exp: 80, touch: 30, gold: [30, 42], w: 56, h: 40, ai: 'walker', speed: [35, 50], chase: 1.5,
+    drops: [{ item: 'plain_stone', chance: 0.8, group: 'crab' }, { item: 'colorless_ore', chance: 0.2, group: 'crab' }] },
+  // 광산 뒷갱도 중층 발판: 마나폰 (특별 패턴 없음, 체력만 높은 일반 몬스터)
+  manaphone: { name: '마나폰', level: 12, hp: 9000, exp: 600, touch: 30, gold: [150, 220], w: 40, h: 52, ai: 'walker', speed: [25, 35], chase: 1.2 },
   // 훈련장 허수아비 (그림 임시). HP 는 표시용이 아니라 맞은 피해를 세는 그릇 (매 틱 다시 채움)
   dummy: { name: '허수아비', hp: 1e9, exp: 0, touch: 0, gold: [0, 0], w: 34, h: 64, ai: 'dummy', speed: [0, 0], chase: 0 },
 };

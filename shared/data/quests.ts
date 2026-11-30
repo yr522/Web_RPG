@@ -217,6 +217,29 @@ export const QUESTS: QuestDef[] = [
     goals: [{ kind: 'collect', item: 'elem_orb', n: 10 }], reward: { items: [{ id: 'firework', n: 5 }] }, where: 'field2',
   },
 
+  // ---- 메인스토리 1장 「까마귀의 둥지」 상부 (2026-11-30, 유저 시나리오 document/scenario/메인스토리 1장 전반부 …). 목표 Lv 9 → 12 ----
+  // 생일 준비(bd1~bd4)를 다 끝내고 마을에 가면 까마귀단 습격 컷신(c1_raid) → 세바스찬이 Q1
+  {
+    id: 'c1q1', name: '도난당한 물건의 행방 (1)', main: true, desc: '로스 경비대 리더 파말에게 피해 상황을 보고하자.', giver: 'sebastian', where: 'town',
+    goals: [{ kind: 'talk', npc: 'pamal' }], reward: { exp: 300 },
+  },
+  {
+    id: 'c1q2', name: '도난당한 물건의 행방 (2)', main: true, desc: '영지 가도에 떨어진 도난품을 전부 회수해 파말에게 가져가자.', giver: 'pamal', where: 'road',
+    goals: [{ kind: 'gather', item: 'stolen_goods', n: 5 }], reward: { exp: 500, gold: 1200 }, next: 'c1q3',
+  },
+  {
+    id: 'c1q3', name: '안개 늪지대의 용병단', main: true, desc: '마력 흔적을 따라 영지 가도 끝의 안개 늪지대로 가자.', giver: 'pamal', where: 'swamp',
+    goals: [{ kind: 'visit', map: 'swamp' }, { kind: 'talk', npc: 'liam' }], reward: { exp: 300 },
+  },
+  {
+    id: 'c1q4', name: '늪지 길목 확보', main: true, desc: '리암과 함께 늪지 길목의 변이 몬스터를 처치하자.', giver: 'liam', where: 'swamp',
+    goals: [{ kind: 'kill', mob: 'swamp_frog', n: 10 }, { kind: 'kill', mob: 'swamp_vine', n: 10 }], reward: { exp: 800, gold: 1500 },
+  },
+  {
+    id: 'c1q5', name: '어둠 속의 방해꾼', main: true, desc: '우회 갱도의 광산 두더지를 처치하고, 안쪽 옛 환기구 레버를 당기자.', giver: 'liam', where: 'mine_entry',
+    goals: [{ kind: 'kill', mob: 'mine_mole', n: 10 }, { kind: 'flags', flags: ['c1_lever'], label: '옛 환기구 레버 작동' }], reward: { exp: 800, gold: 1500 },
+  },
+
   // ---- 교수님 일일 퀘스트 (2026-11-21, 예전 반복 퀘스트 q1·q2 대신. 범용 하나: 아무 몬스터나. 마릿수·보상 임시) ----
   {
     id: 'd_hunt', name: '오늘의 사냥', desc: '아무 몬스터나 50마리 처치', giver: 'prof', daily: true, minLevel: 1,
@@ -260,6 +283,7 @@ export const QUEST_CHAPTERS: { id: string; name: string; prefix: string }[] = [
   { id: 'tutorial', name: '입학식', prefix: 'tu' },
   { id: 'legacy', name: '마법공학의 유산', prefix: 'mg' },
   { id: 'birthday', name: '영주님의 생일잔치', prefix: 'bd' },
+  { id: 'crow1', name: '까마귀의 둥지', prefix: 'c1' },
 ];
 /** 퀘스트가 속한 챕터 (없으면 null = 따로 보임) */
 export const questChapter = (q: { id: string }) => QUEST_CHAPTERS.find(c => q.id.startsWith(c.prefix)) ?? null;

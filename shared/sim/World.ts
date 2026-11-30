@@ -1440,10 +1440,12 @@ export class World implements SkillWorld {
   }
 
   /** 줍기: 가방에 넣고(자리가 없으면 그대로) 영영 사라짐, 줍기 목표 숫자 */
-  private takePickup(p: PlayerState, o: { id: string; x: number; y?: number; item: string }) {
+  private takePickup(p: PlayerState, o: { id: string; x: number; y?: number; item: string; say?: string }) {
     if (!addItem(p.data, o.item)) return this.warn(p, BAG_FULL);
     p.data.flags[`got_${o.id}`] = 1;
     this.float(o.x, (o.y ?? GROUND_Y) - 40, `+${itemDef(o.item)?.name ?? o.item}`, '#ffffff', 15, 0.8);
+    // 주울 때 혼잣말 (maps.ts pickups 의 say)
+    if (o.say) this.events.push({ type: 'say', who: p.id, text: o.say, life: 3 });
     for (const q of questsOnGather(p.data, o.item)) this.questReady(p, q);
   }
 

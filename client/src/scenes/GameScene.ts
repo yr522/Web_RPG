@@ -242,6 +242,7 @@ export class GameScene extends Phaser.Scene implements Stage {
     this.makeGraySlime();
     this.makeTempMobs();
     this.makeTempMobs2();
+    this.makeTempMobs3();
     this.zoom = this.scale.height / VIEW_H;
     this.bg = this.add.graphics().setScrollFactor(0).setDepth(0);
     this.mapLayer = this.add.container(0, 0).setDepth(1);
@@ -418,6 +419,16 @@ export class GameScene extends Phaser.Scene implements Stage {
       }
       // 교수님은 이야기 대사가 있어도 그림은 교수님 그대로
       const talk = n.id === 'prof' || n.id === 'smith' || n.id === 'shop' ? undefined : TALK_NPCS[n.id];
+      if (talk?.prop === 'lever') {
+        // 레버 (임시 그림): 받침 + 손잡이. 당긴 뒤(c1_lever)에는 손잡이가 반대로
+        const pulled = (save.flags.c1_lever ?? 0) > 0, k = pulled ? 1 : -1;
+        g.fillStyle(0x2a2420).fillRect(x - 22, y - 16, 44, 16);
+        g.fillStyle(0x6a5a48).fillRect(x - 20, y - 14, 40, 12);
+        g.lineStyle(5, 0x8a8a92).lineBetween(x, y - 12, x + k * 18, y - 52);
+        g.fillStyle(0xc0503a).fillCircle(x + k * 18, y - 54, 7);
+        this.mapLayer.add(this.text(talk.name, 12, '#fff').setOrigin(0.5, 0).setPosition(x, y + 6));
+        continue;
+      }
       if (talk?.prop === 'bed') {
         // 침대: 그림은 배경에 있음. 눈에 안 보이는 NPC (클릭·↑ 자리만)
         continue;
@@ -506,7 +517,8 @@ export class GameScene extends Phaser.Scene implements Stage {
   /** 지금 보이는 NPC·포탈 목록 (퀘스트 진행으로 바뀌면 맵을 다시 그림) */
   private visibleSig() {
     const { save, world } = this.deps.session;
-    return mapNpcs(save, world.mapId).map(n => n.id + n.x).join() + '|' + mapPortals(save, world.mapId, world.cleared).map(p => p.to + p.x).join();
+    // 레버 그림(당겼는지)도 바뀌면 다시 그림
+    return mapNpcs(save, world.mapId).map(n => n.id + n.x).join() + '|' + mapPortals(save, world.mapId, world.cleared).map(p => p.to + p.x).join() + '|' + (save.flags.c1_lever ?? 0);
   }
 
   /** 따라다니는 NPC (연출, 무적): 맵에 들어오면 플레이어 옆에 나타남 */
@@ -1535,6 +1547,70 @@ export class GameScene extends Phaser.Scene implements Stage {
       r(6, 28, 30, 6, '#1d1a14');
       const off = f === 1 ? 1 : 0;
       for (let i = 0; i < 3; i++) { r(8 + i * 10, 32, 8, 8, '#1d1a14'); r(10 + i * 10 - off, 34, 4, 4, '#6b6f78'); }
+    });
+  }
+
+  /** 메인스토리 1장 상부 몬스터 임시 그림 (왼쪽을 봄, 2026-11-30): 독개구리·늪지 덩굴·광산 두더지·돌게·마나폰 */
+  private makeTempMobs3() {
+    const make = (key: string, fw: number, fh: number, draw: (r: (x: number, y: number, w: number, h: number, c: string) => void, f: number) => void) => {
+      const c = document.createElement('canvas');
+      c.width = fw * 3; c.height = fh;
+      const ctx = c.getContext('2d')!;
+      for (let f = 0; f < 3; f++) draw((x, y, w, h, col) => { ctx.fillStyle = col; ctx.fillRect(f * fw + x, y, w, h); }, f);
+      const tex = this.textures.addCanvas(key, c)!;
+      for (let f = 0; f < 3; f++) tex.add(f, 0, f * fw, 0, fw, fh);
+      tex.setFilter(Phaser.Textures.FilterMode.NEAREST);
+    };
+    // 독개구리: 납작한 몸 + 큰 눈 + 독 반점
+    make('swamp_frog', 32, 22, (r, f) => {
+      const ol = '#142016', skin = '#5f9a3a', belly = '#c9d86a', spot = '#8a3ab0';
+      const up = f === 1 ? 2 : 0;
+      r(4, 8 - up, 24, 12, ol); r(5, 9 - up, 22, 10, skin); r(6, 15 - up, 14, 4, belly);
+      r(6, 4 - up, 7, 6, ol); r(7, 5 - up, 5, 4, '#e8f0c0'); r(8, 6 - up, 2, 2, f === 2 ? '#ff3a2a' : '#111');
+      r(16, 4 - up, 7, 6, ol); r(17, 5 - up, 5, 4, '#e8f0c0'); r(18, 6 - up, 2, 2, f === 2 ? '#ff3a2a' : '#111');
+      r(14, 11 - up, 3, 2, spot); r(21, 13 - up, 3, 2, spot); r(9, 12 - up, 2, 2, spot);
+      r(2, 18, 7, 4, ol); r(23, 18, 7, 4, ol); r(3, 19, 5, 2, skin); r(24, 19, 5, 2, skin);
+    });
+    // 늪지 덩굴: 땅에서 솟은 덩굴 줄기 + 꽃봉오리 입
+    make('swamp_vine', 26, 40, (r, f) => {
+      const ol = '#102010', stem = '#3e6e32', leaf = '#5a9a3e', mouth = '#b03a5a';
+      const sw = f === 1 ? 1 : 0;
+      r(10 + sw, 14, 6, 26, ol); r(11 + sw, 15, 4, 25, stem);
+      r(3, 26, 9, 5, ol); r(4, 27, 7, 3, leaf); r(15, 20, 9, 5, ol); r(16, 21, 7, 3, leaf);
+      r(5 + sw * 2, 2, 16, 14, ol); r(6 + sw * 2, 3, 14, 12, mouth);
+      r(8 + sw * 2, 7, 10, f === 2 ? 6 : 3, '#2a0a14');
+      r(9 + sw * 2, 7, 2, 2, '#f0e8d0'); r(15 + sw * 2, 7, 2, 2, '#f0e8d0');
+    });
+    // 광산 두더지: 둥근 몸 + 큰 앞발톱 + 헬멧 램프
+    make('mine_mole', 34, 26, (r, f) => {
+      const ol = '#1a120c', fur = '#6a4e3a', dark = '#4a3424', nose = '#e08a8a';
+      r(6, 6, 24, 18, ol); r(7, 7, 22, 16, fur); r(7, 7, 22, 4, dark);
+      r(2, 13, 7, 7, ol); r(3, 14, 5, 5, fur); r(1, 15, 2, 2, nose);
+      r(8, 11, 2, 2, '#111');
+      r(9, 2, 12, 6, ol); r(10, 3, 10, 4, '#c9a640'); r(8, 3, 3, 3, f === 2 ? '#fff6a0' : '#ffd84a');
+      const k = f === 1 ? 2 : 0;
+      r(2 - k, 21, 8, 4, ol); r(1 - k, 22, 3, 3, '#e8e0d0'); r(5 - k, 22, 2, 3, '#e8e0d0');
+      r(22 + k, 22, 7, 4, ol);
+    });
+    // 돌게: 바위 등껍질 + 집게
+    make('stone_crab', 40, 28, (r, f) => {
+      const ol = '#1a1a1e', rock = '#7a7470', rock2 = '#9a948e', red = '#b0503a';
+      r(8, 2, 26, 16, ol); r(9, 3, 24, 14, rock); r(11, 4, 8, 4, rock2); r(22, 7, 7, 4, rock2);
+      r(10, 16, 22, 6, ol); r(11, 17, 20, 4, red);
+      r(12, 14, 2, 3, ol); r(17, 14, 2, 3, ol); r(12, 13, 2, 2, f === 2 ? '#ff3a2a' : '#111'); r(17, 13, 2, 2, f === 2 ? '#ff3a2a' : '#111');
+      const k = f === 1 ? 2 : 0;
+      r(0, 12 - k, 9, 7, ol); r(1, 13 - k, 7, 5, red); r(0, 11 - k, 4, 2, ol);
+      for (let i = 0; i < 3; i++) { r(13 + i * 6 + (i % 2 ? k : -k), 22, 2, 6, ol); }
+    });
+    // 마나폰: 통신 마도구 (네모난 기계 + 안테나 + 화면)
+    make('manaphone', 30, 40, (r, f) => {
+      const ol = '#141820', body = '#4a5a7a', body2 = '#6a7ea0', scr = f === 2 ? '#ff6a6a' : '#7ae0ff';
+      r(14, 0, 2, 8, ol); r(13, 0, 4, 2, f === 1 ? '#ffe070' : '#7ae0ff');
+      r(4, 7, 22, 26, ol); r(5, 8, 20, 24, body); r(5, 8, 20, 3, body2);
+      r(8, 12, 14, 9, ol); r(9, 13, 12, 7, scr);
+      for (let i = 0; i < 3; i++) r(8 + i * 5, 24, 3, 3, '#c9d0e0');
+      const k = f === 1 ? 2 : 0;
+      r(8 - k, 33, 4, 7, ol); r(18 + k, 33, 4, 7, ol);
     });
   }
 

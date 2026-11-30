@@ -185,8 +185,87 @@ const TUT: Record<string, CutStep[]> = {
   ],
 };
 
+// ---- 메인스토리 1장 「까마귀의 둥지」 상부 (2026-11-30). 대사는 npcs.ts c1_scene, 마을 자리는 maps.ts town ----
+/** 습격 때 까마귀단 졸개 넷 */
+const CROWS = ['npc:crow1', 'npc:crow2', 'npc:crow3', 'npc:crow4'] as const;
+const C1: Record<string, CutStep[]> = {
+  // 잔치 당일: 생일 준비(bd1~bd4)를 다 끝내고 마을에 들어오면 (town enterScene)
+  c1_raid: [
+    { do: { flag: 'c1_rs', set: 0 } },
+    { lock: true },
+    { ui: false },
+    // 마을 입구: 모리가 떠돌이 책 상인에게서 입문서를 삼
+    { cam: { x: 270, zoom: 1.3, time: 0.8 } },
+    { talk: 'c1_scene' },
+    // 잔치 준비가 끝난 마을을 왼쪽에서 오른쪽으로
+    { cam: { x: 300, zoom: 1.15, time: 0.6 } },
+    { cam: { x: 1400, zoom: 1.15, time: 3.5 } },
+    // 광장 단상의 영주님
+    { cam: { x: 'npc:lord', zoom: 1.25, time: 1 } },
+    { talk: 'c1_scene' },
+    // 오른쪽(카메라 밖)에서 졸개들이 걸어 들어옴
+    { cam: { x: 1250, zoom: 1.1, time: 0.8 }, wait: false },
+    { walk: { who: CROWS[0], to: 1230, speed: 220 }, wait: false },
+    { walk: { who: CROWS[1], to: 1310, speed: 220 }, wait: false },
+    { walk: { who: CROWS[2], to: 1390, speed: 220 }, wait: false },
+    { walk: { who: CROWS[3], to: 1470, speed: 220 } },
+    { talk: 'c1_scene' },
+    ...CROWS.map((who, i): CutStep => ({ say: { who, text: '네!', life: 1.6 }, wait: i === CROWS.length - 1 ? 1.2 : 0.12 })),
+    { talk: 'c1_scene' },
+    // 졸개들이 각자 NPC 에게 다가감 → 페이드 (그림이 생기면 장식이 뜯긴 마을로)
+    { walk: { who: CROWS[0], to: 'npc:pamal', speed: 260 }, wait: false },
+    { walk: { who: CROWS[1], to: 'npc:smith', speed: 260 }, wait: false },
+    { walk: { who: CROWS[2], to: 'npc:lord', speed: 260 }, wait: false },
+    { walk: { who: CROWS[3], to: 'npc:sebastian', speed: 260 }, wait: 1.2 },
+    { fade: 'out', time: 0.8 },
+    { do: { flag: 'c1_raid', set: 1 } },
+    { wait: 0.4 },
+    { cam: 'follow', time: 0.1 },
+    { fade: 'in', time: 0.8 },
+  ],
+  // Q1: 파말에게 피해 상황 보고 → 녹스 난입·소매치기 (파말 대화에서)
+  c1_nox: [
+    { do: { flag: 'c1_s', set: 0 } },
+    { lock: true },
+    { ui: false },
+    // 파말과 플레이어를 비추는 줌 인, 플레이어 위치 조정
+    { walk: { who: 'player', to: 910 } },
+    { face: { who: 'player', dir: 1 } },
+    { cam: { x: 935, zoom: 1.3, time: 0.8 } },
+    { talk: 'c1_scene' },
+    // 녹스가 왼쪽(카메라 밖)에서 걸어 들어옴 (토막 1 이 켜지면 마을에 나타남)
+    { wait: 0.2 },
+    { cam: { x: 880, zoom: 1.2, time: 0.6 }, wait: false },
+    { walk: { who: 'npc:nox', to: 845, speed: 260 } },
+    { face: { who: 'npc:nox', dir: 1 } },
+    { face: { who: 'player', dir: -1 } },
+    { talk: 'c1_scene' },
+    // 맞장구치며 플레이어 곁을 스치듯 지나간 뒤, 손을 흔들며 화면 밖으로
+    { walk: { who: 'npc:nox', to: 'player', speed: 200 } },
+    { wait: 0.3 },
+    { walk: { who: 'npc:nox', to: 120, speed: 240 } },
+    { talk: 'c1_scene' },
+    // 카메라를 왼쪽으로: 녹스가 이쪽을 보며
+    { face: { who: 'npc:nox', dir: 1 } },
+    { cam: { x: 'npc:nox', zoom: 1.3, time: 1 } },
+    { talk: 'c1_scene' },
+    { fade: 'out', time: 0.6 },
+    { cam: 'follow', time: 0.1 },
+    { fade: 'in', time: 0.6 },
+    { talk: 'c1_scene' },
+  ],
+  // Q3: 안개 늪지대에 처음 들어오면 리암이 멈춰 세움 (swamp enterScene)
+  c1_swamp: [
+    { lock: true },
+    { ui: false },
+    { cam: { x: 'npc:liam', zoom: 1.25, time: 0.8 } },
+    { talk: 'liam' },
+  ],
+};
+
 export const CUTSCENES: Record<string, CutStep[]> = {
   ...TUT,
+  ...C1,
   mg_steal: steal('npc:mage_friend'),
   // 마법사 직업: 동급생 검사와 함께
   mg_steal_w: steal('npc:warrior_friend'),

@@ -1,4 +1,4 @@
-// 레벨 곡선 확인: 퀘스트 라인을 순서대로 하면 몇 레벨이 되는지 계산 (2026-11-25, 최대 레벨 14 잠금)
+// 레벨 곡선 확인: 퀘스트 라인을 순서대로 하면 몇 레벨이 되는지 계산 (2026-11-25, 2026-11-30 최대 레벨 20)
 // 실행: npm run curve  → 표 출력 + document/레벨곡선.md 를 새로 씀
 // 경험치 표(classes.ts EXP_TABLE)·몬스터 경험치(monsters.ts)·퀘스트 보상(quests.ts)을 바꾼 뒤 다시 돌려서 목표 구간에 맞는지 본다.
 // 사냥 마릿수: 퀘스트에 꼭 필요한 마릿수(드롭은 기댓값) × 1.3 (가는 길에 잡는 것). 콤보·정예 보너스는 빼고 셈
@@ -31,7 +31,7 @@ const STEPS: Step[] = [
   // ---- 사냥 (3~5) ----
   { label: '학교 뒷숲 슬라임 사냥 → Lv 4', grind: { mob: 'slime', until: 4 } },
   { label: '원소 슬라임 서식지 사냥 → Lv 5', grind: { mob: 'slime_elem', until: 5 }, want: [5, 5.3] },
-  // ---- 마법공학의 유산 (5~10). 검사·궁수 기준 (마법사는 mgm2·mgm4 로 보상 같음) ----
+  // ---- 마법공학의 유산 (5~7). 검사·궁수 기준 (마법사는 mgm2·mgm4 로 보상 같음) ----
   { label: '유산 1~5 (숲 둘러보기·잠자기·밤의 숲)', quests: ['mg2', 'mg4', 'mg5'] },
   { label: '유산 6 경비기계A 5', quests: ['mg6'], kills: [['guard_a', 5 * AROUND]] },
   { label: '유산 7 경비기계B 4', quests: ['mg7'], kills: [['guard_b', 4 * AROUND]] },
@@ -39,16 +39,19 @@ const STEPS: Step[] = [
   { label: '유산 9 여는 장치 (경비기계B ~20)', quests: ['mg9'], kills: [['guard_b', 20]] },
   { label: '유산 10 공방 지하 (C 4 · D 4)', quests: ['mg10'], kills: [['guard_c', 4], ['guard_d', 4]] },
   { label: '유산 11 마법 골렘', quests: ['mg11'], kills: [['golem', 1]] },
-  { label: '유산 12~13 후일담·교수님 보고', quests: ['mg12', 'mg13'], want: [9.8, 10.5] },
+  { label: '유산 12~13 후일담·교수님 보고', quests: ['mg12', 'mg13'], want: [6.8, 7.5] },
   // ---- 던전 (선택) ----
   { label: '(선택) 던전 잊힌 공방 1회', optional: true, kills: [['guard_a', 6], ['guard_b', 4], ['guard_c', 5], ['guard_d', 7], ['guard_boss', 1, 'elite']] },
-  // ---- 영주님의 생일잔치 (10~12). 꿀 50개(70%) → ~72마리, 쓸만한 고철 5개(15%) → ~33마리 ----
+  // ---- 영주님의 생일잔치 (7~9). 꿀 50개(70%) → ~72마리, 쓸만한 고철 5개(15%) → ~33마리 ----
   { label: '생일 1 꿀케이크 (꿀 슬라임 ~72)', quests: ['bd1'], kills: [['honey_slime', 72]] },
   { label: '생일 2 동상 의뢰 (경비기계A·B ~33)', quests: ['bd2'], kills: [['guard_a', 17], ['guard_b', 16]] },
   { label: '생일 3 초대장 배달', quests: ['bd3'] },
-  { label: '생일 4 날아간 악보 (들짐승 ~10)', quests: ['bd4'], kills: [['beast', 10]], want: [11.7, 12.5] },
-  // ---- 그 뒤 (12~14): 일일 퀘스트·사냥 ----
+  { label: '생일 4 날아간 악보 (들짐승 ~10)', quests: ['bd4'], kills: [['beast', 10]], want: [8.7, 9.5] },
   { label: '(선택) 폭죽 재료 원소 구슬 10개 (원소 슬라임 ~100)', optional: true, kills: [['slime_elem', 100]] },
+  // ---- 메인스토리 1장 「까마귀의 둥지」 상부 (9~12). Q6~Q10 은 다음 작업 ----
+  { label: '1장 Q1~Q2 도난당한 물건의 행방', quests: ['c1q1', 'c1q2'] },
+  { label: '1장 Q3~Q4 안개 늪지대 (독개구리 10 · 늪지 덩굴 10)', quests: ['c1q3', 'c1q4'], kills: [['swamp_frog', 10 * AROUND], ['swamp_vine', 10 * AROUND]] },
+  { label: '1장 Q5 광산 뒷갱도 초입 (두더지 10)', quests: ['c1q5'], kills: [['mine_mole', 10 * AROUND]], want: [10.3, 11] },
 ];
 
 /** 레벨을 소수로 (12.5 = Lv 12 에서 다음 레벨 경험치 절반) */

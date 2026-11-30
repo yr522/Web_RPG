@@ -33,6 +33,12 @@ import gathererPortrait from '../../../assets/img/portrait/rabbit_gatherer.png';
 import mashaPortrait from '../../../assets/img/portrait/masha.png';
 import sebastianPortrait from '../../../assets/img/portrait/sebastian_nautral.png';
 import smithDaughterPortrait from '../../../assets/img/portrait/blacksmith_daughter.png';
+import fumbletonPortrait from '../../../assets/img/portrait/fumbleton.png';
+import pamalPortrait from '../../../assets/img/portrait/pamal.png';
+import noxPortrait from '../../../assets/img/portrait/nox.png';
+import liamPortrait from '../../../assets/img/portrait/liam.png';
+import crowMalePortrait from '../../../assets/img/portrait/crow_male.png';
+import crowFemalePortrait from '../../../assets/img/portrait/crow_female.png';
 import standSwordsman from '../../../assets/img/standing/swordsman/swordsman_male_neutral.png';
 import standMagician from '../../../assets/img/standing/magician/magician_female_neutral.png';
 import standArcher from '../../../assets/img/standing/archer/archer_male_neutral.png';
@@ -48,7 +54,10 @@ const NPC_PORTRAIT: Record<string, string> = {
   // 동급생 = 그 직업 스탠딩, 강당의 교수님들 (검술과는 그림 없음)
   [CLASSMATE.warrior]: standSwordsman, [CLASSMATE.mage]: standMagician, [CLASSMATE.archer]: standArcher,
   prof_magic: teacherMagic, prof_bow: teacherBow,
-  shop: moriPortrait, smith: smithPortrait, smith_daughter: smithDaughterPortrait, masha: mashaPortrait, choir_kid: choirKidPortrait, gatherer: gathererPortrait, sebastian: sebastianPortrait };
+  shop: moriPortrait, smith: smithPortrait, smith_daughter: smithDaughterPortrait, masha: mashaPortrait, choir_kid: choirKidPortrait, gatherer: gathererPortrait, sebastian: sebastianPortrait,
+  // 메인스토리 1장 (2026-11-30). 모리(습격 컷신용)는 매점 모리 그림
+  lord: fumbletonPortrait, pamal: pamalPortrait, nox: noxPortrait, liam: liamPortrait, mori: moriPortrait,
+  crow1: crowMalePortrait, crow2: crowFemalePortrait, crow3: crowMalePortrait, crow4: crowFemalePortrait };
 
 /** 교수님 메뉴에 나오는 퀘스트 */
 
@@ -396,7 +405,9 @@ export class NpcDialog {
         if ('cutscene' in step) { cutscene = step.cutscene; this.host.close(); return; }
         // 다른 창 열기 (주화 상점 등)
         if ('open' in step) { this.host.close(); if (step.open === 'coinShop') this.openCoinShop(); else if (step.open === 'npcShop') this.openNpcShop(id); return; }
-        line = step.line;
+        // 그 직업으로 할 때만 나오는 대사
+        if (step.cls && !step.cls.includes(cls)) continue;
+        line = step.line.replaceAll('{이름}', this.session.save.name);
         nameEl.textContent = (step.who && nameOf(step.who)) || nameOf(id) || npc.name;
         setPic(step.who ?? id);
         render();
