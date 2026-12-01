@@ -151,6 +151,8 @@ export interface Enemy extends Body {
   rooted?: number;
   /** 코르버스 달려들기: 기억한 플레이어 자리 */
   lungeX?: number;
+  /** 달려들기 점프 남은 공중 시간 */
+  lungeT?: number;
   /** 대지 붕괴를 쓴 횟수 (GOLEM_NORMAL.quakeAt 순서) */
   quakes?: number;
   /** 돌진 방향 (예고할 때 고정) */
