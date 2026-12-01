@@ -2,7 +2,7 @@
 import { CLASSES, INT_REGEN, PASSIVE, classActiveIds, CREATE_STAT_POINTS, DEFAULT_NAME, NAME_MAX, SLOT_KEYS, START_STAT, type ClassId, type SlotKey, type StatId } from '../data/classes';
 import type { Element } from '../data/elements';
 import type { MapId } from '../data/maps';
-import { START_ITEMS, START_WEAPON, canWear, itemDef, lookFits, type EquipSlot } from '../data/items';
+import { START_ITEMS, START_LOOKS, START_WEAPON, canWear, itemDef, lookFits, type EquipSlot } from '../data/items';
 import { questDef } from '../data/quests';
 import { recipeDef } from '../data/craft';
 import { alchemyRecipe } from '../data/alchemy';
@@ -105,6 +105,7 @@ export function newSave(name: string, cls: ClassId, gender: Gender): SaveData {
   };
   for (const it of START_ITEMS) addItem(s, it.id, it.n);
   giveStartWeapon(s);
+  giveStartLooks(s);
   return s;
 }
 
@@ -117,6 +118,21 @@ function giveStartWeapon(s: SaveData) {
   if (s.equip.weapon === undefined) s.equip.weapon = s.nextUid - 1;
 }
 const START_WEAPON_FLAG = 'start_weapon';
+
+/** 직업 처음 치장을 가방에 넣고 그 부위 치장 칸이 비어 있으면 낌. 한 캐릭터에 한 번만 (플래그) */
+function giveStartLooks(s: SaveData) {
+  const ids = START_LOOKS[s.cls];
+  if (!ids || s.flags[START_LOOKS_FLAG]) return;
+  // 가방에 자리가 모자라면 다음에 불러올 때 다시
+  if (s.bag.filter(b => !b).length < ids.length) return;
+  for (const id of ids) {
+    if (!addItem(s, id)) return;
+    const part = itemDef(id)?.look;
+    if (part && part !== 'ring' && s.looks[part] === undefined) s.looks[part] = s.nextUid - 1;
+  }
+  s.flags[START_LOOKS_FLAG] = 1;
+}
+const START_LOOKS_FLAG = 'start_looks';
 
 /**
  * 캐릭터 생성 화면에서 만든 캐릭터. add = 생성 때 나눠 준 능력치 포인트.
@@ -207,6 +223,7 @@ function cleanSave(s: SaveData) {
   }
   // 예전 캐릭터: 처음 무기를 아직 못 받았으면 줌 (2026-11-22)
   giveStartWeapon(s);
+  giveStartLooks(s);
 }
 
 /** 패시브 레벨 (안 배웠으면 0). rules/progress 를 부르면 순환이라 여기 따로 */

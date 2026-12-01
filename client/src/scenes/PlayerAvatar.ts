@@ -15,6 +15,10 @@ import swordsmanFace from '../../../assets/img/sprites/players/faces/001_swordsm
 import swordsmanEyes from '../../../assets/img/sprites/players/faces/001_swordsman/swordsman_eyes.png';
 import swordsmanHair from '../../../assets/img/sprites/players/hairs/001_swordsman/swordsman_hair.png';
 import magicianFace from '../../../assets/img/sprites/players/faces/002_magician/magician_face.png';
+import magicianEyes from '../../../assets/img/sprites/players/faces/002_magician/magician_eyes.png';
+import swordsmanUpperBody from '../../../assets/img/sprites/players/looks/upper/001_swordsman_upper/swordsman_upper_body.png';
+import swordsmanUpperSleeves from '../../../assets/img/sprites/players/looks/upper/001_swordsman_upper/swordsman_upper_sleeves.png';
+import swordsmanLegs from '../../../assets/img/sprites/players/looks/legs/001_swordsman_legs/swordsman_legs.png';
 
 /** 파츠 한 칸 크기 (에셋 규격: 96×96) */
 export const CELL = 96;
@@ -55,11 +59,22 @@ export const LOOKS: Partial<Record<ClassId, { hair?: string }>> = {
 };
 const lookKey = (cls: ClassId, part: 'hair') => `pl_look_${cls}_${part}`;
 
-/** 얼굴 그림 (얼굴 + 눈동자 레이어). 마법사 얼굴은 레이어가 안 나뉘어서 눈동자 = 얼굴 그림 */
+/** 얼굴 그림 (얼굴(흰자 포함) + 눈동자 레이어, 눈동자 색은 눈동자 레이어에만) */
 export const FACE_FILES: Record<FaceId, { face: string; eyes: string }> = {
   swordsman: { face: swordsmanFace, eyes: swordsmanEyes },
-  magician: { face: magicianFace, eyes: magicianFace },
+  magician: { face: magicianFace, eyes: magicianEyes },
 };
+
+/**
+ * 치장 그림 (아이템 lookArt). 뼈대와 같은 칸 배치. 레이어 (에셋 규격 순서):
+ * legs = 신발·하의 자리, body = 상의 몸통(뒷소매 포함), sleeve = 앞소매 (앞팔 위)
+ */
+type LookLayer = 'legs' | 'body' | 'sleeve';
+export const LOOK_ART: Record<string, Partial<Record<LookLayer, string>>> = {
+  swordsman_upper: { body: swordsmanUpperBody, sleeve: swordsmanUpperSleeves },
+  swordsman_legs: { legs: swordsmanLegs },
+};
+const artKey = (art: string, layer: LookLayer) => `pl_art_${art}_${layer}`;
 export const faceKey = (f: FaceId) => `pl_face_${f}`;
 const eyesKey = (f: FaceId) => `pl_eyes_${f}`;
 /** 지금 얼굴: 고른 얼굴, 없으면 직업 기본 */
@@ -116,12 +131,22 @@ function ensureHood(scene: Phaser.Scene, hex: string): string {
   if (!scene.textures.exists(key)) addSheet(scene, key, hoodCanvas(scene.textures.get(texKey('head')).getSourceImage() as HTMLImageElement, hex, CELL));
   return key;
 }
-/** 치장 칸에 낀 물건의 임시 그림 색 */
-function lookColor(data: { looks?: Partial<Record<EquipSlot, number>>; bag?: ({ id: string; uid?: number } | null)[] }, slot: EquipSlot): string | null {
+type LookData = { looks?: Partial<Record<EquipSlot, number>>; bag?: ({ id: string; uid?: number } | null)[] };
+const lookItem = (data: LookData, slot: EquipSlot) => {
   const uid = data.looks?.[slot];
-  if (uid === undefined || !data.bag) return null;
+  if (uid === undefined || !data.bag) return undefined;
   const e = data.bag.find(b => b?.uid === uid);
-  return (e && itemDef(e.id)?.lookColor) ?? null;
+  return e ? itemDef(e.id) : undefined;
+};
+/** 치장 칸에 낀 물건의 임시 그림 색 (치장 그림이 있으면 null) */
+function lookColor(data: LookData, slot: EquipSlot): string | null {
+  const d = lookItem(data, slot);
+  return d && !d.lookArt ? d.lookColor ?? null : null;
+}
+/** 치장 칸에 낀 물건의 그림 이름 */
+function lookArt(data: LookData, slot: EquipSlot): string | null {
+  const a = lookItem(data, slot)?.lookArt;
+  return a && LOOK_ART[a] ? a : null;
 }
 
 /** 모션 + 그 모션 안의 프레임 → 그림 전체에서의 칸 번호 */
@@ -190,6 +215,9 @@ export function preloadAvatar(scene: Phaser.Scene) {
   for (const [cls, l] of Object.entries(LOOKS) as [ClassId, { hair?: string }][]) {
     if (l.hair) scene.load.spritesheet(lookKey(cls, 'hair'), l.hair, { frameWidth: CELL, frameHeight: CELL });
   }
+  for (const [art, layers] of Object.entries(LOOK_ART)) {
+    for (const [layer, url] of Object.entries(layers) as [LookLayer, string][]) scene.load.spritesheet(artKey(art, layer), url, { frameWidth: CELL, frameHeight: CELL });
+  }
   for (const f of FACES) {
     scene.load.spritesheet(faceKey(f), FACE_FILES[f].face, { frameWidth: CELL, frameHeight: CELL });
     scene.load.spritesheet(eyesKey(f), FACE_FILES[f].eyes, { frameWidth: CELL, frameHeight: CELL });
@@ -222,6 +250,10 @@ export class PlayerAvatar {
   private eyes: Phaser.GameObjects.Sprite;
   /** 치장 모자 (임시 후드) */
   private hood: Phaser.GameObjects.Sprite;
+  /** 치장 그림: 하의 · 상의 몸통 · 앞소매 */
+  private legs: Phaser.GameObjects.Sprite;
+  private top: Phaser.GameObjects.Sprite;
+  private sleeve: Phaser.GameObjects.Sprite;
   private loop: LoopName = 'idle';
   private t = 0;
   /** 마지막으로 보여 준 공격 그림 (공격 직후 쉬는 시간 동안 유지) */
@@ -235,15 +267,19 @@ export class PlayerAvatar {
       if (LOOKS[cls]?.hair) scene.textures.get(lookKey(cls, 'hair')).setFilter(Phaser.Textures.FilterMode.NEAREST);
     }
     for (const f of FACES) for (const k of [faceKey(f), eyesKey(f)]) scene.textures.get(k).setFilter(Phaser.Textures.FilterMode.NEAREST);
+    for (const [art, layers] of Object.entries(LOOK_ART)) for (const layer of Object.keys(layers) as LookLayer[]) scene.textures.get(artKey(art, layer)).setFilter(Phaser.Textures.FilterMode.NEAREST);
     this.parts = PARTS.map(part => scene.add.sprite(0, 0, texKey(part), 0).setOrigin(FOOT_X / CELL, FOOT_Y / CELL));
     this.face = scene.add.sprite(0, 0, texKey('head'), 0).setOrigin(FOOT_X / CELL, FOOT_Y / CELL).setVisible(false);
     this.eyes = scene.add.sprite(0, 0, texKey('head'), 0).setOrigin(FOOT_X / CELL, FOOT_Y / CELL).setVisible(false);
     this.hair = scene.add.sprite(0, 0, texKey('head'), 0).setOrigin(FOOT_X / CELL, FOOT_Y / CELL).setVisible(false);
     this.hood = scene.add.sprite(0, 0, texKey('head'), 0).setOrigin(FOOT_X / CELL, FOOT_Y / CELL).setVisible(false);
+    this.legs = scene.add.sprite(0, 0, texKey('head'), 0).setOrigin(FOOT_X / CELL, FOOT_Y / CELL).setVisible(false);
+    this.top = scene.add.sprite(0, 0, texKey('head'), 0).setOrigin(FOOT_X / CELL, FOOT_Y / CELL).setVisible(false);
+    this.sleeve = scene.add.sprite(0, 0, texKey('head'), 0).setOrigin(FOOT_X / CELL, FOOT_Y / CELL).setVisible(false);
     // 컨테이너의 (0,0) = 발 기준점. 좌우 반전은 컨테이너 배율을 뒤집어서 기준점 그대로 뒤집는다.
-    // 순서: 몸 · 머리(뼈대) · 얼굴 · 눈동자 · 앞머리 · 모자(치장) · 앞팔
+    // 순서: 몸 · 하의 · 상의 몸통 · 머리(뼈대) · 얼굴 · 눈동자 · 앞머리 · 모자(치장) · 앞팔 · 앞소매
     const [body, head, arm] = this.parts;
-    this.root = scene.add.container(0, 0, [body, head, this.face, this.eyes, this.hair, this.hood, arm]).setScale(AVATAR_SCALE);
+    this.root = scene.add.container(0, 0, [body, this.legs, this.top, head, this.face, this.eyes, this.hair, this.hood, arm, this.sleeve]).setScale(AVATAR_SCALE);
   }
 
   /** 마지막 공격 그림 줄 (공격 뒤 쉬는 동안 그대로) */
@@ -272,18 +308,23 @@ export class PlayerAvatar {
     const cell = cellIndex(pose.sheet, pose.frame), cls = me.data.cls;
     const skinned = ensureSkin(this.root.scene, cls);
     const top = lookColor(me.data, 'top'), hat = lookColor(me.data, 'hat');
+    const topArt = lookArt(me.data, 'top'), legArt = lookArt(me.data, 'bottom');
+    const art = (a: string | null, layer: LookLayer) => (a && LOOK_ART[a][layer] ? artKey(a, layer) : null);
     PARTS.forEach((part, i) => {
       const key = top && part !== 'head' ? ensureCloth(this.root.scene, part, top) : skinned ? skinKey(part, cls) : texKey(part), sp = this.parts[i];
       if (sp.texture.key !== key) sp.setTexture(key, cell);
       else sp.setFrame(cell);
     });
-    // 얼굴·앞머리: 그 직업 그림이 있고, 그림에 이 모션 줄이 있을 때만
+    // 얼굴·앞머리·치장 그림: 그 그림이 있고, 그림에 이 모션 줄이 있을 때만
     const f = faceOf(me.data);
     const layers: [Phaser.GameObjects.Sprite, string | null][] = [
       [this.face, f ? faceKey(f) : null],
       [this.eyes, f ? ensureEyes(this.root.scene, f, me.data.eyeColor) : null],
       [this.hair, LOOKS[cls]?.hair && !hat ? lookKey(cls, 'hair') : null],
       [this.hood, hat ? ensureHood(this.root.scene, hat) : null],
+      [this.legs, art(legArt, 'legs')],
+      [this.top, art(topArt, 'body')],
+      [this.sleeve, art(topArt, 'sleeve')],
     ];
     for (const [sp, key] of layers) {
       const has = !!key && this.root.scene.textures.get(key).has(String(cell));
