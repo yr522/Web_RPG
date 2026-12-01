@@ -1,7 +1,7 @@
 // 창고 (창고지기 NPC): 개인 창고(이 캐릭터만) / 공용 창고(같은 계정의 캐릭터끼리).
 // 위 = 창고 칸, 아래 = 가방. 가방 칸을 누르면 맡기고, 창고 칸을 누르면 꺼냄 (칸째로). 끼고 있는 장비는 못 맡김
 import { itemDef } from '@shared/data/items';
-import { equippedSlot, type Bag, type BagEntry } from '@shared/rules/inventory';
+import { isWorn, type Bag, type BagEntry } from '@shared/rules/inventory';
 import type { Session } from '../session/LocalSession';
 import type { Hud } from '../hud/Hud';
 import { el } from './Dialog';
@@ -51,7 +51,7 @@ export class StorageWindow extends PanelWindow<Box> {
     wrap.appendChild(top);
     wrap.appendChild(el('div', 'st-label', '가방'));
     const bag = el('div', 'st-grid');
-    s.bag.forEach((e, i) => bag.appendChild(this.cell(e, () => this.move('deposit', i), !!e && equippedSlot(s, e.uid) !== null)));
+    s.bag.forEach((e, i) => bag.appendChild(this.cell(e, () => this.move('deposit', i), !!e && isWorn(s, e.uid))));
     wrap.appendChild(bag);
     this.body.appendChild(wrap);
   }

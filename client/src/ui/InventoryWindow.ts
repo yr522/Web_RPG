@@ -4,8 +4,8 @@
 // 가방 칸 끌어다 놓기: 가방 칸이면 옮기기(물건이 있으면 자리 바꿈), 장비창 칸이면 장착(부위가 안 맞으면 아무 일 없음),
 // 게임 화면(창 밖)이면 캐릭터 자리 바닥에 버리기 (2개 이상이면 개수를 묻는 작은 창). 아래 정렬 버튼으로 자동 정렬.
 // 장비는 껴도 가방에 남고, 끼고 있는 칸은 주황색 + "on".
-import { BAG_SIZE, GRADES, ITEM_TABS, POTIONS, itemDef, itemGrade, type EquipSlot, type ItemKind } from '@shared/data/items';
-import { equippedSlot, type BagEntry } from '@shared/rules/inventory';
+import { BAG_SIZE, GRADES, ITEM_TABS, POTIONS, itemDef, itemGrade, lookFits, type EquipSlot, type ItemKind } from '@shared/data/items';
+import { isWorn, type BagEntry } from '@shared/rules/inventory';
 import type { DialogHost } from './Dialog';
 import { compareGear } from '@shared/rules/gear';
 import type { ActionResult } from '@shared/rules/progress';
@@ -180,7 +180,7 @@ export class InventoryWindow {
         cell.appendChild(itemIcon(e.id));
         decorateGear(cell, e);
         if (e.n > 1) cell.appendChild(el('span', 'inv-n', String(e.n)));
-        if (equippedSlot(s, e.uid)) { cell.classList.add('on'); cell.appendChild(el('span', 'inv-on', 'on')); }
+        if (isWorn(s, e.uid)) { cell.classList.add('on'); cell.appendChild(el('span', 'inv-on', 'on')); }
         this.bindCell(cell, `bag${it.i}:${e.id}:${e.uid ?? ''}:${e.enh ?? 0}:${e.broken ? 1 : 0}:${JSON.stringify(e.opts ?? '')}`, e, () => this.useBag(it.i, e.id));
         this.bindItemDrag(cell, it.i);
       }
@@ -224,7 +224,7 @@ export class InventoryWindow {
     for (const c of this.grid.querySelectorAll('.drop')) if (c !== target) c.classList.remove('drop');
     if (target && Number(target.dataset.index) !== d.from) target.classList.add('drop');
     const eq = this.equipWin.slotAt(e.clientX, e.clientY);
-    this.equipWin.mark(eq && fitsSlot(this.session.save.bag[d.from]?.id, eq.slot) ? eq.cell : null);
+    this.equipWin.mark(eq && fitsSlot(this.session.save.bag[d.from]?.id, eq.slot, eq.look) ? eq.cell : null);
   }
 
   private dragEnd(e: PointerEvent) {
@@ -241,7 +241,7 @@ export class InventoryWindow {
         if (to !== d.from) this.result(this.session.act({ type: 'moveItem', from: d.from, to }));
       } else if (eq) {
         // 장비 칸에 놓기: 부위가 안 맞으면 아무 일 없음
-        this.result(this.session.act({ type: 'equipTo', index: d.from, slot: eq.slot }));
+        this.result(this.session.act(eq.look ? { type: 'lookTo', index: d.from, slot: eq.slot } : { type: 'equipTo', index: d.from, slot: eq.slot }));
         this.equipWin.update();
       } else if (overGame(e)) this.askDrop(d.from);
     } else this.drag = null;
@@ -350,7 +350,7 @@ export class InventoryWindow {
   private askDrop(index: number) {
     const e = this.session.save.bag[index];
     if (!e) return;
-    if (equippedSlot(this.session.save, e.uid)) return this.popup(el('div', 'mini-msg', '먼저 장비 착용을 해제해주세요'));
+    if (isWorn(this.session.save, e.uid)) return this.popup(el('div', 'mini-msg', '먼저 장비 착용을 해제해주세요'));
     if (e.n < 2) { this.session.dropBag(index); return; }
     const box = el('div', 'mini-row');
     box.appendChild(itemIcon(e.id));
@@ -388,9 +388,11 @@ export class InventoryWindow {
 }
 
 /** 이 물건을 이 장비 칸에 낄 수 있는지 (부위만 봄) */
-function fitsSlot(id: string | undefined, slot: EquipSlot) {
-  const part = id ? itemDef(id)?.part : undefined;
-  return part === 'ring' ? slot === 'ring1' || slot === 'ring2' : !!part && part === slot;
+/** look = 치장 칸 (치장 물건만) */
+function fitsSlot(id: string | undefined, slot: EquipSlot, look = false) {
+  const d = id ? itemDef(id) : undefined;
+  const part = look ? d?.look : d?.part;
+  return !!part && lookFits(part, slot);
 }
 
 /** 포인터가 창·버튼이 아닌 게임 화면 위에 있는지 (바닥에 버리기) */

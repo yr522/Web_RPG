@@ -3,7 +3,7 @@
 import { CLASSES, SKILLS, SLOT_KEYS, MAX_SKILL_LEVEL, classActiveIds, classSkillIds, unlockLevel, expNeed, MAX_LEVEL, type SlotKey, type StatId } from '../data/classes';
 import type { Element } from '../data/elements';
 import { COIN_SHOP, NPC_SHOPS, EQUIP_SLOTS, ITEMS, SHOP_ITEMS, itemDef, type EquipSlot, type ItemDef, type ItemId } from '../data/items';
-import { BAG_FULL, hasWeapon, heldTool, addItem, canAdd, countItem, depositItem, equipTo, moveItem, removeItem, sellItem, sortBag, toggleEquip, unequip, withdrawItem } from './inventory';
+import { BAG_FULL, hasWeapon, heldTool, addItem, canAdd, countItem, depositItem, equipTo, lookTo, unlook, moveItem, removeItem, sellItem, sortBag, toggleEquip, unequip, withdrawItem } from './inventory';
 import { setTitle } from './achievements';
 import { craftCollect, craftOrder } from './craft';
 import { alchemyCollect, alchemyOrder } from './alchemy';
@@ -53,6 +53,9 @@ export type MenuAction =
   /** 대화 NPC 상점에서 골드로 1개 사기 (NPC_SHOPS) */
   | { type: 'npcBuy'; npc: string; item: string }
   | { type: 'unequip'; slot: EquipSlot }
+  /** 치장 칸에 끼기 (Looks 탭에 끌어다 놓기) · 벗기 */
+  | { type: 'lookTo'; index: number; slot: EquipSlot }
+  | { type: 'unlook'; slot: EquipSlot }
   /** 가방 칸 옮기기 (물건이 있으면 자리 바꿈) */
   | { type: 'moveItem'; from: number; to: number }
   | { type: 'sortBag' }
@@ -71,11 +74,13 @@ export type MenuAction =
   | { type: 'storyDo'; npc: string; talk: number; path: number[] }
   /** 컷신 안의 { do } 단계 (데이터에서 직접 찾음) */
   | { type: 'cutDo'; cut: string; step: number }
+  /** 컷신 미니게임 결과 → 플래그 (이김 1, 짐 2) */
+  | { type: 'cutGame'; cut: string; step: number; win: boolean }
   | { type: 'smithEnhance'; uid: number; protect: boolean }
   | { type: 'smithRepair'; uid: number }
   | { type: 'smithReroll'; uid: number }
   | { type: 'smithOptUp'; uid: number; slot: number }
-  | { type: 'debug'; what: 'nextPhase' | 'levelUp' | 'gold' | 'resetStory' };
+  | { type: 'debug'; what: 'nextPhase' | 'levelUp' | 'gold' | 'resetStory' | 'devRing' };
 
 export interface ActionResult {
   ok: boolean;
@@ -334,6 +339,16 @@ export function applyAction(s: SaveData, a: MenuAction, nowMs: number, rng: () =
       const why = equipTo(s, a.index, a.slot);
       return why === null ? { ok: true, statsChanged: true } : why ? fail(why) : { ok: false };
     }
+    case 'lookTo': {
+      if (!(a.slot in EQUIP_SLOTS)) return { ok: false };
+      const why = lookTo(s, a.index, a.slot);
+      return why === null ? { ok: true } : why ? fail(why) : { ok: false };
+    }
+    case 'unlook': {
+      if (!(a.slot in EQUIP_SLOTS)) return { ok: false };
+      const why = unlook(s, a.slot);
+      return why ? fail(why) : { ok: true };
+    }
     case 'unequip': {
       const why = unequip(s, a.slot);
       return why ? fail(why) : { ok: true, statsChanged: true };
@@ -375,6 +390,12 @@ export function applyAction(s: SaveData, a: MenuAction, nowMs: number, rng: () =
       const st = CUTSCENES[a.cut]?.[a.step];
       return st && 'do' in st ? applyEffect(s, st.do) : fail('없는 컷신이야');
     }
+    case 'cutGame': {
+      const st = CUTSCENES[a.cut]?.[a.step];
+      if (!st || !('game' in st)) return fail('없는 컷신이야');
+      s.flags[st.game.flag] = a.win ? 1 : 2;
+      return { ok: true };
+    }
     case 'smithEnhance': return enhance(s, a.uid, a.protect, rng);
     case 'smithRepair': return repair(s, a.uid);
     case 'smithReroll': return reroll(s, a.uid, rng);
@@ -388,6 +409,7 @@ export function applyAction(s: SaveData, a: MenuAction, nowMs: number, rng: () =
         return { ok: true, msg: '이야기 초기화' };
       }
       if (a.what === 'nextPhase') { s.timeOffset += timeInfo(nowMs).remain + 50; return { ok: true }; }
+      if (a.what === 'devRing') return addItem(s, 'dev_ring') ? { ok: true, msg: '개발자의 반지' } : fail(BAG_FULL);
       if (a.what === 'gold') { s.gold += 1000; return { ok: true, msg: '+1000 G' }; }
       if (s.level >= MAX_LEVEL) return fail(`최대 레벨 (Lv ${MAX_LEVEL})`);
       return gainExp(s, expNeed(s.level) - s.exp);

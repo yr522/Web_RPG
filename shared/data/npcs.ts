@@ -6,6 +6,7 @@
 //   { line: '대사', who: 'player' }   → 플레이어가 하는 말 (이름 자리에 플레이어 이름)
 //   { line: '대사', who: 'NPC id' }   → 다른 NPC 가 하는 말 (이름 자리에 그 NPC 이름)
 //   { choices: [ { label, reply } ] } → 선택지. 고르면 reply 대사들이 이어서 나온다
+//   { choices: [...], loop: true }   → 다 묻기 선택지: 답이 끝나면 남은 선택지를 다시. { end: true } 선택지나 다 고르면 다음으로
 //   { do: 효과 }                       → 화면에 안 보이고 효과만 (퀘스트 주기·보고, 플래그 바꾸기, 물건·골드 주고받기)
 //   { cutscene: '컷신 id' }            → 대화창을 닫고 컷신 재생 (cutscenes.ts)
 //   { open: 'coinShop' }               → 대화창을 닫고 그 창을 엶 (주화 상점 등). 'npcShop' = 이 NPC 의 골드 상점 (items.ts NPC_SHOPS)
@@ -30,7 +31,8 @@ export type Effect =
 export type DialogueStep =
   /** cls: 이 직업으로 할 때만 나오는 대사. 글 안의 {이름} = 플레이어 이름 */
   | { line: string; who?: string; cls?: ClassId[] }
-  | { choices: { label: string; reply: DialogueStep[] }[] }
+  /** loop: 고른 답이 끝나면 같은 선택지를 다시 (고른 것은 빠짐). end 인 선택지를 고르거나 다 고르면 다음으로 (2026-12-01) */
+  | { choices: { label: string; reply: DialogueStep[]; end?: boolean }[]; loop?: boolean }
   | { do: Effect }
   | { cutscene: string }
   | { open: 'coinShop' | 'npcShop' | 'mountShop' };
@@ -44,6 +46,8 @@ export type Cond =
   | { level: { gte?: number; lt?: number } }
   /** 가방에 물건이 n 개 이상 있을 때 */
   | { has: string; n?: number }
+  /** 이 치장(아이템 id)을 치장 칸에 끼고 있을 때 (2026-12-01) */
+  | { wear: string }
   /** 직업 (검사 warrior / 마법사 mage / 궁수 archer) */
   | { cls: 'warrior' | 'mage' | 'archer' }
   /** 시간대 (아침 / 낮 / 밤) */
@@ -138,6 +142,78 @@ const MINERS: { when: Cond; steps: DialogueStep[] } = {
   ],
 };
 /** 까마귀단 졸개 (습격 컷신에만) */
+// ---- 메인스토리 1장 중부 「까마귀단 아지트」 (2026-12-01, 대사는 유저 시나리오 그대로) ----
+/** 아지트 변장 (maps.ts CROW_DRESS 와 같음, 순환 import 를 피해서 따로) */
+const CROW_DRESS_COND: Cond = { all: [{ wear: 'crow_hood' }, { wear: 'crow_uniform' }] };
+/** 화자가 안 적힌 대사(선택지 답 안까지)를 이 NPC 의 말로 (NPC 대사를 장면 대화 c1_scene 에서 쓸 때) */
+const speaker = (steps: DialogueStep[], who: string): DialogueStep[] => steps.map(st =>
+  'line' in st && !st.who ? { ...st, who } : 'choices' in st ? { ...st, choices: st.choices.map(c => ({ ...c, reply: speaker(c.reply, who) })) } : st);
+/** Q12-2: 녹스 귓속말 (브람 정신 팔기) */
+const C1_NOX_WHISPER: DialogueStep[] = [
+  { line: '안쪽 창고 열쇠는 브람 형이 갖고 있어. 상자 위에 드러누워서 카드 패 돌리는 사람. ……근데 형은 눈치가 귀신이라, 내가 그냥 가서 빼 오면 바로 들켜. 너희가 형 정신 좀 팔아 줘.' },
+  { line: '아, 그리고 다른 단원들한테 말 걸어 보는 건 괜찮아. 대신 들키지 마라?' },
+];
+/** Q11 불청객의 거래 제안: 물건 반환 → 사건 되짚기 → 두목의 아들 → 질문 → 동행 */
+const C1_NOX_DEAL: DialogueStep[] = [
+  { line: '오, 진짜 셋이서만 왔네? 약속 지키는 우등생들이라 좋구먼.' },
+  { line: '자, 먼저 이거. 돌려줄게.' },
+  { line: '……가족의 부적. 흠집 하나 없군.', who: 'player', cls: ['warrior'] },
+  { line: '부모님의 여행 일지……! 다행이다, 무사히 돌아왔어!', who: 'player', cls: ['mage'] },
+  { line: '……정령의 목걸이. 이렇게 순순히 돌려주는 이유가 뭐지?', who: 'player', cls: ['archer'] },
+  { do: { flag: 'c1_stolen', set: 2 } },
+  { line: '이유야 있지. 근데 그 전에…… 너희, 요즘 이 동네에서 일어난 일들 하나씩 떠올려 봐.' },
+  { line: '며칠 전 잊힌 공방. 너희가 골렘이랑 싸우던 그 공방에서 순수 마력 결정체가 사라졌지?' },
+  { line: '응, 공방 깊은 곳에 있던 거! 누가 가져갔는지 끝내 못 찾았는데…….', who: 'cls:mage' },
+  { line: '그다음은 영주님 생일잔치. 금반지, 은식기는 길바닥에 버리고 원소 불꽃, 마법 입문서, 동상 같은 마력 깃든 물건만 쓸어 갔고.' },
+  { line: '그리고 어제 본 광산. 원석 속 순수 마력만 쪽 빨아먹고 껍데기만 남긴 거. 그 대가로 검은 천칭 상회한테 고대 유물을 넘기고 광산 뒷문을 얻은 거고.' },
+  { line: '……전부 까마귀단 짓이라는 거군.', who: 'cls:archer' },
+  { line: '정답. 공방도, 잔치도, 광산도. 전부 까마귀단이야.' },
+  { line: '……그걸 네가 왜 그렇게 잘 알지? 넌 그냥 단원 아니었나.', who: 'cls:warrior' },
+  { line: '……단원이긴 하지. 좀, 특별한 단원.' },
+  { line: '특별한……? 간부 같은 거야?', who: 'cls:mage' },
+  { line: '간부보다 더 위. ……아니, 위라고 하긴 좀 그렇다. 그냥, 두목이 시키는 일은 웬만하면 다 들어야 하는 자리야.' },
+  { line: '까마귀단 두목 코르버스. ……내 아버지야.' },
+  { line: '아, 아버지?! 도적단 두목이?!', who: 'cls:mage' },
+  { line: '……두목의 아들이 직접 우리 물건을 훔쳤다는 거야?', who: 'cls:archer' },
+  { line: '그럼 더 이야기할 것도 없군.', who: 'cls:warrior' },
+  { line: '워워, 끝까지 들어! ……까마귀단이 원래 이런 데가 아니었어. 아버지는 갈 곳 없는 놈들 거둬서, 욕심 많은 상단 짐마차나 털던 사람이었다고. 가난한 마을은 절대 안 건드렸어.' },
+  { line: '그런데 몇 달 전부터 이상한 검은 기운을 두르고 다니더니 사람이 변했어. 마력 냄새 나는 거라면 물불 안 가리고 긁어모아. 영주님 잔치를 턴 것도 그래서야.' },
+  { line: '……그럼 내 물건도 두목 명령으로 훔친 건가.', who: 'cls:warrior' },
+  { line: '아니. 그건 나 혼자 한 짓이야. 아버지는 몰라.' },
+  { line: '에엥? 그럼 왜?!', who: 'cls:mage' },
+  { line: '공방 골렘을 쓰러뜨린 학생들이 있다는 소문을 들었거든. 그냥 찾아가서 도와 달라고 하면 들어주겠어? 도적단 놈 말을. ……그래서 너희가 날 쫓아오게 만든 거야. 소중한 물건이면 끝까지 쫓아올 테니까.' },
+  { line: '근데 어제 광산 일로 상회가 아버지랑 손을 끊었어. 그래서 아버지가 완전히 눈이 뒤집혔어. 이제 공방에서 훔친 결정체를 통째로 삼킬 생각이야.' },
+  { line: '그걸 삼키면 아버지는 괴물이 돼. 그리고 괴물이 된 아버지가 제일 먼저 어딜 덮치겠어? 마력 물건이 제일 많은 곳…… 너희 마을이랑 학교야.' },
+  { line: '웃기는군. 내가 쓰러뜨리고 싶은 건 지금 눈앞의 너거든.', who: 'cls:warrior' },
+  { line: '에이, 조오금 괘씸한 건 사실이지만~ 물건 훔치기 전에 진작 말하지 그랬어? 그럼 도와줄 수 있었는데!', who: 'cls:mage' },
+  { line: '……그렇게 간단한 이야기가 아니잖아. 너희 아버지는 도적단의 수장이라며. 정말 우리가 해결할 수 있는 일이 맞아?', who: 'cls:archer' },
+  { line: '……다 맞는 말이야. 그러니까 궁금한 거 있으면 다 물어봐.' },
+  {
+    loop: true,
+    choices: [
+      { label: '왜 하필 우리야?', reply: [
+        { line: '경비대한테 말하면 아버지는 끝이야. 습격 주범이니까 잡히면 감옥, 괴물이 되면 그 자리에서 토벌이겠지. 난 아버지를 가두고 싶은 게 아니라 멈추고 싶은 거야.' },
+        { line: '단원들은 두목 말이면 다 따르고. ……그리고 너희, 어제 그 덩치랑 붙고도 버텼잖아. 그거 보고 확신했어.' },
+      ] },
+      { label: '광산으로 우리를 끌어들인 거야?', reply: [
+        { line: '……티 났냐. 물건 마력 흔적을 일부러 광산 쪽으로 남겼어. 상회랑 아버지 거래도 누가 좀 터뜨려 줬으면 했고. 근데 상회가 손을 끊으니까 아버지가 더 급해질 줄은 몰랐어. 그건 내 실수야.' },
+      ] },
+      { label: '검은 기운은 어디서 생긴 거야?', reply: [
+        { line: "나도 몰라. 어느 날 낯선 손님이 찾아왔다 간 뒤부터였어. 얼굴은 못 봤고……. 그 뒤로 아버지가 '선물'이 어쩌고 하는 소리만 자꾸 해." },
+      ] },
+      { label: '어른들한테 알리면 안 돼?', reply: [
+        { line: '알리는 순간 아지트에 경비대가 들이닥치고, 아버지는 결정체를 바로 삼킬 거야. 그럼 늦어. 조용히 들어가서 삼키기 전에 뺏는 수밖에 없어.' },
+      ] },
+      { label: '그만 묻는다', end: true, reply: [] },
+    ],
+  },
+  { line: '……결정체만 뺏으면 된다는 거지. 싸워서 이기라는 게 아니라.', who: 'cls:archer' },
+  { line: '그래. 아지트 구조랑 암호는 내가 다 알아. 너희는 내 뒤만 따라오면 돼.' },
+  { line: '결정체가 폭주하면 마을이랑 학교가 위험하잖아. 난 할래!', who: 'cls:mage' },
+  { line: '……물건 값은 이걸로 갚는 거다. 허튼수작 부리면 그땐 정말 너부터 베겠어. 앞장서, 녹스.', who: 'cls:warrior' },
+  { line: '히히, 고맙다! 아지트는 이 출입구 바로 뒤 숲이야. 가자고!' },
+  { do: { quest: 'report', id: 'c1q11' } },
+];
 const crowGrunt = (): TalkNpcDef => ({ name: '까마귀단 졸개', icon: '🐦‍⬛', tint: 0x4a4458, dialogue: [] });
 
 export const TALK_NPCS: Record<string, TalkNpcDef> = {
@@ -788,6 +864,11 @@ export const TALK_NPCS: Record<string, TalkNpcDef> = {
     icon: '🎇',
     dialogue: [{ line: '이번 잔치 폭죽은 역대급이 될 거다. 두고 보라고!' }],
     talks: [
+      // 1장 Q17: 되찾은 물건 돌려주기
+      {
+        when: { all: [{ quest: 'c1q17', state: 'active' }, { flag: 'c1_rt_fire', lt: 1 }, { has: 'elem_fire' }] },
+        steps: [{ line: '하하, 원소 불꽃 재료도 무사히 돌아왔으니 영주님 생일잔치를 다시 열 때 밤하늘을 제대로 수놓을 수 있겠어!' }, { do: { item: 'elem_fire', n: -1 } }, { do: { flag: 'c1_rt_fire', set: 1 } }],
+      },
       deliver('firework_master', '초대장? 당연히 가지. 내 폭죽이 없는 잔치는 잔치가 아니니까!'),
       {
         when: { all: [{ flag: 'bd3_firework_master', gte: 1 }, { quest: 'bd_fw', state: 'none' }] },
@@ -835,6 +916,11 @@ export const TALK_NPCS: Record<string, TalkNpcDef> = {
     icon: '🔨',
     dialogue: [],
     talks: [
+      // 1장 Q17: 되찾은 물건 돌려주기
+      {
+        when: { all: [{ quest: 'c1q17', state: 'active' }, { flag: 'c1_rt_smith', lt: 1 }, { has: 'mini_statue' }] },
+        steps: [{ line: '오오, 내 미니 동상들이 흠집 하나 없이 돌아왔구나! 게다가 영지 광산의 독점 계약도 해지돼서 오늘부터 다시 광부들이 일을 시작했네! 정말 고맙다, 꼬마 영웅들!', who: 'smith' }, { do: { item: 'mini_statue', n: -1 } }, { do: { flag: 'c1_rt_smith', set: 1 } }],
+      },
       deliver('smith', '초대장? …동상 만드느라 바빠 죽겠는데. 뭐, 공짜 밥이면 가야지.', 'smith'),
       // 까마귀단 습격 뒤 한 번만 (그다음은 대장간 창)
       { when: { all: [C1_RAID_DONE, { flag: 'c1_smith', lt: 1 }] }, steps: [{ line: '젠장할, 내가 그 동상들을 어떻게 만들었는데...', who: 'smith' }, { do: { flag: 'c1_smith', set: 1 } }] },
@@ -897,6 +983,11 @@ export const TALK_NPCS: Record<string, TalkNpcDef> = {
     icon: '🛡️',
     dialogue: [{ line: '놓쳐버렸군...' }],
     talks: [
+      // 1장 Q17: 물건을 다 돌려준 뒤 → 학교 홀로 (Q17-2)
+      {
+        when: { quest: 'c1q17', state: 'ready' },
+        steps: [{ line: '다들 여기 있었구나! 왕립 경비대장님이 학교 홀에서 너희를 찾으신다. 나도 같이 가마.' }, { do: { quest: 'report', id: 'c1q17' } }, { do: { quest: 'give', id: 'c1q17b' } }],
+      },
       // Q9: 광산의 진상 보고 → Q10 (내 머리 위 !)
       {
         when: { quest: 'c1q9', state: 'ready' },
@@ -939,10 +1030,83 @@ export const TALK_NPCS: Record<string, TalkNpcDef> = {
     ],
   },
   // 은발의 까마귀단 도적 녹스 (Q1 컷신에만: 파말과 대화 중 왼쪽에서 들어와 소매치기)
-  nox: { name: '녹스', icon: '🐦‍⬛', tint: 0xd8d8e8, dialogue: [] },
+  // 1장 중부 (2026-12-01): Q11 광산 출입구에서 물건 반환·동행 → 아지트 변장(Q12-1)·브람(Q12-2)·뒷길(Q13)
+  nox: {
+    name: '녹스', icon: '🐦‍⬛', tint: 0xd8d8e8, dialogue: [],
+    talks: [
+      // Q11: 긴 대화라 컷신으로 (그동안 몬스터가 가만히, 대화는 c1_scene 토막 c1_dl)
+      { when: { quest: 'c1q11', state: 'ready' }, steps: [{ cutscene: 'c1_deal' }] },
+      // Q12-1: 후드·유니폼을 둘 다 치장 칸에 끼고 말을 걸면
+      {
+        when: { all: [{ quest: 'c1q12a', state: 'active' }, CROW_DRESS_COND] },
+        steps: [
+          { line: '오, 그럴싸한데? 근데 표정이 너무 모범생 같잖아! 좀 불량하게 찡그려 봐!' },
+          { line: '이, 이렇게 하면 무섭게 보여?! 크르릉!', who: 'cls:mage' },
+          { line: "푸핫! 뭘 그르렁거려, 아기 고양이냐?! 그리고 여기선 말끝마다 무조건 '형님' 붙이는 거 잊지 마라. 내가 새로 데려온 신입 녀석들이라고 둘러댈 테니까." },
+          { line: '……하아. 내 인생에 산적 신입 연기를 하는 날이 올 줄이야. 알겠어, 형님.', who: 'cls:archer' },
+          { line: '이렇게 하면 되나. 형님.', who: 'cls:warrior' },
+          { line: '오오, 검사는 눈빛이 워낙 살벌해서 합격점인데? 좋아, 들어가자!' },
+          { do: { flag: 'c1_disguise', set: 1 } },
+          { do: { quest: 'report', id: 'c1q12a' } },
+          { do: { quest: 'give', id: 'c1q12b' } },
+          ...C1_NOX_WHISPER,
+        ],
+      },
+      { when: { quest: 'c1q12a', state: 'active' }, steps: [{ line: '자, 이거 입어. 까마귀단 후드랑 유니폼. 내 예비용이니까 냄새나도 참아라.' }] },
+      { when: { quest: 'c1q12b', state: 'ready' }, steps: C1_NOX_WHISPER },
+    ],
+  },
+  // ---- 1장 중부: 까마귀단 아지트 사람들 (2026-12-01) ----
+  // 브람: 상자 위에 드러누워 카드 패를 돌리는 고참. 안쪽 창고 열쇠, 녹스의 소매치기 스승 → 야바위 (Q12-2)
+  bram: {
+    name: '브람', icon: '🃏', tint: 0x9a8a70, dialogue: [{ line: '……' }],
+    talks: [{ when: { quest: 'c1q12b', state: 'ready' }, steps: [{ cutscene: 'c1_bram' }] }],
+  },
+  // 엑스트라 단원 (말 걸면 한마디)
+  crow_guard: { name: '까마귀단 단원', icon: '🐦‍⬛', tint: 0x4a4458, dialogue: [{ line: '신입이냐? 요즘 두목 기분 안 좋으니까 눈에 띄지 마라.' }] },
+  crow_folded: { name: '까마귀단 단원', icon: '🐦‍⬛', tint: 0x5a4a5a, dialogue: [{ line: '잔치 때 털어 온 물건들? 두목이 죄다 어디론가 빼돌렸어. 우리 몫은 하나도 없고. 쳇.' }] },
+  crow_grumble: { name: '까마귀단 단원', icon: '🐦‍⬛', tint: 0x4a4a50, dialogue: [{ line: '상회 놈들이랑 틀어졌다더라. 이제 광산 단물도 끝이지 뭐.' }] },
+  crow_old: { name: '까마귀단 늙은 단원', icon: '🐦‍⬛', tint: 0x6a6460, dialogue: [{ line: '……예전 두목은 저런 눈빛이 아니었는데. 몇 달 전 그 순례자 계집이 다녀간 뒤로……. 쉿, 못 들은 걸로 해.' }] },
+  crow_young: { name: '까마귀단 젊은 단원', icon: '🐦‍⬛', tint: 0x40485a, dialogue: [{ line: '녹스 도련님이 데려온 신입이라고? 도련님이 사람 데려온 건 처음 보네.' }] },
+  // 1장을 끝낸 뒤 빈 아지트: 단원들이 떠나고 까마귀만 (조달자 자리도 까마귀, 같은 상점)
+  hideout_crow: { name: '까마귀', icon: '🐦‍⬛', look: 'canyon_crow', dialogue: [{ line: '까악.' }] },
+  crow_shop: { name: '까마귀', icon: '🐦‍⬛', look: 'canyon_crow', dialogue: [{ line: '까악.' }, { open: 'npcShop' }] },
+  // ---- Q14 안쪽 창고 (컷신에만 말함) ----
+  // 까마귀단 두목 코르버스 (녹스의 아버지). 싸울 때는 몬스터 corvus_x
+  corvus: { name: '코르버스', icon: '🐦‍⬛', tint: 0x4a3a52, scale: 2, dialogue: [] },
+  // 교단 「심연의 순례자」 여성 사제 베일. 그림자 속 목소리(veil_voice)로 먼저
+  veil: { name: '베일', icon: '🕯️', tint: 0xf0ecf8, dialogue: [] },
+  veil_voice: { name: '??? (여자의 목소리)', icon: '❔', dialogue: [] },
+  // ---- 1장 하부 Q16 수문 관리소 (2026-12-01) ----
+  sluice_lever: {
+    name: '수문 레버', icon: '🕹️', prop: 'lever', dialogue: [],
+    talks: [{ when: { all: [{ quest: 'c1q16', state: 'active' }, { flag: 'c1_sluice', lt: 1 }] }, steps: [{ line: '(레버를 당겼다.)', who: 'player' }, { do: { flag: 'c1_sluice', set: 1 } }] }],
+  },
+  // (진) 코르버스 목소리 (싸우는 건 몬스터 true_corvus)
+  true_corvus_v: { name: '「(진) 코르버스」', icon: '🐦‍⬛', dialogue: [] },
+  // 로스 경비대 병사 (2페이즈 협력·후일담 연출)
+  guard_a1: { name: '로스 경비대', icon: '🛡️', tint: 0x8a9ab0, dialogue: [] },
+  guard_a2: { name: '로스 경비대', icon: '🛡️', tint: 0x7a8aa0, dialogue: [] },
+  // 왕립 경비대장 하웰 · 왕립 마법학회 감찰관 루시안 (Q16 끝 ~ Q17)
+  howell: { name: '하웰', icon: '⚜️', tint: 0xb0a080, dialogue: [] },
+  lucian: { name: '루시안', icon: '🧐', tint: 0xc8c8e0, dialogue: [] },
+  // 검사의 쌍둥이 (검사로 할 때만 저수조 환기구 너머에 잠깐)
+  twin: { name: '???', icon: '👤', tint: 0x3a3a48, dialogue: [] },
+  // 조달자 (상인): 물건은 items.ts NPC_SHOPS
+  crow_supplier: { name: '까마귀단 조달자', icon: '🎒', tint: 0x5a5040, dialogue: [{ line: '필요한 거 있으면 사 가. 출처는 묻지 말고.' }, { open: 'npcShop' }] },
   // 습격 컷신에만 나오는 사람들
   book_merchant: { name: '떠돌이 책 상인', icon: '📚', dialogue: [] },
-  mori: { name: '모리', icon: '🛒', dialogue: [] },
+  mori: {
+    name: '모리', icon: '🛒', dialogue: [],
+    talks: [{
+      when: { all: [{ quest: 'c1q17', state: 'active' }, { flag: 'c1_rt_book', lt: 1 }, { has: 'mori_book' }] },
+      // 서브 퀘스트 「모리의 도강 대작전」은 아직 없음 → 플래그만 (c1_mori_sub)
+      steps: [
+        { line: '으아앙, 내 소중한 마법입문서!! 정말 고마워! ……그런데 막상 펴 보니까 무슨 소리인지 하나도 모르겠네…… 에잇, 이럴 바엔 직접 강의실에 몰래 들어가서 수업을 들을 테야!' },
+        { do: { item: 'mori_book', n: -1 } }, { do: { flag: 'c1_rt_book', set: 1 } }, { do: { flag: 'c1_mori_sub', set: 1 } },
+      ],
+    }],
+  },
   crow1: crowGrunt(), crow2: crowGrunt(), crow3: crowGrunt(), crow4: crowGrunt(),
   // 장면 대화 (컷신 talk 로만 엶, 맵에 없음). 플래그 c1_rs = 습격 컷신 토막, c1_s = 녹스 컷신 토막
   c1_scene: {
@@ -1037,6 +1201,235 @@ export const TALK_NPCS: Record<string, TalkNpcDef> = {
         { line: '네! 리암 씨도 조심해서 올라가세요!', who: 'cls:mage' },
         { do: { quest: 'report', id: 'c1q8' } },
       ], { quest: 'c1q8', state: 'ready' }),
+      // ---- 1장 중부 Q11: 녹스의 거래 제안 (c1_deal, 토막 c1_dl) ----
+      chunk('c1_dl', 0, speaker(C1_NOX_DEAL, 'nox'), { quest: 'c1q11', state: 'ready' }),
+      // ---- 1장 중부 Q12-1: 아지트 외곽 입구 (c1_gate, 토막 c1_gt) ----
+      chunk('c1_gt', 0, [
+        { line: '잠깐 스톱! 너희 그 멀쩡한 교복 그대로 들어갈 셈이야? 잔치 습격 때 너희 얼굴 본 놈들도 있을 텐데!', who: 'nox' },
+        { line: '자, 이거 입어. 까마귀단 후드랑 유니폼. 내 예비용이니까 냄새나도 참아라.', who: 'nox' },
+        { do: { quest: 'give', id: 'c1q12a' } },
+      ], { all: [{ quest: 'c1q11', state: 'done' }, { quest: 'c1q12a', state: 'none' }] }),
+      // ---- Q12-2: 브람의 야바위 (c1_bram, 토막 c1_br · 결과 c1_shell 1 맞힘 / 2 틀림) ----
+      chunk('c1_br', 0, [
+        { line: '……못 보던 얼굴들이네. 녹스가 데려온 신입?', who: 'bram' },
+        { line: '네, 넵! 신입입니다, 형님!', who: 'cls:mage' },
+        { line: '형님이래. 좋아, 신입이면 신고식은 해야지. 이걸로 하자.', who: 'bram' },
+        { line: '돌멩이 든 컵 맞히면 통과. 쉽지?', who: 'bram' },
+      ], { quest: 'c1q12b', state: 'ready' }),
+      chunk('c1_br', 1, [
+        { line: '……호오? 이걸 맞혀? 녹스 이 자식, 물건 하나 제대로 물어 왔네.', who: 'bram' },
+      ], { all: [{ quest: 'c1q12b', state: 'ready' }, { flag: 'c1_shell', eq: 1 }] }),
+      chunk('c1_br', 1, [
+        { line: '줘야지?', who: 'bram' },
+        {
+          choices: ['1골드를 내민다', '10골드를 내민다', '1000골드를 내민다'].map(label => ({ label, reply: [
+            { line: '……내가 신입 대원 돈 털어먹는 사람으로 보여? 손목을 달라고. 한 대 때리게.', who: 'bram' },
+            { line: '짝——!' },
+            { line: '……윽.', who: 'player' },
+          ] })),
+        },
+      ], { quest: 'c1q12b', state: 'ready' }),
+      chunk('c1_br', 2, [
+        { line: '……어이, 도련님. 그 손재주 누가 가르쳐 줬는지 잊지 마라. 다치지나 말고.', who: 'bram' },
+      ], { quest: 'c1q12b', state: 'ready' }),
+      chunk('c1_br', 3, [
+        { line: '바, 방금 들킨 거 아니야?!', who: 'cls:mage' },
+        { line: '……저 형은 괜찮아. 내 소매치기 스승이거든. 빙고, 열쇠 손에 넣었다. 복도 쪽은 경비가 삼엄하니까, 내가 아는 아지트 뒷길로 돌아서 안쪽 창고로 가자!', who: 'nox' },
+        { do: { item: 'storage_key', n: 1 } },
+        { do: { quest: 'report', id: 'c1q12b' } },
+        { do: { quest: 'give', id: 'c1q13' } },
+      ], { quest: 'c1q12b', state: 'ready' }),
+      // ---- Q13: 아지트 뒷길 (c1_back, 토막 c1_bk) ----
+      chunk('c1_bk', 0, [
+        { line: '어라…… 원래 여기로 지나갈 수 있었는데. 언제 막아 놨지?', who: 'nox' },
+        { line: '돌아가면 보초한테 걸려.', who: 'cls:warrior' },
+      ], { quest: 'c1q13', state: 'active' }),
+      chunk('c1_bk', 1, [
+        { line: '히익?! 들킨 거야?!', who: 'cls:mage' },
+        { line: '……아무도 없어. 적이었으면 우리를 쐈겠지.', who: 'cls:archer' },
+        { line: '……숲 냄새가 나.', who: 'cls:archer' },
+        { line: '누군진 몰라도 고맙네! 저 구멍이면 창고 바로 옆이야.', who: 'nox' },
+        { do: { flag: 'c1_hole', set: 1 } },
+        { do: { quest: 'report', id: 'c1q13' } },
+      ], { quest: 'c1q13', state: 'active' }),
+      // ---- Q14: 안쪽 창고, 싸우기 전 (c1_store, 토막 c1_sc) ----
+      chunk('c1_sc', 0, [
+        { line: '……아버지.', who: 'nox' },
+        { line: '녹스? ……뒤에 그 꼬맹이들은 뭐냐. 신입이라더니, 냄새가 다르군.', who: 'corvus' },
+        { line: '아버지, 그 결정체 내려놔요. 그걸 몸에 넣으면 아버지는 아버지가 아니게 돼요.', who: 'nox' },
+        { line: '……상회 놈들이 등을 돌렸다. 이제 우리 같은 놈들을 누가 상대해 주겠냐. 힘이 있어야 해. 이게 있으면 다신 아무한테도 얕보이지 않아.', who: 'corvus' },
+        { line: '예전 아버지는 그런 거 신경 안 썼잖아요! 갈 데 없는 사람들 거둬서 밥 먹이던 게 아버지였잖아!', who: 'nox' },
+        { line: '……오지 마라, 녹스.', who: 'corvus' },
+        { line: '안 가요. 대신 그거 저한테 줘요.', who: 'nox' },
+      ], { quest: 'c1q14', state: 'active' }),
+      chunk('c1_sc', 1, [
+        { line: '……어머나. 아드님이 당신의 힘을 빼앗으려 하네요, 코르버스 씨. 지금 놓치면 두 번 다시 기회는 없을 텐데.', who: 'veil_voice' },
+        { line: '닥쳐…… 닥쳐……! 이건 내 거다……!', who: 'corvus' },
+      ], { quest: 'c1q14', state: 'active' }),
+      chunk('c1_sc', 2, [
+        { line: '아버지!!', who: 'nox' },
+        { line: '비켜라, 녹스! 네놈도…… 그 애송이들도…… 내 앞길을 막는 놈은 전부……!!', who: 'corvus' },
+        { line: '……저 검은 기운, 보통 마력이 아니야. 조심해!', who: 'cls:warrior' },
+        { line: '(……이 느낌. 입학식 날 훈련실 인형에서 흘러나오던 것과 똑같아.)', who: 'player', cls: ['warrior'] },
+      ], { quest: 'c1q14', state: 'active' }),
+      // ---- Q14: 코르버스를 쓰러뜨린 뒤 (c1_store_end, 토막 c1_se) ----
+      chunk('c1_se', 0, [
+        { line: '크윽…… 이, 이럴 리가 없는데…… 아직…… 덜 섞여서……!', who: 'corvus' },
+      ], { quest: 'c1q14', state: 'ready' }),
+      chunk('c1_se', 1, [
+        { line: '녹스! 방금 그 소리 뭐야?! ……두목?!', who: 'bram' },
+        { line: '두, 두목…… 그 몰골은 대체…….', who: 'crow_old' },
+        { line: '형, 아버지 좀 말려 줘! 결정체를 몸에 넣으려고 해!', who: 'nox' },
+        { line: '두목. 나요, 브람. ……그거 내려놓읍시다. 요 몇 달 두목 이상해진 거, 다들 알면서 말 못 했어. 이제 그만해요.', who: 'bram' },
+        { line: '상회 놈들 없어도 돼요, 두목! 예전처럼 우리끼리 하면 되잖아!', who: 'crow_folded' },
+        { line: '두목…… 도련님 우는 거 처음 봐요. 제발요.', who: 'crow_young' },
+        { line: '……너희…… 나는…… 나는…….', who: 'corvus' },
+      ], { quest: 'c1q14', state: 'ready' }),
+      chunk('c1_se', 2, [
+        { line: '어머나, 감동적인 장면이네요. 하지만 곤란해요. 그릇이 아직 덜 익었는데, 여기서 식어 버리면 안 되거든요.', who: 'veil' },
+        { line: '……아까 그 목소리. 너였구나.', who: 'cls:archer' },
+        { line: '그저 길을 잃은 어린 양에게 작은 선물을 건네준 지나가던 순례자일 뿐이에요. 자, 코르버스 씨. 진짜 무대는 따로 마련해 두었답니다.', who: 'veil' },
+      ], { quest: 'c1q14', state: 'ready' }),
+      chunk('c1_se', 3, [
+        { line: '아버지한테서 손 떼!!', who: 'nox' },
+      ], { quest: 'c1q14', state: 'ready' }),
+      chunk('c1_se', 4, [
+        { line: '녹스!!', who: 'bram' },
+        { line: '……아버지……!', who: 'nox' },
+        { line: '…………힘…… 힘이…… 필요해…….', who: 'corvus' },
+      ], { quest: 'c1q14', state: 'ready' }),
+      chunk('c1_se', 5, [
+        { line: '저, 저건 공간 왜곡 파동?! 고대 유물을 강제로 깨뜨려서 차원문을 열었어!', who: 'cls:mage' },
+      ], { quest: 'c1q14', state: 'ready' }),
+      chunk('c1_se', 6, [
+        { line: '그럼, 진짜 축제의 막이 오르는 곳에서 다시 뵙죠. 후후…….', who: 'veil' },
+      ], { quest: 'c1q14', state: 'ready' }),
+      chunk('c1_se', 7, [
+        { line: '녹스! 괜찮아?!', who: 'cls:mage' },
+        { line: '……괜찮아. ……아버지가 날 봤는데, 날 못 알아봤어.', who: 'nox' },
+        { line: '……그 여자. 저번에 아지트에 왔던 순례자야. 그날부터 두목이 이상해졌어.', who: 'bram' },
+        { line: '……생각해, 생각해……. 아버지가 결정체를 완전히 삼키려면 남들 눈에 안 띄고, 마력을 모아 둘 수 있는 곳이 필요해.', who: 'nox' },
+        { line: '……수문 관리소. 붉은 바람 협곡 너머 버려진 옛 수문 관리소야! 예전에 경비대한테 쫓길 때 아버지가 날 데리고 숨었던 곳이야. 지하에 커다란 저수조가 있어.', who: 'nox' },
+        { line: '……처음엔 결정체만 뺏으면 된다고 했지. 미안, 그건 이제 안 될 것 같아. 이제는 진짜 위험해. 너희가 다칠 수도 있어.', who: 'nox' },
+        { line: '그래도…… 제발 도와줘. 나 혼자서는 아버지를 못 멈춰.', who: 'nox' },
+        { line: '……배후에 교단 같은 조직까지 얽혀 있었어. 이제 단순한 도난 사건이 아니야. 여기서 빠질 생각 없어.', who: 'cls:warrior' },
+        { line: '당연하지! 여기까지 왔는데 어떻게 돌아가!', who: 'cls:mage' },
+        { line: '……네 아버지를 살려서 멈추는 거, 끝까지 같이 하자.', who: 'cls:archer' },
+        { line: '협곡 지름길, 내가 가르쳐 준 거 기억하지? 아지트에 남은 두목 패거리는 우리가 붙잡아 둔다. 뒤는 신경 끄고 가, 꼬맹이.', who: 'bram' },
+        { line: '……머리 만지지 마. ……고마워, 형. 가자! 붉은 바람 협곡 지름길로 가면 수문 관리소까지 제일 빨라!', who: 'nox' },
+        { do: { quest: 'report', id: 'c1q14' } },
+      ], { quest: 'c1q14', state: 'ready' }),
+      // ---- 1장 하부 Q15: 붉은 바람 협곡 (c1_canyon 토막 c1_cy, c1_graven 토막 c1_gv, c1_graven_end 토막 c1_ge) ----
+      chunk('c1_cy', 0, [
+        { line: '……바람이 꽤 거칠군. 위쪽 절벽에서 까마귀 떼가 노리고 있어. 눈빛이 이상해. 경계하면서 이동하자.', who: 'cls:archer' },
+        { line: '……아지트에서 키우던 놈들이야. 원래 사람 잘 따르는 녀석들인데.', who: 'nox' },
+        { line: '저 건너편 폐허 감시초소만 지나면 바로 버려진 옛 수문 관리소야! 다들 조금만 더 힘내!', who: 'nox' },
+      ], { quest: 'c1q15', state: 'active' }),
+      chunk('c1_gv', 0, [
+        { line: '……그레이븐? 저거, 아버지 까마귀야. 까마귀단 깃발에 그려진 그 녀석……. 내 손바닥만 할 때부터 아버지 어깨에 앉아 있었는데…….', who: 'nox' },
+        { line: '엄청난 마기 파동이야! 코르버스한테서 번진 기운에 같이 물든 것 같아!', who: 'cls:mage' },
+        { line: '……이대로 두면 저 녀석도 끝까지 괴물로 남겠지.', who: 'cls:archer' },
+        { line: '기절시켜서 저 기운부터 빼낸다. 여기서 시간 끌 수 없어!', who: 'cls:warrior' },
+      ], { quest: 'c1q15', state: 'active' }),
+      chunk('c1_ge', 0, [
+        { line: '……아버지도, 저렇게 돌려놓을 수 있겠지.', who: 'nox' },
+        { line: '저기 아래가 수문 관리소야. 가자.', who: 'nox' },
+        { do: { quest: 'report', id: 'c1q15' } },
+      ], { quest: 'c1q15', state: 'ready' }),
+      // ---- 1장 하부 Q16: 수문 관리소 (c1_sluice1 토막 c1_s1, c1_sluice2 토막 c1_s2) ----
+      chunk('c1_s1', 0, [
+        { line: '……지하 저수조로 내려가는 철문이 잠겨 있네. 저기 녹슨 톱니바퀴랑 수문 레버를 돌리면 수위가 빠지면서 길이 열릴 거야.', who: 'cls:archer' },
+        { do: { flag: 'c1_s1f', set: 1 } },
+      ], { quest: 'c1q16', state: 'active' }),
+      chunk('c1_s2', 0, [
+        { line: '어엇, 저기 구석 나무 상자들 좀 봐! 대 장장이 아저씨의 미니 동상, 모리의 마법 입문서, 그리고 원소 불꽃까지 전부 여기 모여 있어!', who: 'cls:mage' },
+        { line: '여긴 원래 우리 비상용 장물 창고야. 아버지가 마력 깃든 물건은 아지트가 아니라 여기다 따로 모아 뒀거든. ……처음부터 여기서 뭘 할 생각이었던 거야.', who: 'nox' },
+        { line: '일단 회수할 수 있는 물건부터 챙겨! 이제 진짜 마지막 계단 아래…… 지하 배수 저수조에 아버지가 있어!', who: 'nox' },
+        { do: { flag: 'c1_s2f', set: 1 } },
+      ], { quest: 'c1q16', state: 'active' }),
+      // ---- Q16: 저수조 결전 (c1_true 토막 c1_tc, 2페이즈 c1_true_p2 토막 c1_p2) ----
+      chunk('c1_tc', 0, [
+        { line: '아버지……! 정신 차려요! 이미 사람의 모습이 아니잖아요!', who: 'nox' },
+        { line: '크오오오…… 힘이다…… 이 힘만 있으면…… 전부 집어삼켜 주마……!!', who: 'true_corvus_v' },
+        { line: '저 기계…… 결정체 마력을 억지로 몸에 밀어 넣고 있어! 저것부터 멈춰야 해!', who: 'cls:mage' },
+        { line: '제정신이 아니야. 더 폭주하기 전에 쓰러뜨려서 멈춘다!', who: 'cls:warrior' },
+        { line: '……죽이지는 마. 부탁이야.', who: 'nox' },
+        { line: '알아. 살려서 멈추기로 했잖아.', who: 'cls:archer' },
+      ], { quest: 'c1q16', state: 'active' }),
+      chunk('c1_p2', 0, [
+        { line: '아버지! 기억 안 나요?! 갈 데 없던 놈들 거둬서 같이 밥 먹던 거! 이게 아버지가 원하던 거예요?!', who: 'nox' },
+        { line: '……녹……스……. 크, 크아아아아!!', who: 'true_corvus_v' },
+        { line: '방금 멈칫했어! 아직 안에 남아 있어, 그 사람!', who: 'cls:mage' },
+      ], { quest: 'c1q16', state: 'active' }),
+      // 협력 (대사 임시, 2026-12-01: 브람이 파말에게 자수하고 지원을 요청해 같이 옴)
+      chunk('c1_p2', 1, [
+        { line: '로스 경비대다! 학생들, 엄호하마! 궁수대, 사격 준비!', who: 'pamal' },
+        { line: '두목은 우리가 멈춘다. 꼬맹이들, 저 기계 전선은 우리가 맡을게!', who: 'bram' },
+        { line: '형……!', who: 'nox' },
+      ], { quest: 'c1q16', state: 'active' }),
+      // ---- Q16: 이긴 뒤 (c1_true_end 토막 c1_te, 검사 c1_tw, 직업별 c1_tb) ----
+      chunk('c1_te', 0, [
+        { line: '아버지! 정신 드세요?!', who: 'nox' },
+        { line: '……녹스……냐…… 내가…… 무슨 짓을…….', who: 'corvus' },
+      ], { quest: 'c1q16', state: 'ready' }),
+      chunk('c1_tw', 0, [
+        { line: '(……방금 그게, 내 안으로……? 몸이 뜨거워…….)', who: 'player' },
+      ], { all: [{ quest: 'c1q16', state: 'ready' }, { cls: 'warrior' }] }),
+      chunk('c1_te', 1, [
+        { line: '훌륭해요, 정말 훌륭한 연극이었어요. 미완성 그릇은 부서졌지만…… 덕분에 씨앗은 한층 더 깊고 선명한 깨달음을 얻었답니다.', who: 'veil' },
+        { line: '베일……! 거기 서라!', who: 'cls:warrior' },
+        { line: '조급해하지 마세요. 곧 왕도에서 열리는 300주년 봉인 의식의 날…… 대륙 전체가 진정한 밤을 맞이할 테니까요. 그럼, 다시 만날 날을 기다리죠.', who: 'veil' },
+      ], { quest: 'c1q16', state: 'ready' }),
+      chunk('c1_te', 2, [
+        { line: '전원 무기 내려놓아라! 왕립 경비대다! ……상황은 이미 종료된 모양이군.', who: 'howell' },
+        { line: '……공간 균열 흔적에 고대 증폭 장치라. 결정체 도난 건으로 균열 파동을 쫓아왔더니, 학생들이 먼저 와 있을 줄이야.', who: 'lucian' },
+        { line: '무사해서 정말 다행이구나, 얘들아! 뒤처리는 우리와 경비대에게 맡기거라.', who: 'prof_magic' },
+      ], { quest: 'c1q16', state: 'ready' }),
+      chunk('c1_te', 3, [
+        { line: '……이상하군. 방금까지 여기서 아주 짙은 반응이 있었는데. 흔적이 통째로 사라졌어.', who: 'lucian', cls: ['warrior'] },
+        { line: '(…….)', who: 'player', cls: ['warrior'] },
+        { line: '(어……? 이 마력의 감각, 처음 느끼는 건데 어쩐지 너무 그리워……!)', who: 'player', cls: ['mage'] },
+        { line: '……어디에도 온전히 속하지 못한다는 기분, 나도 조금은 알아. 그래도 네 아버지는 살아남았잖아. 이제부터 다시 시작하면 돼.', who: 'player', cls: ['archer'] },
+        { line: '……고맙다, 친구. 이 빚은 꼭 갚을게.', who: 'nox', cls: ['archer'] },
+        { do: { quest: 'report', id: 'c1q16' } },
+      ], { quest: 'c1q16', state: 'ready' }),
+      // ---- 1장 Q17: 학교 홀 (c1_hall 토막 c1_hl) → 엔딩 잔치 (토막 c1_ed) ----
+      chunk('c1_hl', 0, [
+        { line: '두목 코르버스는 마력이 소진된 빈사 상태로 왕립 감옥에 압송했다. 그리고 이 녀석, 녹스는 도적단 소속이었으나 이번 사건 해결에 결정적인 공을 세웠고…… 무엇보다 자네들이 보증을 섰더군.', who: 'howell' },
+        { line: '아지트에 남아 있던 단원들도 고참 브람이라는 자가 직접 데리고 자수해 왔다. 당분간 광산 복구 노역으로 죗값을 치르게 될 거다.', who: 'howell' },
+        { line: '크흠, 당분간 이 학교와 영지 근처에서 보호 관찰 신세로 지내게 됐어. 감시할 일 있으면 언제든 부르라고, 파트너들.', who: 'nox' },
+        { line: '학생 신분으로 큰일을 해냈다. 왕국을 대신해 감사하지.', who: 'howell' },
+        { line: '이번 일은 학회에도 보고가 올라갈 거다. 교단 사제와 직접 마주친 건 너희뿐이니까…… 앞으로도 몸에 이상한 변화가 있으면 숨기지 말고 학회로 알려 주도록. 너희 안전을 위해서다.', who: 'lucian' },
+        { line: '……칭찬이라기엔, 좀 감시당하는 기분인데.', who: 'cls:archer' },
+        { line: '그리고 교단 사제가 남긴 말이 마음에 걸린다. 곧 왕도에서 300주년 봉인 의식이 거행될 예정인데…… 최근 대륙 각지의 봉인 에너지원들이 심상치 않게 흔들리고 있어.', who: 'lucian' },
+        { line: '우리 경비대와 학회도 곧 왕도로 복귀해 의식 경비를 강화할 예정이다. 자네들도 실력을 더 갈고닦아 두어라. ……머지않아 다시 보게 될 테니.', who: 'howell' },
+      ], { quest: 'c1q17b', state: 'ready' }),
+      chunk('c1_hl', 1, [
+        { line: '흠흠, 왕국 분들은 말씀이 딱딱해서 원. ……자, 이건 영주님과 우리 로스 경비대가 드리는 거다.', who: 'pamal' },
+        { line: '「로스 영지 협력자 증표」. 이걸 가진 사람은 영지 어디든 경비대와 같은 대우를 받는다. 영주님께서 직접 이름을 새기셨지. 너희는 이제 우리 영지의 은인이다!', who: 'pamal' },
+        { do: { quest: 'report', id: 'c1q17b' } },
+        { line: '교단 놈들의 계획, 반드시 우리가 막아내야 해.', who: 'cls:warrior' },
+        { line: '응! 우선 각자 부족한 실력부터 더 키우고, 언제든 왕도로 떠날 수 있게 준비하자!', who: 'cls:mage' },
+        { line: '……이제부터가 진짜 시작이네.', who: 'cls:archer' },
+      ], { quest: 'c1q17b', state: 'ready' }),
+      chunk('c1_ed', 0, [
+        { line: '자, 자! 오늘은 미뤄졌던 영주님 생일잔치다! 경비대도 오늘만큼은 마음껏 먹어라!', who: 'pamal' },
+        { line: '허허, 동상 하나에 흠집 하나 없지! 우리 꼬마 영웅들 덕분이야.', who: 'smith' },
+      ], { flag: 'c1_party', eq: 1 }),
+      chunk('c1_ed', 1, [
+        { line: '으음~ 역시 잔치는 먹는 게 최고야!', who: 'mori' },
+      ], { flag: 'c1_party', eq: 1 }),
+      chunk('c1_ed', 2, [
+        { line: '녹스! 거기서 뭐 해? 이리 와!', who: 'cls:mage' },
+        { line: '……내가 털어 간 잔치에 내가 와 있어도 되나 몰라.', who: 'nox' },
+        { line: '……돌려놨잖아. 그걸로 됐어.', who: 'cls:archer' },
+        { line: '먹어. 빚은 천천히 갚고.', who: 'cls:warrior' },
+        { line: '……쳇. 고맙다.', who: 'nox' },
+        { line: '자, 다들 하늘 봐! 이번엔 진짜다!', who: 'firework_master' },
+      ], { flag: 'c1_party', eq: 1 }),
+      chunk('c1_ed', 3, [
+        { line: '우와아……!', who: 'cls:mage' },
+      ], { flag: 'c1_party', eq: 1 }),
       // ---- Q10: 저마다의 밤 (기숙사 침대, c1_night) ----
       {
         when: { quest: 'c1q10', state: 'ready' },

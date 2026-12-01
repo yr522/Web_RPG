@@ -7,6 +7,7 @@ import { Input } from './input/Input';
 import { Hud, type UiMode } from './hud/Hud';
 import { GameScene, VIEW_H } from './scenes/GameScene';
 import { DialogHost } from './ui/Dialog';
+import { playShellGame } from './ui/ShellGame';
 import { NpcDialog } from './ui/NpcDialog';
 import { CharWindow } from './ui/CharWindow';
 import { InventoryWindow } from './ui/InventoryWindow';
@@ -177,7 +178,7 @@ async function boot() {
     banner: false,
   });
   if (import.meta.env.DEV) Object.assign(window, { __game: game, __session: session, __openNpc: openNpc });
-  game.scene.add('game', GameScene, true, { loading, session, input, hud, isTouch, openNpc, talk: (npc: string) => npcDialog.openTalk(npc), notice: (text: string) => npcDialog.notice(text), confirm: (text: string, yes: () => void) => npcDialog.confirm(text, yes), choosePortal: (opts: { label: string; go: () => void }[]) => npcDialog.choose(opts), chooseBoss: (boss: string, text?: string) => npcDialog.openDifficulty(boss, text) });
+  game.scene.add('game', GameScene, true, { loading, session, input, hud, isTouch, openNpc, talk: (npc: string) => npcDialog.openTalk(npc), notice: (text: string) => npcDialog.notice(text), minigame: () => playShellGame(dialogs), confirm: (text: string, yes: () => void) => npcDialog.confirm(text, yes), choosePortal: (opts: { label: string; go: () => void }[]) => npcDialog.choose(opts), chooseBoss: (boss: string, text?: string) => npcDialog.openDifficulty(boss, text) });
   // 대사 안의 컷신 → 게임 화면에서 재생
   npcDialog.onCutscene = id => (game.scene.getScene('game') as GameScene).playCutscene(id);
   if (import.meta.env.DEV) Object.assign(window, { __cutscene: (id: string) => (game.scene.getScene('game') as GameScene).playCutscene(id) });

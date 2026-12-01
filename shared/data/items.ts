@@ -75,6 +75,10 @@ export interface ItemDef {
   /** 채집 도구 (kind 'tool'): 캘 수 있는 종류 · 최대 내구도 (한 번 캘 때마다 1, 0 이면 파괴) */
   tool?: GatherKind;
   dur?: number;
+  /** 치장 (Looks 탭, 2026-12-01): 이 부위 치장 칸에 낌. 능력치 없음, 끼면 그 부위 모습만 바뀜 */
+  look?: EquipPart;
+  /** 치장 그림이 없는 동안 코드로 덧그리는 색 (PlayerAvatar) */
+  lookColor?: string;
 }
 
 /** 칸마다 하나씩(uid) 있는 물건: 장비 · 도구 */
@@ -82,6 +86,8 @@ export const isGear = (d: ItemDef | undefined) => d?.kind === 'equip' || d?.kind
 
 /** 이 직업이 낄 수 있는 장비인지 (장비가 아니면 false) */
 export const canWear = (d: ItemDef | undefined, cls: ClassId) => !!d?.part && (!d.cls || d.cls.includes(cls));
+/** 이 부위(part) 물건이 칸(slot)에 맞는지 (반지는 반지1·반지2) */
+export const lookFits = (part: EquipPart, slot: EquipSlot) => (part === 'ring' ? slot === 'ring1' || slot === 'ring2' : part === slot);
 
 const ARMOR_IMG = 'equipment/armor/test_armor_icon';
 const testEquip = (name: string, part: EquipPart): ItemDef => {
@@ -156,6 +162,19 @@ const ITEM_LIST = {
   plain_stone: { name: '평범한 돌', kind: 'etc', icon: '🪨', desc: '', sell: 1 },
   // 무색 원석: 마력이 빠져나간 원석. 퀘스트 전용 아님, 나중에도 쓰는 재료
   colorless_ore: { name: '무색 원석', kind: 'etc', icon: '💎', desc: '', sell: 20 },
+  // ---- 메인스토리 1장 중부 (2026-12-01, 아이콘 그림 없음 → 이모지) ----
+  // 까마귀단 변장 (Q12-1, 녹스가 줌). 치장 모자·상의, 1장이 끝나도 남는 기념 치장
+  crow_hood: { name: '까마귀단 후드', kind: 'equip', icon: '🧥', desc: '치장 (모자)', look: 'hat', lookColor: '#2b2733' },
+  crow_uniform: { name: '까마귀단 유니폼', kind: 'equip', icon: '🥋', desc: '치장 (상의)', look: 'top', lookColor: '#3b3442' },
+  // 브람에게서 녹스가 슬쩍한 열쇠 (Q12-2)
+  storage_key: { name: '안쪽 창고 열쇠', kind: 'etc', icon: '🗝️', desc: '' },
+  crow_feather: { name: '오염된 까마귀 깃털', kind: 'etc', icon: '🪶', desc: '', sell: 9 },
+  // 수문 관리소 2구역 장물 보관실에서 되찾는 마을 사람들의 마력 물건 (Q16, Q17 에서 돌려줌)
+  mini_statue: { name: '대 장장이의 미니 동상', kind: 'etc', icon: '🗿', desc: '' },
+  mori_book: { name: '모리의 마법 입문서', kind: 'etc', icon: '📕', desc: '' },
+  elem_fire: { name: '원소 불꽃', kind: 'etc', icon: '🎇', desc: '' },
+  // 1장 끝 (Q17): 파말이 주는 증표. 영주님이 직접 이름을 새김
+  ross_badge: { name: '로스 영지 협력자 증표', kind: 'etc', icon: '🎖️', desc: '' },
   // 튜토리얼 벌청소 (학교 홀·마법 학교에 떨어진 것을 주움, 2026-11-25)
   trash: { name: '쓰레기', kind: 'etc', icon: '🗑️', desc: '' },
   // 우클릭으로 사용: 서 있는 자리에 설치 → 3초 뒤 발사 (FIREWORK)
@@ -196,6 +215,8 @@ const ITEM_LIST = {
   golem_staff: { name: '마법 골렘의 스태프', kind: 'equip', desc: bonusText({ atk: 12, int: 2 }), icon: '🪄', part: 'weapon', bonus: { atk: 12, int: 2 }, grade: 'rare', cls: ['mage'], sell: 300 },
   golem_bow: { name: '마법 골렘의 활', kind: 'equip', desc: bonusText({ atk: 12, dex: 2 }), icon: '🏹', part: 'weapon', bonus: { atk: 12, dex: 2 }, grade: 'rare', cls: ['archer'], sell: 300 },
   golem_gloves: { name: '마법 골렘의 손', kind: 'equip', desc: bonusText({ atk: 3, def: 6 }), icon: '🧤', part: 'gloves', bonus: { atk: 3, def: 6 }, grade: 'rare', sell: 300 },
+  // 개발자 테스트 전용 (테스트용 기능 메뉴에서만 받음)
+  dev_ring: { name: '개발자의 반지', kind: 'equip', desc: bonusText({ atk: 99999, drop: 10000 }), icon: '💍', img: 'equipment/ring/gold_ring', part: 'ring', bonus: { atk: 99999, drop: 10000 } },
   test_ring: { name: '테스트 반지', kind: 'equip', desc: '모든 능력치 +1', icon: '💍', img: ARMOR_IMG, price: 200, bulk: [1], part: 'ring', bonus: { str: 1, dex: 1, int: 1 } },
 } satisfies Record<string, ItemDef>;
 
@@ -231,7 +252,13 @@ export const COIN_SHOP: { item: ItemId; coin: ItemId; price: number }[] = [
 export const dropChance = (base: number, bonusPct: number) => Math.min(1, base * (1 + bonusPct / 100));
 
 /** 대화 NPC 상점 (골드로 사기, 대사의 { open: 'npcShop' }) */
-export const NPC_SHOPS: Record<string, ItemId[]> = { gatherer: ['sickle', 'pickaxe'], firework_master: ['firework'] };
+export const NPC_SHOPS: Record<string, ItemId[]> = {
+  gatherer: ['sickle', 'pickaxe'], firework_master: ['firework'],
+  // 까마귀단 조달자 (1장 아지트, 2026-12-01 임의): 중형·대형 포션
+  crow_supplier: ['hp_m', 'mp_m', 'hp_l', 'mp_l'],
+  // 빈 아지트: 조달자 자리의 까마귀 (같은 상점)
+  crow_shop: ['hp_m', 'mp_m', 'hp_l', 'mp_l'],
+};
 
 /** 매점 모리가 파는 물건 (보이는 순서) */
 export const SHOP_ITEMS: ItemId[] = [

@@ -2,7 +2,7 @@
 import { CLASSES, INT_REGEN, PASSIVE, classActiveIds, CREATE_STAT_POINTS, DEFAULT_NAME, NAME_MAX, SLOT_KEYS, START_STAT, type ClassId, type SlotKey, type StatId } from '../data/classes';
 import type { Element } from '../data/elements';
 import type { MapId } from '../data/maps';
-import { START_ITEMS, START_WEAPON, canWear, itemDef, type EquipSlot } from '../data/items';
+import { START_ITEMS, START_WEAPON, canWear, itemDef, lookFits, type EquipSlot } from '../data/items';
 import { questDef } from '../data/quests';
 import { recipeDef } from '../data/craft';
 import { alchemyRecipe } from '../data/alchemy';
@@ -45,6 +45,8 @@ export interface SaveData {
   bag: Bag;
   /** 장비 칸 → 끼고 있는 가방 장비의 uid (장비는 껴도 가방에 남아 있다) */
   equip: Partial<Record<EquipSlot, number>>;
+  /** 치장 칸 → 끼고 있는 가방 치장의 uid (Looks 탭, 장비와 따로) */
+  looks: Partial<Record<EquipSlot, number>>;
   /** 다음에 새로 얻는 장비에 붙일 번호 */
   nextUid: number;
   /** 얼굴 (없으면 직업 기본, looks.ts) · 눈동자 색 (없으면 그림 그대로) */
@@ -92,7 +94,7 @@ export function newSave(name: string, cls: ClassId, gender: Gender): SaveData {
     version: SAVE_VERSION, name, cls, gender, level: 1, exp: 0, gold: 0,
     stats: { str: START_STAT, dex: START_STAT, int: START_STAT }, statPts: 0, sub: {}, mounts: [], riding: null, mountPick: null,
     learned: {}, skillLevels: {}, skillPts: 0, skillKeys: defaultSkillKeys(cls),
-    bag: emptyBag(), equip: {}, nextUid: 1,
+    bag: emptyBag(), equip: {}, looks: {}, nextUid: 1,
     // 2026-11-25: 새 캐릭터는 학교 홀에서 시작 (튜토리얼 입학식)
     map: 'school_hall',
     quests: {}, questPins: [], questSeq: 0, flags: {}, attendedCycle: -1, timeOffset: 0, kills: 0,
@@ -151,7 +153,7 @@ export function normalizeSave(raw: SaveData): SaveData {
   for (let v = old.version ?? 1; v < SAVE_VERSION; v++) MIGRATIONS[v]?.(old);
   const s = old as unknown as SaveData;
   const d = newSave(s.name, s.cls, s.gender);
-  const out: SaveData = { ...d, ...s, version: SAVE_VERSION, stats: { ...d.stats, ...s.stats }, sub: { ...s.sub }, mounts: [...(s.mounts ?? [])], equip: { ...s.equip }, skillKeys: { ...(s.skillKeys ?? d.skillKeys) }, quests: { ...s.quests }, questPins: [...(s.questPins ?? [])] };
+  const out: SaveData = { ...d, ...s, version: SAVE_VERSION, stats: { ...d.stats, ...s.stats }, sub: { ...s.sub }, mounts: [...(s.mounts ?? [])], equip: { ...s.equip }, looks: { ...s.looks }, skillKeys: { ...(s.skillKeys ?? d.skillKeys) }, quests: { ...s.quests }, questPins: [...(s.questPins ?? [])] };
   // 예전 소지품 { hp, mp, reset } → 가방, 예전 가방·장비 형태 → 지금 형태
   const inv = (s as unknown as { inventory?: Record<string, number> }).inventory;
   if (!s.bag) out.bag = inv ? [] : d.bag;
@@ -186,6 +188,10 @@ function cleanSave(s: SaveData) {
     // 없어졌거나 이 직업이 못 끼는 장비는 벗김
     const e = s.bag.find(e => e?.uid === uid);
     if (!e || !canWear(itemDef(e.id), s.cls)) delete s.equip[slot];
+  }
+  for (const [slot, uid] of Object.entries(s.looks) as [EquipSlot, number][]) {
+    const e = s.bag.find(e => e?.uid === uid), d = e && itemDef(e.id);
+    if (!d?.look || lookFits(d.look, slot) === false) delete s.looks[slot];
   }
   // 없어진 탈것은 빼기
   s.mounts = s.mounts.filter(id => MOUNTS[id]);

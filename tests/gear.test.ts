@@ -185,7 +185,7 @@ describe('능력치', () => {
   it('모든 장비 아이템은 부위·능력치가 있고, 부위마다 옵션 목록이 있음', () => {
     for (const id of Object.keys(ITEMS) as ItemId[]) {
       const d = itemDef(id)!;
-      if (d.kind !== 'equip') continue;
+      if (d.kind !== 'equip' || d.look) continue;
       expect(d.part).toBeDefined();
       expect(d.bonus).toBeDefined();
       expect(OPTION_POOL[d.part!].length).toBeGreaterThan(0);

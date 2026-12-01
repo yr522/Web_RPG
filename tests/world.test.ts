@@ -523,3 +523,141 @@ describe('튜토리얼 합동 훈련실: 같이 싸우는 동급생', () => {
     expect(w.allies).toHaveLength(0);
   });
 });
+
+describe('코르버스 (1장 Q14, 2026-12-01)', () => {
+  const setup = () => {
+    const w = new World('hideout_store', 3);
+    const s = newSave('t', 'warrior', 'M');
+    s.level = 13;
+    const p = w.addPlayer('p', s, 300);
+    p.hp = 1e6; p.stats.maxHp = 1e6;
+    const id = w.spawnStory(700, null, 'c1_corvus', false, 'corvus_x');
+    return { w, p, e: w.enemies.find(o => o.id === id)! };
+  };
+  it('세 패턴을 다 씀 (휘두르기·달려들기·부메랑)', () => {
+    const { w, p, e } = setup();
+    const seen = new Set<string>();
+    for (let i = 0; i < 40 / TICK; i++) {
+      p.invT = 0; w.step(new Map());
+      if (e.pat) seen.add(e.pat);
+      // 가까이 · 멀리 번갈아 (2초마다)
+      p.x = Math.floor(i * TICK / 2) % 2 ? Math.max(0, e.x - 450) : e.x - 60;
+    }
+    expect([...seen].sort()).toEqual(['boom', 'lunge', 'slash']);
+  });
+  it('칼날 부메랑은 앉으면 안 맞고, 뒤쪽은 안전', () => {
+    for (const crouch of [false, true]) {
+      const { w, p, e } = setup();
+      e.dir = -1; e.leap = 'crouch'; e.pat = 'boom'; e.leapT = 0.01; e.leapCd = 99;
+      p.x = e.x - 200; p.onGround = true;
+      const hp0 = p.hp;
+      for (let i = 0; i < 0.6 / TICK; i++) {
+        const c = emptyCommand(); c.down = crouch;
+        e.x = 700 - e.w / 2; e.leapCd = 99;
+        w.step(new Map([['p', c]]));
+        p.x = e.x - 200;
+      }
+      expect(p.hp < hp0).toBe(!crouch);
+    }
+    const { w, p, e } = setup();
+    e.dir = -1; e.leap = 'crouch'; e.pat = 'boom'; e.leapT = 0.01;
+    p.x = e.x + 150;
+    const hp0 = p.hp;
+    for (let i = 0; i < 0.5 / TICK; i++) { p.invT = 0; e.leapCd = 99; e.vx = 0; w.step(new Map()); p.x = e.x + 150; }
+    expect(w.blades.length).toBe(1);
+    expect(p.hp).toBe(hp0);
+  });
+});
+
+describe('폭풍부리 그레이븐 (1장 Q15, 2026-12-01)', () => {
+  const setup = () => {
+    const w = new World('outpost', 5, 'story');
+    const s = newSave('t', 'warrior', 'M');
+    const p = w.addPlayer('p', s, 300);
+    p.hp = 1e6; p.stats.maxHp = 1e6;
+    return { w, p, e: w.enemies.find(o => o.mob === 'graven')! };
+  };
+  it('네 패턴을 다 쓰고, 급강하 중엔 사라지고, 깃털은 20개', () => {
+    const { w, p, e } = setup();
+    const seen = new Set<string>();
+    let hidden = false, maxFeathers = 0, shots = 0;
+    for (let i = 0; i < 90 / TICK; i++) {
+      p.invT = 0; w.step(new Map());
+      if (e.pat) seen.add(e.pat);
+      if (e.hidden) hidden = true;
+      maxFeathers = Math.max(maxFeathers, w.feathers.length);
+      if (e.pat === 'feather') shots = Math.max(shots, e.shots ?? 0);
+      p.x = Math.floor(i * TICK / 3) % 2 ? Math.max(0, e.x - 500) : e.x - 60;
+    }
+    expect([...seen].sort()).toEqual(['dive', 'feather', 'gust', 'peck']);
+    expect(hidden).toBe(true);
+    expect(shots).toBe(20);
+    expect(maxFeathers).toBeGreaterThan(0);
+  });
+  it('폭풍 날갯짓은 피해 없이 밀어냄', () => {
+    const { w, p, e } = setup();
+    e.pat = 'gust'; e.ph = 1; e.phT = 1; e.leap = 'leap';
+    p.x = e.x - 100;
+    const x0 = p.x, hp0 = p.hp;
+    for (let i = 0; i < 0.5 / TICK; i++) { p.invT = 0; w.step(new Map()); }
+    expect(p.x).toBeLessThan(x0 - 50);
+    expect(p.hp).toBe(hp0);
+  });
+});
+
+describe('「(진) 코르버스」 (1장 Q16, 2026-12-01)', () => {
+  const setup = (coop = false) => {
+    const w = new World('reservoir', 7, 'story');
+    const s = newSave('t', 'warrior', 'M');
+    if (coop) s.quests.c1q16 = { active: true, counts: [0, 0, 0, 0] };
+    const p = w.addPlayer('p', s, 300);
+    p.hp = 1e6; p.stats.maxHp = 1e6;
+    return { w, p, e: w.enemies.find(o => o.mob === 'true_corvus')! };
+  };
+  it('달려들기는 3연타', () => {
+    const { w, p, e } = setup();
+    e.leap = 'crouch'; e.pat = 'lunge'; e.leapT = 0.01; e.leapCd = 99;
+    p.x = e.x - 300;
+    const hits: number[] = [];
+    for (let i = 0; i < 2 / TICK; i++) { p.invT = 0; const h = p.hp; w.step(new Map()); if (p.hp < h) hits.push(i); p.x = e.x - 60; }
+    expect(hits.length).toBe(3);
+  });
+  it('HP 절반 아래로 → 2페이즈 (느려짐), 이야기로 깰 때만 컷신', () => {
+    for (const coop of [false, true]) {
+      const { w, e } = setup(coop);
+      const sp = e.speed;
+      e.hp = e.maxHp * 0.4;
+      const evs = w.step(new Map());
+      expect(e.phase).toBe(2);
+      expect(e.speed).toBeLessThan(sp);
+      expect(evs.some(ev => ev.type === 'cutscene')).toBe(coop);
+    }
+  });
+  it('2페이즈: 마기 기둥이 솟고, 전설행동 파동은 점프로 피함 · 땅에 있으면 기절', () => {
+    for (const jump of [false, true]) {
+      const { w, p, e } = setup();
+      e.hp = e.maxHp * 0.4;
+      w.step(new Map());
+      e.pillarT = 99; e.legendT = 0; e.leapCd = 0;
+      let stunned = false, legend = false;
+      for (let i = 0; i < 8 / TICK; i++) {
+        e.pillarT = 99;
+        const c = emptyCommand();
+        // 파동이 가까이 오면 점프
+        if (jump && w.shockwaves.some(sw => Math.abs(sw.x - (p.x + p.w / 2)) < 140) && p.onGround) c.jumpPressed = true;
+        w.step(new Map([['p', c]]));
+        if (e.pat === 'legend') legend = true;
+        if (p.stunT > 0) stunned = true;
+      }
+      expect(legend).toBe(true);
+      expect(stunned).toBe(!jump);
+    }
+    const { w, p, e } = setup();
+    e.hp = e.maxHp * 0.4;
+    w.step(new Map());
+    e.legendT = 99; e.pillarT = 0; e.leapCd = 99;
+    const hp0 = p.hp;
+    for (let i = 0; i < 1.5 / TICK; i++) { e.leapCd = 99; e.legendT = 99; w.step(new Map()); if (w.pillars.length) { for (const pl of w.pillars) pl.x = p.x + p.w / 2; } }
+    expect(p.hp).toBeLessThan(hp0);
+  });
+});
