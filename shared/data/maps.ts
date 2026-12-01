@@ -448,8 +448,7 @@ export const MAPS: Record<MapId, MapDef> = {
     ],
     signs: [], spawns: [],
     pickups: [trash('trash1', 380), trash('trash2', 600), trash('trash3', 1060)],
-    // 새 캐릭터(튜토리얼도 미니 챕터도 안 함): 입학식 첫 장면
-    enterScene: [{ when: { all: [{ quest: 'tu1', state: 'none' }, { quest: 'mg2', state: 'none' }, { quest: 'mgm2', state: 'none' }] }, cutscene: 'tu_open' }],
+    // 새 캐릭터의 입학식 첫 장면(tu_open)은 동급생한테 말 걸면 시작 (npcs.ts)
   },
   // 강당 (2026-11-25, 입학식. 배경 그림 없음): 학교 홀 오른쪽 포탈에서 고름. 입학식(tu1) 동안 영주님·교수님 셋·신입생
   auditorium: {
