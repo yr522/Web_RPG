@@ -1775,7 +1775,8 @@ export class GameScene extends Phaser.Scene implements Stage {
       else { r(21, 20, 3, 5, ol); r(23, 8, 3, 16, ol); r(24, 9, 1, 14, blade); }
     });
     // 협곡 까마귀 (1장 하부): 검은 까마귀, 붉은 눈, 날갯짓 (몬스터 그림은 왼쪽을 봄)
-    make('canyon_crow', 30, 22, (r, f) => {
+    // 아래 18칸은 빈 자리: 땅에서 떠 있는 걷는 몹 (날지 않음)
+    make('canyon_crow', 30, 40, (r, f) => {
       const ol = '#0a0810', body = '#2a2230', wing = '#3a2e44', beak = '#c8a040';
       r(9, 8, 14, 10, ol); r(10, 9, 12, 8, body);
       r(3, 5, 8, 7, ol); r(4, 6, 6, 5, body); r(0, 8, 4, 2, beak); r(5, 7, 2, 2, '#ff4040');
