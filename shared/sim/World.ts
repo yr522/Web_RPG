@@ -12,7 +12,7 @@ import { autoReport, isAuto, newlyReady, questReadyText, questState, questsOnGat
 import { checkCond, mapNpcs, mapPickups, mapPortals } from '../rules/story';
 import { DIFFICULTIES, type Difficulty } from '../data/bosses';
 import { type EliteAffix } from '../data/monsters';
-import { MONSTERS, MONSTER_AI, CORVUS_AI, CROUCH_TOP, GRAVEN_AI, TRUE_CORVUS, SLIME_AI, SNAIL_AI, SLOW_DEBUFF, CHARGER_AI, FLYER_AI, GOLEM_AI, GOLEM_NORMAL, GOLEM_HARD, BOSS_ORB, ELITE, ELITE_AFFIXES, DUMMY, COIN, ITEM_DROP, expGapMult, type MonsterId } from '../data/monsters';
+import { MONSTERS, MONSTER_AI, CORVUS_AI, CROUCH_TOP, GRAVEN_AI, TRUE_CORVUS, SLIME_AI, SNAIL_AI, SLOW_DEBUFF, CHARGER_AI, FLYER_AI, BEE_GATHER, GOLEM_AI, GOLEM_NORMAL, GOLEM_HARD, BOSS_ORB, ELITE, ELITE_AFFIXES, DUMMY, COIN, ITEM_DROP, expGapMult, type MonsterId } from '../data/monsters';
 import { stepBody, overlaps, JUMP_VELOCITY, GRAVITY, type Bounds, type Solid } from './physics';
 import { emptyCommand, type Command, type EntityId, type Fx, type GameEvent } from './types';
 import { deriveStats, type DerivedStats, type SaveData } from './save';
@@ -91,6 +91,8 @@ export class World implements SkillWorld {
   /** 보안장치가 쏜 탄 */
   orbShots: { id: string; x: number; y: number; vx: number; vy: number }[] = [];
   private nextId = 1;
+  /** 지금 시간대 (0 아침 · 1 낮 · 2 밤, clock.ts). 세션이 매 틱 넣어 줌 (성실한 꿀벌처럼 시간대에 따라 나오는 몬스터) */
+  dayPhase: 0 | 1 | 2 = 1;
 
   /** 플레이어·몬스터가 움직일 수 있는 범위 (맵 walk) */
   readonly bounds: Bounds;
@@ -112,6 +114,7 @@ export class World implements SkillWorld {
       const e = this.spawnEnemy(sp.mob, sp.x, sp.elem ?? null, sp.y);
       e.once = sp.once;
       e.tag = sp.tag;
+      if (sp.rare) { e.base = sp.mob; e.rare = sp.rare; }
       // 맵에 들어올 때는 정예 없음 (정해 둔 자리만). 정예 뽑기는 죽고 다시 나올 때부터
       if (sp.elite) this.makeElite(e, sp.elite);
     }
@@ -300,6 +303,8 @@ export class World implements SkillWorld {
       if (npc) { this.events.push({ type: 'interact', playerId: p.id, npc: npc.id }); return; }
       const pick = riding ? null : this.pickupNear(p);
       if (pick && p.onGround) { this.takePickup(p, pick); return; }
+      const bee = riding ? null : this.workerNear(p);
+      if (bee && p.onGround) { this.startWorkerGather(p, bee); return; }
       const portal = this.portalNear(p);
       if (portal?.closed && p.onGround) { this.warn(p, portal.closed); return; }
       if (portal && p.onGround) { this.events.push({ type: 'portal', playerId: p.id, to: portal.to, toX: portal.toX, toY: portal.toY, confirm: portal.confirm, boss: portal.boss, choose: portal.choose }); return; }
@@ -379,7 +384,7 @@ export class World implements SkillWorld {
     // 이동기 무적은 다 막음. 몸통 접촉 무적은 보스 돌진을 못 막음
     if (!riding && !invAtStart && !(p.action && p.action.inv)) {
       for (const e of this.enemies) {
-        if (e.dead || e.held || MONSTERS[e.mob].ai === 'dummy' || !overlaps(p, e)) continue;
+        if (e.dead || e.held || MONSTERS[e.mob].ai === 'dummy' || MONSTERS[e.mob].gather || !overlaps(p, e)) continue;
         // 골렘 돌진에 맞으면 기절
         const charging = e.pat === 'charge' && e.leap === 'leap';
         if (p.invT > 0 && !(charging && p.touchInv)) continue;
@@ -654,6 +659,7 @@ export class World implements SkillWorld {
 
   private hitEnemy(e: Enemy, h: Attack) {
     const p = h.owner;
+    if (MONSTERS[e.mob].gather) this.angerWorker(e);
     // 기절(취약) 중인 보스는 피해 배수
     const weak = e.groggy && e.groggy > 0 ? GOLEM_AI.groggyMult : 1;
     // 원소 공명 (마법사 패시브): 마지막으로 맞은 원소와 다른 원소
@@ -780,6 +786,7 @@ export class World implements SkillWorld {
   private allyHit(a: Ally, e: Enemy) {
     const st = this.allyStat(a);
     a.cd = st.every; a.swing = ALLY_AI.swing;
+    if (MONSTERS[e.mob].gather) this.angerWorker(e);
     const d = Math.max(1, Math.round(st.dmg * (0.92 + this.rng() * 0.16) * (e.elite?.includes('iron') ? ELITE.affixes.iron.taken : 1)));
     e.hp -= d;
     const col = a.cls === null ? NPC_ALLY[a.npc]?.color ?? '#ffffff' : a.cls === 'mage' ? '#c8b8ff' : a.cls === 'archer' ? '#b8f0a0' : '#ffd8a0';
@@ -869,6 +876,74 @@ export class World implements SkillWorld {
     }
     questsOnKill(s, e.mob, e.tag);
     for (const id of readyQuestIds(s)) if (!before.includes(id)) this.questReady(p, questDef(id)!);
+  }
+
+  // ===================== 가끔 나오는 몬스터 (성실한 꿀벌) =====================
+  /** 다시 나올 때: rare 확률·시간대가 맞고 맵에 아직 없으면 rare 몬스터로, 아니면 원래 몬스터로 */
+  private rollRare(e: Enemy) {
+    if (!e.rare || !e.base) return;
+    const r = e.rare, chance = r.chance[(['morning', 'day', 'night'] as const)[this.dayPhase]] ?? 0;
+    const ok = chance > 0 && !this.enemies.some(o => o !== e && !o.dead && o.mob === r.mob) && this.rng() < chance;
+    this.setMob(e, ok ? r.mob : e.base);
+  }
+
+  /** 몬스터 종류 바꾸기 (크기·체력·속도를 새 종류로, 발 자리는 그대로) */
+  private setMob(e: Enemy, mob: MonsterId) {
+    if (e.mob === mob) return;
+    const def = MONSTERS[mob];
+    e.x += (e.w - def.w) / 2; e.y += e.h - def.h;
+    e.mob = mob; e.w = def.w; e.h = def.h;
+    e.maxHp = e.hp = Math.round(def.hp * this.diff.hp);
+    e.speed = this.range(def.speed); e.leap = 'none'; e.leapCd = this.patternCd(mob);
+  }
+
+  /** 성실한 꿀벌을 때림: 열받은 꿀벌로 바뀜 (채집 못 함) */
+  private angerWorker(e: Enemy) {
+    const g = MONSTERS[e.mob].gather;
+    if (!g) return;
+    this.setMob(e, g.becomes);
+    e.hoverY = undefined;
+    this.float(cx(e), e.y - 24, '열받음!', '#ff6040', 18, 1.0);
+  }
+
+  /** 채집할 수 있는 가까운 몬스터 (성실한 꿀벌) */
+  workerNear(p: PlayerState) {
+    return this.enemies.find(e => !e.dead && MONSTERS[e.mob].gather && Math.abs(cx(e) - cx(p)) < BEE_GATHER.rangeX && Math.abs(cy(e) - cy(p)) < BEE_GATHER.rangeY) ?? null;
+  }
+
+  /** ↑ 성실한 꿀벌 채집: BEE_GATHER.time 초 동안 꿀벌이 멈춰 있고 → 물건 1개, 꿀벌은 꾸벅 인사하고 사라짐 */
+  private startWorkerGather(p: PlayerState, e: Enemy) {
+    const mob = e.mob;
+    p.vx = 0;
+    e.stun = BEE_GATHER.time + 0.1; e.vx = e.vy = 0;
+    p.face = cx(e) > cx(p) ? 1 : -1;
+    p.action = {
+      name: 'gather', t: 0, dur: BEE_GATHER.time,
+      events: [{ at: BEE_GATHER.time - 0.02, fn: () => {
+        // 그 사이에 맞아서 바뀌었거나 사라졌으면 없음
+        const g = MONSTERS[e.mob].gather;
+        if (e.dead || e.mob !== mob || !g) return;
+        if (!addItem(p.data, g.item)) return this.warn(p, BAG_FULL);
+        this.float(cx(e), e.y - 30, `+${itemDef(g.item)?.name ?? g.item}`, '#ffffff', 15, 0.8);
+        this.float(cx(e), e.y - 8, '꾸벅', '#ffe9a0', 14, 0.8);
+        e.dead = true; e.deadT = 0; e.bleed = null; e.root = 0;
+        for (const q of questsOnGather(p.data, g.item)) this.questReady(p, q);
+      } }],
+      end: () => { p.lockT = 0.1; },
+      update: () => { p.vx = 0; },
+    };
+  }
+
+  /** 성실한 꿀벌: 안 쫓아오고 처음 자리 근처를 천천히 맴돎 (둥실둥실) */
+  private workerAi(e: Enemy, dt: number) {
+    e.hoverY ??= e.y;
+    e.turnT -= dt;
+    if (e.turnT < 0 || Math.abs(cx(e) - (e.spawnX + e.w / 2)) > BEE_GATHER.wander) {
+      e.dir = cx(e) > e.spawnX + e.w / 2 ? -1 : 1; e.turnT = 1.5 + this.rng() * 2.5;
+    }
+    e.vx = e.dir * e.speed;
+    const want = e.hoverY + Math.sin(this.time * FLYER_AI.bobSpeed + e.spawnX) * FLYER_AI.bob * 0.5;
+    e.vy = (want - e.y) * 2;
   }
 
   // ===================== 정예몹 · 던전 =====================
@@ -979,7 +1054,8 @@ export class World implements SkillWorld {
         if (e.once) continue;
         // 5초 뒤, 근처에 플레이어가 없으면 다시 나타남
         if (e.deadT > 5 && players.every(p => Math.abs(cx(p) - e.spawnX) > 320)) {
-          this.resetElite(e); this.rollElite(e);
+          this.rollRare(e);
+          this.resetElite(e); if (!MONSTERS[e.mob].gather) this.rollElite(e);
           e.dead = false; e.hp = e.maxHp; e.bleed = null; e.seed = null; e.root = 0; e.x = e.spawnX; e.y = e.spawnY - 40; e.vx = e.vy = 0; e.record = null; e.stun = 0; e.leap = 'none'; e.leapCd = this.patternCd(e.mob);
         }
         continue;
@@ -1007,6 +1083,7 @@ export class World implements SkillWorld {
         const ai = MONSTERS[e.mob].ai;
         if (ai === 'slime') this.slimeAi(e, target, dt);
         else if (ai === 'snail') this.snailAi(e, target, dt);
+        else if (MONSTERS[e.mob].gather) this.workerAi(e, dt);
         else if (ai === 'flyer') this.flyerAi(e, target, dt);
         else if (ai === 'golem') this.golemAi(e, target, dt);
         else if (ai === 'corvus') this.corvusAi(e, target, dt);

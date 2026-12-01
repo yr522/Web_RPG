@@ -678,3 +678,65 @@ describe('「(진) 코르버스」 (1장 Q16, 2026-12-01)', () => {
     expect(p.hp).toBeLessThan(hp0);
   });
 });
+
+describe('들꽃 양봉장 (성실한 꿀벌)', () => {
+  const up = () => ({ ...emptyCommand(), upPressed: true });
+  function farm(phase: 0 | 1 | 2, seed = 3) {
+    const w = new World('bee_farm', seed);
+    w.dayPhase = phase;
+    const s = newSave('t', 'warrior', 'M');
+    const p = w.addPlayer('p', s, 50);
+    return { w, s, p };
+  }
+  /** 꿀벌을 모두 잡고 플레이어를 멀리 둔 채 다시 나오게 함 */
+  function respawnAll(w: World, p: PlayerState) {
+    for (const e of w.enemies) if (!e.dead) inside(w).kill(e, p);
+    w.coins = [];
+    p.x = 5000;
+    run(w, 6);
+  }
+
+  it('밤에는 성실한 꿀벌이 안 나오고, 아침에는 나오지만 맵에 하나만', () => {
+    const night = farm(2);
+    for (let i = 0; i < 20; i++) respawnAll(night.w, night.p);
+    expect(night.w.enemies.some(e => e.mob === 'worker_bee')).toBe(false);
+    const morning = farm(0);
+    let seen = false;
+    for (let i = 0; i < 20; i++) {
+      respawnAll(morning.w, morning.p);
+      const n = morning.w.enemies.filter(e => !e.dead && e.mob === 'worker_bee').length;
+      expect(n).toBeLessThanOrEqual(1);
+      if (n) seen = true;
+    }
+    expect(seen).toBe(true);
+  });
+
+  it('↑ 로 채집하면 벌집 조각을 얻고 꿀벌은 사라짐 (경험치 없음)', () => {
+    const { w, s, p } = farm(0);
+    let bee: Enemy | undefined;
+    for (let i = 0; i < 40 && !bee; i++) { respawnAll(w, p); bee = w.enemies.find(e => !e.dead && e.mob === 'worker_bee'); }
+    expect(bee).toBeTruthy();
+    // 플레이어를 꿀벌 바로 아래로
+    p.x = bee!.x + bee!.w / 2 - p.w / 2; p.y = GROUND_Y - p.h;
+    bee!.y = GROUND_Y - bee!.h - 20; bee!.hoverY = bee!.y;
+    run(w, 0.2);
+    const exp = s.exp;
+    w.step(new Map([['p', up()]]));
+    run(w, 1.3);
+    expect(countItem(s, 'honeycomb')).toBe(1);
+    expect(bee!.dead).toBe(true);
+    expect(s.exp).toBe(exp);
+  });
+
+  it('성실한 꿀벌을 때리면 열받은 꿀벌이 됨, 부딪혀도 피해 없음', () => {
+    const { w, p } = farm(0);
+    let bee: Enemy | undefined;
+    for (let i = 0; i < 40 && !bee; i++) { respawnAll(w, p); bee = w.enemies.find(e => !e.dead && e.mob === 'worker_bee'); }
+    p.x = bee!.x; p.y = bee!.y;
+    const hp = p.hp;
+    run(w, 0.1);
+    expect(p.hp).toBe(hp);
+    (w as unknown as { hitEnemy(e: Enemy, h: unknown): void }).hitEnemy(bee!, { owner: p, coef: 1, sm: 1, elem: null });
+    expect(bee!.mob).toBe('angry_bee');
+  });
+});

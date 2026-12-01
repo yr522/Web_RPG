@@ -3,7 +3,8 @@
 /** 몬스터 종류 */
 export type MonsterId = 'training_doll' | 'training_doll_x' | 'slime' | 'slime_elem' | 'honey_slime' | 'beast' | 'guard_a' | 'guard_b' | 'guard_c' | 'guard_d' | 'golem' | 'guard_boss' | 'dummy'
   | 'swamp_frog' | 'swamp_vine' | 'mine_mole' | 'stone_crab' | 'manaphone'
-  | 'corvus_x' | 'canyon_crow' | 'graven' | 'crow_elite' | 'true_corvus';
+  | 'corvus_x' | 'canyon_crow' | 'graven' | 'crow_elite' | 'true_corvus'
+  | 'angry_bee' | 'worker_bee';
 
 /**
  * 움직임 종류
@@ -43,6 +44,11 @@ export interface MonsterDef {
   /** 잡으면 확률로 떨어뜨리는 물건. max = 이만큼 가지고 있으면(바닥에 떨어진 것 포함) 안 떨어뜨림, quest = 이 퀘스트를 하는 중일 때만 */
   /** group 이 같은 것끼리는 한 번만 굴려서 그중 하나만 떨어짐 (각 chance 를 더한 확률) */
   drops?: readonly { item: string; chance: number; max?: number; quest?: string; group?: string }[];
+  /**
+   * 채집하는 몬스터 (성실한 꿀벌, 2026-12-01): 안 쫓아오고 제자리 근처를 맴돎, 부딪혀도 피해 없음.
+   * 가까이서 ↑ → BEE_GATHER.time 초 뒤 item 1개, 몬스터는 사라짐 (경험치·골드 없음). 때리면 becomes 로 바뀜
+   */
+  gather?: { item: string; becomes: MonsterId };
 }
 
 /** 경비기계 A·B 고철: 녹슨 고철 30% 또는 쓸만한 고철 15% (둘이 같이 안 떨어짐). 2026-11-25: 쓸만한 고철 5% → 15% (생일잔치 대 장장이 의뢰 사냥 경험치가 너무 커서) */
@@ -125,6 +131,13 @@ export const MONSTERS: Record<MonsterId, MonsterDef> = {
     drops: [{ item: 'crow_feather', chance: 0.3 }] },
   // 수문 관리소 3구역 지하 배수 저수조: 「(진) 코르버스」 1장 최종 보스 (2페이즈, 첫 전설행동, 보스 메뉴). AI = corvus + TRUE_CORVUS
   true_corvus: { name: '「(진) 코르버스」', level: 18, hp: 40000, exp: 4000, touch: 36, gold: [900, 1200], w: 70, h: 126, ai: 'corvus', speed: [80, 80], chase: 1, boss: true, look: 'corvus_x' },
+  // ---- 들꽃 양봉장 (서브퀘스트 「꿀벌 파업」, 2026-12-01). 그림 없음 → 코드로 그린 임시 그림, 수치 임시 ----
+  // 열받은 꿀벌: 첫 비행형 사냥터 몹. 꿀 슬라임 서식지 옆이라 꿀 슬라임과 같은 Lv 8
+  angry_bee: { name: '열받은 꿀벌', level: 8, hp: 380, exp: 18, touch: 14, gold: [12, 18], w: 34, h: 28, ai: 'flyer', speed: [60, 80], chase: 1.5,
+    drops: [{ item: 'honey', chance: 0.3 }] },
+  // 성실한 꿀벌: 열받은 꿀벌 자리에 낮은 확률로 대신 나옴 (maps.ts 의 rare). 채집 대상, 때리면 열받은 꿀벌이 됨
+  worker_bee: { name: '성실한 꿀벌', level: 8, hp: 380, exp: 0, touch: 0, gold: [0, 0], w: 34, h: 28, ai: 'flyer', speed: [20, 30], chase: 1,
+    gather: { item: 'honeycomb', becomes: 'angry_bee' } },
   // 훈련장 허수아비 (그림 임시). HP 는 표시용이 아니라 맞은 피해를 세는 그릇 (매 틱 다시 채움)
   dummy: { name: '허수아비', hp: 1e9, exp: 0, touch: 0, gold: [0, 0], w: 34, h: 64, ai: 'dummy', speed: [0, 0], chase: 0 },
 };
@@ -203,6 +216,8 @@ export const CHARGER_AI = {
 
 /** 날아다니는 몬스터: 알아채는 거리(가로·세로 다), 둥실둥실 */
 export const FLYER_AI = { sight: 360, bob: 18, bobSpeed: 2.5 };
+/** 성실한 꿀벌 채집 (2026-12-01 임시): 채집 시간(초), 플레이어와 가로·세로 거리 안이면 ↑ 로 채집, 처음 나온 자리에서 wander px 안에서만 맴돎 */
+export const BEE_GATHER = { time: 1.0, rangeX: 60, rangeY: 90, wander: 80 };
 
 /** 마법 골렘 (보스) */
 export const GOLEM_AI = {
