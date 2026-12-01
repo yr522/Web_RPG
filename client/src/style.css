@@ -924,6 +924,25 @@ div.qw-label { display: block; margin-top: calc(4 * var(--s)); }
 .pwin.moved { transform: none; }
 .pw-body { flex: none; display: flex; gap: calc(4 * var(--s)); box-sizing: border-box; color: var(--c-brown); }
 .codex .pw-body, .notice .pw-body { height: calc(300 * var(--s)); }
+.wmap .pw-body { width: calc(640 * var(--s)); height: calc(410 * var(--s)); padding: 0; background: var(--c-paper); }
+.wm-svg { width: 100%; height: 100%; display: block; font-family: inherit; }
+.wm-road { stroke: var(--c-latte); stroke-width: 12; stroke-linecap: round; fill: none; }
+.wm-road.in { stroke: var(--c-paper-hi); stroke-width: 5; }
+.wm-exit { stroke: var(--c-latte); stroke-width: 3; stroke-dasharray: 7 6; }
+.wm-go { cursor: pointer; }
+.wm-go rect { fill: var(--c-paper-hi); stroke: var(--c-brown); stroke-width: 2; }
+.wm-go:hover rect { fill: var(--c-mint); }
+.wm-go text, .wm-node text { fill: var(--c-brown); font-size: 19px; font-weight: 700; }
+.wm-go text { font-size: 17px; }
+.wm-node text { paint-order: stroke; stroke: var(--c-paper); stroke-width: 5px; stroke-linejoin: round; }
+.wm-dot { fill: var(--c-paper-hi); stroke: var(--c-brown); stroke-width: 3; }
+.wm-node.town .wm-dot { fill: var(--c-mint); }
+.wm-node.indoor .wm-dot { fill: var(--c-latte); }
+.wm-node.dungeon .wm-dot, .wm-node.boss .wm-dot { fill: var(--c-brown); stroke: var(--c-mint); }
+.wm-node.boss .wm-dot { stroke-width: 5; }
+.wm-ring { fill: none; stroke: #e0574f; stroke-width: 4; transform-box: fill-box; transform-origin: center; animation: wm-pulse 1.1s ease-out infinite; }
+.wm-node.me .wm-dot { fill: #ffd84a; }
+@keyframes wm-pulse { from { transform: scale(1); opacity: 1; } to { transform: scale(2.6); opacity: 0; } }
 .nt-date { color: var(--c-latte); font-size: .85em; }
 .nt-line { margin: 0 0 calc(2 * var(--s)); }
 .qw-item.unknown { opacity: .55; }

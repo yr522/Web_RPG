@@ -20,3 +20,18 @@ describe('맵 연결 (마을이 길의 중심)', () => {
     expect(plat?.y).toBe(g.y);
   });
 });
+
+describe('지도(M) 데이터', () => {
+  it('모든 맵이 지도 어딘가에 있음', async () => {
+    const { findMapNode } = await import('../shared/data/worldmap');
+    const missing = Object.keys(MAPS).filter(id => !findMapNode(id as keyof typeof MAPS));
+    expect(missing).toEqual([]);
+  });
+  it('영지 가도는 마을의 오른쪽 위 (오르막길)', async () => {
+    const { MAP_REGIONS } = await import('../shared/data/worldmap');
+    const ns = MAP_REGIONS.find(r => r.id === 'outside')!.nodes;
+    const town = ns.find(n => n.id === 'town')!, road = ns.find(n => n.id === 'road')!;
+    expect(road.x).toBeGreaterThan(town.x);
+    expect(road.y).toBeLessThan(town.y);
+  });
+});
