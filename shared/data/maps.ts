@@ -37,7 +37,8 @@ export type MapId = 'school' | 'field' | 'field2' | 'crossroad' | 'guard_a' | 'g
   | 'auditorium' | 'training_wing' | 'training_room' | 'training_joint' | 'training_joint2'
   | 'swamp' | 'mine_entry' | 'mine_mid' | 'refinery'
   | 'hideout_gate' | 'hideout' | 'hideout_back' | 'hideout_store'
-  | 'canyon' | 'outpost' | 'outpost_scene';
+  | 'canyon' | 'outpost' | 'outpost_scene'
+  | 'sluice1' | 'sluice2' | 'reservoir' | 'reservoir_scene';
 
 export interface MapDef {
   name: string;
@@ -199,7 +200,9 @@ const STOLEN: [string, number, number | undefined, string][] = [
 /** 1장 광산 뒷갱도 중층: 마나폰이 나타나는 빈 발판 (가운데, 발 높이) */
 const MID_PHONE = { x: 860, y: 340 };
 /** 붉은 바람 협곡: 폭 (1080 높이 2화면 = 3840 그림 기준 1.5배쯤), 오른쪽 끝 감시초소 포탈 자리 */
-const CANYON = { width: 2400, gate: 2320 };
+const CANYON = { width: 2400, gate: 2320, sluice: 2150 };
+/** Q16 하는 중 */
+const Q16: Cond = { quest: 'c1q16', state: 'active' };
 /** 까마귀단 아지트 생활구역: 폭, 외곽 입구에서 들어오는 자리 (오른쪽 끝) */
 const HIDEOUT = { width: 2000, gate: 1840 };
 /** 아지트 변장: 까마귀단 후드·유니폼 둘 다 치장 칸에 낌 */
@@ -640,6 +643,8 @@ export const MAPS: Record<MapId, MapDef> = {
     platforms: [{ x: 520, y: 360, w: 220 }, { x: 980, y: 300, w: 200 }, { x: 1460, y: 360, w: 220 }, { x: 1880, y: 300, w: 200 }],
     portals: [
       { x: 70, to: 'hideout_store', toX: 1150, label: '까마귀단 아지트' },
+      // 그레이븐 뒤: 저기 아래 수문 관리소 (던전)
+      { x: CANYON.sluice, to: 'sluice1', toX: 140, label: '버려진 옛 수문 관리소', when: { quest: 'c1q15', state: 'done' } },
       { x: CANYON.gate, to: 'outpost', toX: 200, label: '폐허 감시초소', confirm: '강력한 기운이 느껴집니다. 이동하시겠습니까?', boss: 'graven' },
     ],
     npcs: [],
@@ -666,6 +671,79 @@ export const MAPS: Record<MapId, MapDef> = {
     platforms: [],
     portals: [{ x: 70, to: 'canyon', toX: CANYON.gate - 80, label: '붉은 바람 협곡' }],
     npcs: [{ id: 'nox', x: 420, when: { quest: 'c1q15', state: 'ready' } }],
+    signs: [],
+    spawns: [],
+  },
+  // ---- 던전 「버려진 옛 수문 관리소」 (1장 Q16, 2026-12-01) ----
+  // 1구역 수문 통제실: 까마귀단 정예 + 안쪽 수문 레버 → 지하 통로
+  sluice1: {
+    name: '수문 통제실', width: 1600, indoor: true, bgColor: 0x1c2630,
+    platforms: [{ x: 520, y: 360, w: 200 }, { x: 900, y: 300, w: 200 }],
+    portals: [
+      { x: 70, to: 'canyon', toX: CANYON.sluice - 60, label: '붉은 바람 협곡' },
+      { x: 1530, to: 'sluice2', toX: 140, label: '지하 통로', when: { flag: 'c1_sluice', gte: 1 } },
+    ],
+    npcs: [{ id: 'sluice_lever', x: 1420 }],
+    signs: [],
+    spawns: [
+      ...[420, 700, 980, 1200].map(x => ({ x, mob: 'crow_elite' as const })),
+      { x: 600, mob: 'crow_elite', y: 360 }, { x: 1000, mob: 'crow_elite', y: 300, elite: ['iron'] },
+    ],
+    allyNpcs: [{ npc: 'nox', when: Q16 }],
+    enterScene: [{ when: { all: [Q16, { flag: 'c1_s1f', lt: 1 }] }, cutscene: 'c1_sluice1' }],
+  },
+  // 2구역 임시 장물 보관실: 나무 상자 속 마을 사람들의 마력 물건 → 3구역 저수조 (보스 방)
+  sluice2: {
+    name: '임시 장물 보관실', width: 1300, indoor: true, safe: true, bgColor: 0x2a2218,
+    platforms: [],
+    portals: [
+      { x: 70, to: 'sluice1', toX: 1450, label: '수문 통제실' },
+      { x: 1230, to: 'reservoir', toX: 200, label: '지하 배수 저수조', confirm: '강력한 기운이 느껴집니다. 이동하시겠습니까?', boss: 'true_corvus', when: { any: [{ all: ['c1_statue', 'c1_book', 'c1_fire'].map(id => ({ flag: `got_${id}`, gte: 1 }) as Cond) }, { quest: 'c1q16', state: 'done' }] } },
+    ],
+    npcs: [],
+    signs: [],
+    spawns: [],
+    pickups: [
+      { id: 'c1_statue', x: 560, item: 'mini_statue', when: Q16 },
+      { id: 'c1_book', x: 780, item: 'mori_book', when: Q16 },
+      { id: 'c1_fire', x: 1000, item: 'elem_fire', when: Q16 },
+    ],
+    enterScene: [{ when: { all: [Q16, { flag: 'c1_s2f', lt: 1 }] }, cutscene: 'c1_sluice2' }],
+  },
+  // 3구역 지하 배수 저수조 (보스 방): 「(진) 코르버스」. 이야기로 처음 깰 때만 녹스가 같이 싸우고, 2페이즈에 경비대·브람 협력
+  reservoir: {
+    name: '지하 배수 저수조', width: 1500, indoor: true, bgColor: 0x141c22,
+    platforms: [],
+    portals: [{ x: 70, to: 'sluice2', toX: 1150, label: '임시 장물 보관실' }],
+    npcs: [
+      { id: 'nox', x: 420, when: { all: [Q16, { flag: 'c1_tc', lt: 1 }] } },
+      // 2페이즈 협력: 입구 쪽 파말·로스 경비대·브람
+      ...([['pamal', 90], ['guard_a1', 140], ['guard_a2', 180], ['bram', 230]] as const).map(([id, x]) => ({ id, x, when: { all: [Q16, { flag: 'c1_p2', gte: 1 }] } as Cond })),
+    ],
+    signs: [],
+    spawns: [{ x: 1050, mob: 'true_corvus', once: true }],
+    allyNpcs: [{ npc: 'nox', when: { all: [Q16, { flag: 'c1_tc', gte: 1 }] } }],
+    respawn: { map: 'sluice2', x: 1100 },
+    enterScene: [
+      { when: { all: [Q16, { flag: 'c1_tc', lt: 1 }] }, cutscene: 'c1_true' },
+      // 졌다가 다시 들어오면: 협력 연출도 처음부터
+      { when: { all: [Q16, { flag: 'c1_p2', gte: 1 }] }, cutscene: 'c1_true_again' },
+    ],
+  },
+  // 저수조 (장면 전용, 이긴 뒤): 코르버스 · 씨앗 · 베일 환영 · 하웰·루시안·교수진
+  reservoir_scene: {
+    name: '지하 배수 저수조', width: 1500, indoor: true, safe: true, bgColor: 0x141c22,
+    platforms: [{ x: 1180, y: 250, w: 200 }],
+    portals: [{ x: 70, to: 'sluice2', toX: 1150, label: '임시 장물 보관실' }],
+    npcs: [
+      { id: 'nox', x: 800, when: { quest: 'c1q16', state: 'ready' } },
+      { id: 'corvus', x: 1000, when: { quest: 'c1q16', state: 'ready' } },
+      { id: 'veil', x: 1300, when: { all: [{ quest: 'c1q16', state: 'ready' }, { flag: 'c1_vl', eq: 1 }] } },
+      // 저수조 상층 환기구 너머 (검사로 할 때만, 잠깐)
+      { id: 'twin', x: 1280, y: 250, when: { all: [{ quest: 'c1q16', state: 'ready' }, { flag: 'c1_twin', eq: 1 }] } },
+      ...([['howell', 20], ['lucian', 50], ['prof_sword', 80], ['prof_magic', 110], ['prof_bow', 140], ['guard_a1', 0], ['guard_a2', 30]] as const)
+        .map(([id, x]) => ({ id, x, when: { all: [{ quest: 'c1q16', state: 'ready' }, { flag: 'c1_kg', gte: 1 }] } as Cond })),
+    ],
     signs: [],
     spawns: [],
   },

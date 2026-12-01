@@ -57,6 +57,16 @@ export const BOSSES: BossEntry[] = [
       hard: { quest: 'c1q15', state: 'done' },
     },
   },
+  // 「(진) 코르버스」 (1장 최종 보스, 2026-12-01): Q16 을 끝내면 보스 메뉴. 다시 잡을 때는 혼자 (녹스·경비대·브람 협력 없음)
+  {
+    id: 'true_corvus', name: '「(진) 코르버스」', room: 'reservoir', roomX: 200, gate: { map: 'sluice2', x: 1230 },
+    unlock: { quest: 'c1q16', state: 'done' },
+    open: {
+      easy: { quest: 'c1q16', state: 'done' },
+      normal: { quest: 'c1q16', state: 'done' },
+      hard: { quest: 'c1q16', state: 'done' },
+    },
+  },
 ];
 
 export function bossDef(id: string) { return BOSSES.find(b => b.id === id); }

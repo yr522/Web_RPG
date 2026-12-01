@@ -41,7 +41,7 @@ import { SpeechBubble } from './SpeechBubble';
 import { NPC_BUBBLE_RANGE, TALK_NPCS } from '@shared/data/npcs';
 import slimeUrl from '../../../assets/img/sprites/enemies/01_slime/slime.png';
 import honeySlimeUrl from '../../../assets/img/sprites/enemies/03_honeySlime/Honey_slime.png';
-import { BOSS_ORB, CORVUS_AI, GRAVEN_AI, ELITE, GOLEM_AI, GOLEM_NORMAL, COIN, COIN_ANIM, COIN_KINDS, MONSTERS, coinKind, type MonsterId } from '@shared/data/monsters';
+import { BOSS_ORB, CORVUS_AI, GRAVEN_AI, TRUE_CORVUS, ELITE, GOLEM_AI, GOLEM_NORMAL, COIN, COIN_ANIM, COIN_KINDS, MONSTERS, coinKind, type MonsterId } from '@shared/data/monsters';
 import { GOLEM_ART_H, GOLEM_DEATH_BOOM, GOLEM_DEATH_CRACK, GOLEM_DEATH_TIME, GOLEM_PARTS, golemPose, type GolemState } from './golemRig';
 import coinBronze from '../../../assets/img/icon/coin/bronze_coin.png';
 import coinIron from '../../../assets/img/icon/coin/iron_coin.png';
@@ -411,6 +411,8 @@ export class GameScene extends Phaser.Scene implements Stage {
       this.mapLayer.add(this.text(pt.label, 12, '#e8dcff').setOrigin(0.5, 1).setPosition(pt.x, (pt.y ?? GROUND_Y) - 98));
     }
     this.npcMarks.clear();
+    // 컷신 중에 NPC 가 나타나거나 사라져서 다시 그릴 때: 남는 NPC 의 자리·방향·자세를 그대로 (컷신이 옮겨 둔 것 유지)
+    const keep = soft && this.cut?.running ? new Map([...this.actors].filter(([, a]) => a.kind === 'npc').map(([k, a]) => [k, { x: a.x, face: a.face, pose: a.pose, to: a.to, speed: a.speed, t: a.t }])) : null;
     for (const a of this.actors.values()) if (a.kind === 'mob') { a.root.destroy(); a.label.destroy(); }
     this.actors.clear();
     for (const n of mapNpcs(save, world.mapId)) {
@@ -526,6 +528,7 @@ export class GameScene extends Phaser.Scene implements Stage {
       }
     }
 
+    if (keep) for (const [k, v] of keep) { const a = this.actors.get(k); if (a) Object.assign(a, v); }
     this.nameTag.setText(save.name);
     if (soft) return;
     const me = this.deps.session.me();
@@ -1140,7 +1143,13 @@ export class GameScene extends Phaser.Scene implements Stage {
       sp.setFrame(frame).setVisible(!rigged && !e.hidden).setAlpha(alpha)
         .setPosition(e.x + e.w / 2 + (honey ? 0 : shiver), e.y + e.h + 1)
         .setFlipX(honey ? e.dir < 0 : e.dir > 0);
+      // (진) 코르버스: 몸에 마기 빛, 전설행동 중엔 붉은 오라
+      if (e.mob === 'true_corvus' && !e.dead) {
+        const pulse = 0.25 + 0.15 * Math.sin(this.time.now / 90);
+        g.fillStyle(e.pat === 'legend' ? 0xff2020 : 0x7a2ab0, e.pat === 'legend' ? pulse + 0.2 : pulse).fillEllipse(e.x + e.w / 2, e.y + e.h / 2, e.w + 40, e.h + 30);
+      }
       if (fl > 0) sp.setTintFill(0xffffff);
+      else if (e.mob === 'true_corvus') sp.setTint(e.phase === 2 ? 0xd0a0ff : 0xe0c8ff);
       else if (e.elem) sp.setTint(hex(ELEMENTS[e.elem].color));
       else if (e.groggy && e.groggy > 0) sp.setTint(0x8090b0);
       else sp.clearTint();
@@ -1241,6 +1250,19 @@ export class GameScene extends Phaser.Scene implements Stage {
         g.fillStyle(0xd8d8e8).fillTriangle(b.x, y, b.x + Math.cos(t) * r, y + Math.sin(t) * r, b.x + Math.cos(t2) * r * 0.5, y + Math.sin(t2) * r * 0.5);
       }
       g.fillStyle(0x2a0a3a).fillCircle(b.x, y, 4);
+    }
+    // (진) 코르버스 마기 기둥: 솟은 뒤 잠깐 남는 검보라 기둥
+    for (const pl of world.pillars) {
+      const k = pl.t - TRUE_CORVUS.pillarWarn;
+      if (k < 0) continue;
+      const a = 1 - k / 0.45, w = TRUE_CORVUS.pillarW, h = Math.min(1, k / 0.08) * 380;
+      g.fillStyle(0x2a0a3a, 0.85 * a).fillRect(pl.x - w / 2, GROUND_Y - h, w, h);
+      g.fillStyle(0x9040ff, 0.5 * a).fillRect(pl.x - w / 4, GROUND_Y - h, w / 2, h);
+    }
+    // 전설행동 바닥 파동: 붉은 땅 파도
+    for (const w of world.shockwaves) {
+      g.fillStyle(0xff3030, 0.8).fillTriangle(w.x, GROUND_Y - 44, w.x - w.dir * 50, GROUND_Y, w.x + w.dir * 16, GROUND_Y);
+      g.lineStyle(3, 0xffd0a0).lineBetween(w.x, GROUND_Y - 44, w.x + w.dir * 16, GROUND_Y);
     }
     // 그레이븐 깃털: 작은 검보라 깃털 (날아가는 방향으로 길쭉)
     for (const f of world.feathers) {

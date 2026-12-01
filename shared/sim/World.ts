@@ -12,7 +12,7 @@ import { autoReport, isAuto, newlyReady, questReadyText, questState, questsOnGat
 import { checkCond, mapNpcs, mapPickups, mapPortals } from '../rules/story';
 import { DIFFICULTIES, type Difficulty } from '../data/bosses';
 import { type EliteAffix } from '../data/monsters';
-import { MONSTERS, MONSTER_AI, CORVUS_AI, CROUCH_TOP, GRAVEN_AI, SLIME_AI, SNAIL_AI, SLOW_DEBUFF, CHARGER_AI, FLYER_AI, GOLEM_AI, GOLEM_NORMAL, GOLEM_HARD, BOSS_ORB, ELITE, ELITE_AFFIXES, DUMMY, COIN, ITEM_DROP, expGapMult, type MonsterId } from '../data/monsters';
+import { MONSTERS, MONSTER_AI, CORVUS_AI, CROUCH_TOP, GRAVEN_AI, TRUE_CORVUS, SLIME_AI, SNAIL_AI, SLOW_DEBUFF, CHARGER_AI, FLYER_AI, GOLEM_AI, GOLEM_NORMAL, GOLEM_HARD, BOSS_ORB, ELITE, ELITE_AFFIXES, DUMMY, COIN, ITEM_DROP, expGapMult, type MonsterId } from '../data/monsters';
 import { stepBody, overlaps, JUMP_VELOCITY, type Bounds, type Solid } from './physics';
 import { emptyCommand, type Command, type EntityId, type Fx, type GameEvent } from './types';
 import { deriveStats, type DerivedStats, type SaveData } from './save';
@@ -81,6 +81,9 @@ export class World implements SkillWorld {
   cleared = true;
   /** 코르버스 칼날 부메랑: 나간 거리(dist)가 max 가 되면 되돌아옴(back), 주인에게 닿으면 사라짐. hit = 이번 방향에 맞은 플레이어 */
   blades: { id: string; owner: string; x: number; dir: 1 | -1; dist: number; max: number; back: boolean; hit: Set<string> }[] = [];
+  /** (진) 코르버스 마기 기둥 (t = 예고부터 지난 시간) · 전설행동 바닥 파동 */
+  pillars: { x: number; t: number; hit?: boolean }[] = [];
+  shockwaves: { x: number; dir: 1 | -1; hit: Set<string> }[] = [];
   /** 그레이븐 깃털 (작은 탄) */
   feathers: { id: string; x: number; y: number; vx: number; vy: number }[] = [];
   /** 그레이븐 폭풍 날갯짓: 바람이 부는 중이면 (그레이븐 자리, 남은 시간). 화면 그리기용 */
@@ -239,6 +242,8 @@ export class World implements SkillWorld {
     this.stepOrb(dt);
     this.stepBlades(dt);
     this.stepFeathers(dt);
+    this.stepPillars(dt);
+    this.stepShockwaves(dt);
     this.stepTimers(dt);
     this.stepCoins(dt);
     const out = this.events;
@@ -1211,22 +1216,40 @@ export class World implements SkillWorld {
 
   /** 코르버스 (CORVUS_AI): 걸어서 다가옴 → 칼 휘두르기 / 달려들기 / 칼날 부메랑 */
   private corvusAi(e: Enemy, target: PlayerState | null, dt: number) {
-    const A = CORVUS_AI, dx = target ? cx(target) - cx(e) : 0;
+    const A = CORVUS_AI, T = TRUE_CORVUS, isTrue = e.mob === 'true_corvus';
+    const dx = target ? cx(target) - cx(e) : 0;
+    // (진) 코르버스: 2페이즈 전환 · 2페이즈 상시 패턴(마기 기둥) · 협력(경비대 화살)
+    if (isTrue) {
+      e.phase ??= 1;
+      if (e.phase === 1 && e.hp < e.maxHp * T.p2At) this.trueCorvusPhase2(e);
+      if (e.phase === 2) {
+        this.stepPillarSpawn(e, dt);
+        this.stepVolley(e, dt);
+        e.pullT = (e.pullT ?? 0) - dt;
+        e.legendT = (e.legendT ?? 0) - dt;
+      }
+      if (e.rooted && e.rooted > 0) { e.rooted -= dt; e.vx = 0; return; }
+      if (e.pat === 'legend' || e.pat === 'tired' || e.pat === 'pull') { this.trueCorvusSpecial(e, target, dt); return; }
+    }
+    const p2 = isTrue && e.phase === 2;
+    const dmg = (d: number) => (p2 ? Math.round(d * T.p2Dmg) : d);
+    const wind = (t: number) => (p2 ? t * T.p2Windup : t);
     const done = (rec: number) => { e.leap = 'leap'; e.leapT = rec; };
     if (e.leap === 'crouch') {
       e.vx = 0;
       e.leapT -= dt;
       if (e.leapT > 0) return;
-      if (e.pat === 'slash') { this.corvusHit(e, this.corvusArea(e, A.slashW, A.slashH), A.slashDmg); done(A.slashRecover); }
+      if (e.pat === 'slash') { this.corvusHit(e, this.corvusArea(e, A.slashW, A.slashH), dmg(A.slashDmg)); done(A.slashRecover); }
       else if (e.pat === 'boom') {
-        this.blades.push({ id: `b${this.nextId++}`, owner: e.id, x: cx(e), dir: e.dir, dist: 0, max: (this.bounds.r - this.bounds.l) * A.boomRange, back: false, hit: new Set() });
+        // 2페이즈: 양쪽으로
+        for (const d of p2 ? [1, -1] as const : [e.dir]) this.blades.push({ id: `b${this.nextId++}`, owner: e.id, x: cx(e), dir: d, dist: 0, max: (this.bounds.r - this.bounds.l) * A.boomRange, back: false, hit: new Set() });
         done(A.boomRecover);
       } else if (e.pat === 'lunge') {
         // 준비가 끝난 순간의 플레이어 자리를 기억 → 그쪽으로 달려감
         const to = target ? cx(target) : cx(e) + e.dir * A.lungeMax;
         e.dir = to >= cx(e) ? 1 : -1;
         e.lungeX = cx(e) + Math.max(-A.lungeMax, Math.min(A.lungeMax, to - cx(e))) - e.dir * 30;
-        e.leap = 'leap'; e.leapT = 99;
+        e.leap = 'leap'; e.leapT = 99; e.stabs = isTrue ? T.lungeHits : 1;
       }
       return;
     }
@@ -1235,8 +1258,17 @@ export class World implements SkillWorld {
         const left = (e.lungeX ?? cx(e)) - cx(e), wall = e.dir > 0 ? e.x >= this.bounds.r - e.w - 1 : e.x <= this.bounds.l + 1;
         if (Math.abs(left) > 8 && Math.sign(left) === e.dir && !wall) { e.vx = e.dir * A.lungeSpeed; return; }
         e.vx = 0;
-        this.corvusHit(e, this.corvusArea(e, A.lungeW, A.lungeH, 40), A.lungeDmg);
-        e.leapT = A.lungeRecover;
+        e.leapT = 0;
+      }
+      // 달려들기 연타 (진 코르버스 3연타): 남은 타수만큼 lungeGap 마다 찌름
+      if (e.pat === 'lunge' && (e.stabs ?? 0) > 0) {
+        e.vx = 0;
+        e.leapT -= dt;
+        if (e.leapT > 0) return;
+        this.corvusHit(e, this.corvusArea(e, A.lungeW, A.lungeH, 40), dmg(A.lungeDmg));
+        e.stabs = (e.stabs ?? 1) - 1;
+        e.leapT = e.stabs > 0 ? T.lungeGap : 0.0001;
+        if (e.stabs === 0) e.leapT = A.lungeRecover;
         return;
       }
       e.vx = 0;
@@ -1248,15 +1280,189 @@ export class World implements SkillWorld {
     e.vx = target && Math.abs(dx) > A.slashRange * 0.6 ? e.dir * e.speed : 0;
     if (!target || e.leapCd > 0 || !e.onGround) return;
     const near = Math.abs(dx) < A.slashRange + e.w / 2;
-    e.vx = 0; e.leap = 'crouch';
+    e.vx = 0;
+    // 2페이즈: 전설행동 → 끌어당기기(멀 때, 드물게) → 기존 패턴
+    if (p2 && (e.legendT ?? 0) <= 0) { this.startLegend(e, target); return; }
+    if (p2 && !near && Math.abs(dx) > T.pullFrom && (e.pullT ?? 0) <= 0) {
+      e.pat = 'pull'; e.ph = 0; e.phT = T.pullWindup; e.leap = 'crouch'; e.pullT = this.range(T.pullCd);
+      this.float(cx(e), e.y - 20, '!', '#c080ff', 26, T.pullWindup);
+      return;
+    }
+    e.leap = 'crouch';
     if (near) e.pat = this.rng() < A.nearSlash ? 'slash' : 'lunge';
     else e.pat = this.rng() < A.farBoom ? 'boom' : 'lunge';
-    if (e.pat === 'slash') { e.leapT = A.slashWindup; this.warn2(this.corvusArea(e, A.slashW, A.slashH), A.slashWindup, '#c040ff'); }
+    if (e.pat === 'slash') { e.leapT = wind(A.slashWindup); this.warn2(this.corvusArea(e, A.slashW, A.slashH), e.leapT, '#c040ff'); }
     else if (e.pat === 'boom') {
-      e.leapT = A.boomWindup;
+      e.leapT = wind(A.boomWindup);
       const len = (this.bounds.r - this.bounds.l) * A.boomRange;
-      this.warn2({ x: e.dir > 0 ? cx(e) : cx(e) - len, y: GROUND_Y - A.boomTop, w: len, h: A.boomTop - A.boomBottom }, A.boomWindup, '#c040ff');
-    } else e.leapT = A.lungeWindup;
+      for (const d of p2 ? [1, -1] : [e.dir]) this.warn2({ x: d > 0 ? cx(e) : cx(e) - len, y: GROUND_Y - A.boomTop, w: len, h: A.boomTop - A.boomBottom }, e.leapT, '#c040ff');
+    } else e.leapT = wind(A.lungeWindup);
+  }
+
+  /** 이야기로 처음 깨는 중인지 (1장 Q16 하는 중): 녹스·경비대·브람 협력, 2페이즈 컷신 */
+  private storyCoop() {
+    const p = this.players.values().next().value as PlayerState | undefined;
+    return !!p && checkCond(p.data, { quest: 'c1q16', state: 'active' });
+  }
+
+  /** (진) 코르버스 2페이즈 시작: 느려짐, 타이머. 이야기로 처음 깨는 중이면 컷신 (녹스의 외침 → 경비대·브람 합류) */
+  private trueCorvusPhase2(e: Enemy) {
+    const T = TRUE_CORVUS;
+    e.phase = 2; e.speed *= T.p2Speed;
+    e.pat = undefined; e.leap = 'none'; e.vx = 0; e.stabs = 0;
+    e.pillarT = this.range(T.pillarEvery); e.pullT = this.range(T.pullCd) / 2; e.legendT = T.legendFirst; e.volleyT = T.volleyEvery / 2; e.legends = 0;
+    this.blades = [];
+    this.warns = this.warns.filter(w => !w.boss);
+    if (this.storyCoop()) this.events.push({ type: 'cutscene', id: 'c1_true_p2' });
+    else { this.float(cx(e), e.y - 30, '!!', '#ff4050', 32, 1.2); this.events.push({ type: 'shake', amount: 12 }); }
+  }
+
+  /** 마기 기둥: 패턴과 따로 몇 초마다 1~2개, 예고 뒤 솟음 */
+  private stepPillarSpawn(e: Enemy, dt: number) {
+    const T = TRUE_CORVUS;
+    if (e.held) return;
+    e.pillarT = (e.pillarT ?? 0) - dt;
+    if (e.pillarT > 0) return;
+    e.pillarT = this.range(T.pillarEvery);
+    const n = Math.round(this.range(T.pillarN)), target = this.players.values().next().value as PlayerState | undefined;
+    for (let i = 0; i < n; i++) {
+      // 하나는 플레이어 근처, 나머지는 아무 데나
+      const x = i === 0 && target ? cx(target) + (this.rng() * 2 - 1) * 120 : this.bounds.l + 40 + this.rng() * (this.bounds.r - this.bounds.l - 80);
+      this.pillars.push({ x: Math.max(this.bounds.l + T.pillarW / 2, Math.min(this.bounds.r - T.pillarW / 2, x)), t: 0 });
+      this.warn2({ x: x - T.pillarW / 2, y: (this.map.top ?? 0), w: T.pillarW, h: GROUND_Y - (this.map.top ?? 0) }, T.pillarWarn, '#9040ff', false);
+    }
+  }
+
+  /** 마기 기둥이 솟음: 맞으면 공중으로 날아감 + 최대 HP 비율 피해 (방어력 무시) */
+  private stepPillars(dt: number) {
+    const T = TRUE_CORVUS;
+    for (const pl of this.pillars) {
+      pl.t += dt;
+      if (pl.hit || pl.t < T.pillarWarn) continue;
+      pl.hit = true;
+      this.events.push({ type: 'shake', amount: 5 });
+      const area = { x: pl.x - T.pillarW / 2, y: (this.map.top ?? 0) - 200, w: T.pillarW, h: GROUND_Y + 200 };
+      for (const p of this.players.values()) {
+        if (p.data.riding || p.downT > 0 || !overlaps(p, area) || (p.invT > 0 && !p.touchInv) || (p.action && p.action.inv)) continue;
+        this.hurtPlayer(p, Math.round(p.stats.maxHp * T.pillarHpPct), Math.sign(cx(p) - pl.x) || 1, true);
+        p.vy = T.pillarLift; p.onGround = false; p.vx *= 0.3;
+      }
+    }
+    this.pillars = this.pillars.filter(pl => pl.t < T.pillarWarn + 0.45);
+  }
+
+  /** 협력 (이야기로 처음 깰 때 2페이즈): 로스 경비대 화살 일제 사격 → 보스 잠깐 묶임 */
+  private stepVolley(e: Enemy, dt: number) {
+    const T = TRUE_CORVUS;
+    if (e.held || !this.storyCoop()) return;
+    e.volleyT = (e.volleyT ?? 0) - dt;
+    if (e.volleyT > 0) return;
+    e.volleyT = T.volleyEvery;
+    this.events.push({ type: 'say', who: 'npc:pamal', text: '쏴라!', life: 1.4 });
+    for (let i = 0; i < 6; i++) this.fx({ kind: 'line', x1: this.bounds.l + 20 + i * 14, y1: GROUND_Y - 160 - i * 12, x2: cx(e) + (i - 3) * 8, y2: cy(e) - 20 + i * 6, color: '#e8e0c0', w: 2, life: 0.25 });
+    e.rooted = T.volleyRoot;
+    if (!e.pat) { e.leap = 'none'; e.vx = 0; }
+    e.hp = Math.max(1, e.hp - T.volleyDmg);
+    this.float(cx(e), e.y - 8, `${T.volleyDmg}`, '#e8e0c0', 18);
+  }
+
+  /** 전설행동 시작: 붉은 오라 → 맵 끝으로 달려감 (플레이어와 먼 쪽) */
+  private startLegend(e: Enemy, target: PlayerState | null) {
+    const T = TRUE_CORVUS;
+    e.legendT = this.range(T.legendEvery);
+    e.legends = (e.legends ?? 0) + 1;
+    // 협력: 두 번째 전설행동은 브람 일행이 증폭 장치 전선을 끊어 한 번 막음
+    if (e.legends === 2 && this.storyCoop()) {
+      this.events.push({ type: 'say', who: 'npc:bram', text: '전선은 우리가 끊는다!', life: 2 });
+      this.fx({ kind: 'ring', x: cx(e), y: cy(e), color: '#ffe080', r0: 10, r1: 90, life: 0.4 });
+      e.pat = 'tired'; e.ph = 0; e.phT = T.cutStagger; e.leap = 'crouch'; e.vx = 0;
+      return;
+    }
+    const left = target ? cx(target) > (this.bounds.l + this.bounds.r) / 2 : this.rng() < 0.5;
+    e.pat = 'legend'; e.ph = 0; e.phT = 0; e.leap = 'none';
+    e.diveX = left ? this.bounds.l + e.w / 2 + 10 : this.bounds.r - e.w / 2 - 10;
+    this.float(cx(e), e.y - 30, '!!', '#ff3030', 32, 1.5);
+  }
+
+  /** 전설행동 · 지쳐 주저앉음 · 끌어당기기 */
+  private trueCorvusSpecial(e: Enemy, target: PlayerState | null, dt: number) {
+    const T = TRUE_CORVUS, mid = (this.bounds.l + this.bounds.r) / 2;
+    e.phT = (e.phT ?? 0) - dt;
+    if (e.pat === 'pull') {
+      e.vx = 0;
+      if (e.phT > 0) return;
+      // 손짓: 코앞까지 끌어당김 (피해 없음)
+      for (const p of this.players.values()) {
+        if (p.data.riding || p.downT > 0) continue;
+        const d = Math.sign(cx(p) - cx(e)) || e.dir;
+        this.fx({ kind: 'line', x1: cx(p), y1: cy(p), x2: cx(e), y2: cy(e), color: '#b060ff', w: 4, life: 0.25 });
+        p.x = cx(e) + d * T.pullStop - p.w / 2; p.vx = 0;
+        p.x = Math.max(this.bounds.l, Math.min(this.bounds.r - p.w, p.x));
+      }
+      e.pat = undefined; e.leap = 'none'; e.leapCd = 0.6;
+      return;
+    }
+    if (e.pat === 'tired') {
+      e.vx = 0; e.leap = 'crouch';
+      if (e.phT <= 0) { e.pat = undefined; e.leap = 'none'; e.leapCd = this.range(CORVUS_AI.every); }
+      return;
+    }
+    // 전설행동 단계: 0 맵 끝으로 → 1 예고 → 2 팔 들기 → (내려찍기) → 3 팔 들기 → (내려찍기) → 4 가운데로 달려옴 → 지침
+    const to = e.diveX ?? cx(e);
+    if (e.ph === 0) {
+      const d = to - cx(e);
+      if (Math.abs(d) > 10) { e.dir = d > 0 ? 1 : -1; e.vx = e.dir * T.legendRun; return; }
+      e.vx = 0;
+      e.dir = mid > cx(e) ? 1 : -1;
+      const len = this.bounds.r - this.bounds.l;
+      this.warn2({ x: e.dir > 0 ? cx(e) : this.bounds.l, y: GROUND_Y - T.legendBand, w: e.dir > 0 ? this.bounds.r - cx(e) : cx(e) - this.bounds.l, h: T.legendBand }, T.legendWindup + T.legendRaise * 2 + T.legendGap, '#ff2020');
+      void len;
+      e.ph = 1; e.phT = T.legendWindup; e.leap = 'none';
+      return;
+    }
+    e.vx = 0;
+    if ((e.ph === 1 || e.ph === 3) && e.phT <= 0) { e.ph += 1; e.phT = T.legendRaise; e.leap = 'crouch'; return; }
+    if ((e.ph === 2 || e.ph === 4) && e.phT <= 0) {
+      // 내려찍기: 바닥 파동이 전방으로 퍼짐
+      e.leap = 'leap';
+      this.events.push({ type: 'shake', amount: 14 });
+      this.fx({ kind: 'ring', x: cx(e) + e.dir * 40, y: GROUND_Y - 10, color: '#ff3030', r0: 10, r1: 120, life: 0.35 });
+      this.shockwaves.push({ x: cx(e) + e.dir * 30, dir: e.dir, hit: new Set() });
+      if (e.ph === 2) { e.ph = 3; e.phT = T.legendGap - T.legendRaise; }
+      else { e.ph = 5; e.phT = 0.4; }
+      return;
+    }
+    if (e.ph === 5) {
+      if (e.phT > 0) return;
+      // 가운데로 달려오다 지쳐 주저앉음 (극딜 타이밍)
+      const d = mid - cx(e);
+      if (Math.abs(d) > 20) { e.dir = d > 0 ? 1 : -1; e.vx = e.dir * T.legendRun * 0.8; e.leap = 'none'; return; }
+      e.pat = 'tired'; e.ph = 0; e.phT = T.legendTired; e.leap = 'crouch';
+      this.float(cx(e), e.y - 20, '…', '#d0d0d0', 26, 1.2);
+    }
+    void target;
+  }
+
+  /** 전설행동 바닥 파동(shockwaves): 퍼지면서 땅에 있는 플레이어에게 큰 피해 + 기절 (슈퍼아머·캐스팅도 끊음, 점프로 피함) */
+  private stepShockwaves(dt: number) {
+    const T = TRUE_CORVUS;
+    for (const w of this.shockwaves) {
+      const prev = w.x;
+      w.x += w.dir * T.legendWaveSpeed * dt;
+      this.fx({ kind: 'flame', x: Math.min(prev, w.x) - 10, y: GROUND_Y, w: Math.abs(w.x - prev) + 20, h: 36, color: '#ff3030', life: 0.3 });
+      for (const p of this.players.values()) {
+        const grounded = p.onGround && p.y + p.h >= GROUND_Y - 2;
+        if (w.hit.has(p.id) || !grounded || p.data.riding || p.downT > 0 || (p.invT > 0 && !p.touchInv) || (p.action && p.action.inv)) continue;
+        const px = cx(p);
+        if ((px - prev) * w.dir < -p.w / 2 || (px - w.x) * w.dir > p.w / 2) continue;
+        w.hit.add(p.id);
+        this.hurtPlayer(p, Math.round(p.stats.maxHp * T.legendHpPct), w.dir, true);
+        // 기절한 채 두 번째 파동까지 맞지 않게 (한 번 맞으면 그 전설행동은 끝)
+        p.action = null; p.stunT = Math.max(p.stunT, T.legendStun); p.invT = Math.max(p.invT, T.legendGap + 0.4);
+        this.float(cx(p), p.y - 34, '기절!', '#ffd84a', 18, T.legendStun);
+      }
+    }
+    this.shockwaves = this.shockwaves.filter(w => w.x > this.bounds.l - 20 && w.x < this.bounds.r + 20);
   }
 
   /** 폭풍부리 그레이븐 (GRAVEN_AI): 걸어서 다가옴 → 쪼기 / 급강하 / 깃털 날리기 / 폭풍 날갯짓 */

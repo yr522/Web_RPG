@@ -423,6 +423,34 @@ describe('메인스토리 1장 상부: 습격 → Q1 ~ Q5', () => {
       expect(questState(s, 'c1q15')).toBe('done');
       expect(checkCond(s, bossDef('graven')!.unlock)).toBe(true);
       expect(checkCond(s, MAPS.outpost.allyNpcs![0].when!)).toBe(false);
+      // Q16: 수문 관리소 1구역(정예 + 레버) → 2구역(도난품 3개) → 저수조 → 2페이즈 컷신 → 이긴 뒤 장면
+      expect(questState(s, 'c1q16')).toBe('active');
+      expect(mapPortals(s, 'canyon').some(pt => pt.to === 'sluice1')).toBe(true);
+      enterScenes(s, 'sluice1');
+      expect(mapPortals(s, 'sluice1').some(pt => pt.to === 'sluice2')).toBe(false);
+      talk(s, 'sluice_lever');
+      expect(mapPortals(s, 'sluice1').some(pt => pt.to === 'sluice2')).toBe(true);
+      for (let i = 0; i < 6; i++) questsOnKill(s, 'crow_elite');
+      enterScenes(s, 'sluice2');
+      expect(mapPortals(s, 'sluice2').some(pt => pt.to === 'reservoir')).toBe(false);
+      const w2 = new World('sluice2', 1);
+      const p2 = w2.addPlayer('p', s, 300);
+      for (const o of mapPickups(s, 'sluice2')) {
+        p2.x = o.x - p2.w / 2; p2.y = GROUND_Y - p2.h; p2.onGround = true;
+        (w2 as unknown as { takePickup(p: unknown, o: unknown): void }).takePickup(p2, o);
+      }
+      expect(countItem(s, 'mini_statue') + countItem(s, 'mori_book') + countItem(s, 'elem_fire')).toBe(3);
+      expect(mapPortals(s, 'sluice2').some(pt => pt.to === 'reservoir')).toBe(true);
+      enterScenes(s, 'reservoir');
+      expect(s.flags.c1_tc).toBe(1);
+      playCut(s, 'c1_true_p2');
+      expect(s.flags.c1_p2).toBeGreaterThanOrEqual(1);
+      expect(visible(s, 'reservoir', 'bram')).toBe(true);
+      questsOnKill(s, 'true_corvus');
+      expect(questState(s, 'c1q16')).toBe('ready');
+      playCut(s, questDef('c1q16')!.readyScene!.cutscene);
+      expect(questState(s, 'c1q16')).toBe('done');
+      expect(checkCond(s, bossDef('true_corvus')!.unlock)).toBe(true);
       // 치장을 낀 채로는 못 버림
       expect(applyAction(s, { type: 'unlook', slot: 'hat' }, 0).ok).toBe(true);
       expect(checkCond(s, MAPS.hideout.dress!.when)).toBe(false);

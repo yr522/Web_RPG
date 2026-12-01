@@ -295,7 +295,19 @@ export const QUESTS: QuestDef[] = [
     // 협곡 까마귀 20 + 폐허 감시초소의 그레이븐 (보스 메뉴 등록). 다 하면 감시초소에서 컷신 → 자동 보고
     id: 'c1q15', name: '붉은 바람 협곡 돌파', main: true, desc: '안쪽 창고의 협곡 지름길로 붉은 바람 협곡을 지나, 폐허 감시초소를 가로막는 그레이븐을 쓰러뜨리자.', giver: 'nox', where: 'canyon',
     goals: [{ kind: 'kill', mob: 'canyon_crow', n: 20 }, { kind: 'kill', mob: 'graven', n: 1 }], reward: { exp: 5000, gold: 3000 },
-    readyScene: { map: 'outpost_scene', x: 560, cutscene: 'c1_graven_end' },
+    readyScene: { map: 'outpost_scene', x: 560, cutscene: 'c1_graven_end' }, next: 'c1q16',
+  },
+  {
+    // 던전 3구역: 1 수문 통제실(정예 + 레버) → 2 장물 보관실(도난품 3개) → 3 저수조 「(진) 코르버스」 (보스 메뉴 등록) → 장면 맵에서 후일담
+    id: 'c1q16', name: '버려진 옛 수문 관리소', main: true, desc: '수문 관리소 지하 저수조에서 결정체를 삼킨 코르버스를 멈추자. 마을 사람들의 도난품도 되찾을 것.', giver: 'nox', where: 'sluice1',
+    goals: [
+      { kind: 'kill', mob: 'crow_elite', n: 6 },
+      { kind: 'flags', flags: ['c1_sluice'], label: '수문 레버 조작' },
+      { kind: 'flags', flags: ['got_c1_statue', 'got_c1_book', 'got_c1_fire'], label: '도난품 회수 (미니 동상·입문서·원소 불꽃)' },
+      { kind: 'kill', mob: 'true_corvus', n: 1 },
+    ],
+    reward: { exp: 12000, gold: 5000 },
+    readyScene: { map: 'reservoir_scene', x: 560, cutscene: 'c1_true_end' },
   },
 
   // ---- 교수님 일일 퀘스트 (2026-11-21, 예전 반복 퀘스트 q1·q2 대신. 범용 하나: 아무 몬스터나. 마릿수·보상 임시) ----

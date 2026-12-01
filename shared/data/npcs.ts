@@ -1059,6 +1059,21 @@ export const TALK_NPCS: Record<string, TalkNpcDef> = {
   // 교단 「심연의 순례자」 여성 사제 베일. 그림자 속 목소리(veil_voice)로 먼저
   veil: { name: '베일', icon: '🕯️', tint: 0xf0ecf8, dialogue: [] },
   veil_voice: { name: '??? (여자의 목소리)', icon: '❔', dialogue: [] },
+  // ---- 1장 하부 Q16 수문 관리소 (2026-12-01) ----
+  sluice_lever: {
+    name: '수문 레버', icon: '🕹️', prop: 'lever', dialogue: [],
+    talks: [{ when: { all: [{ quest: 'c1q16', state: 'active' }, { flag: 'c1_sluice', lt: 1 }] }, steps: [{ line: '(레버를 당겼다.)', who: 'player' }, { do: { flag: 'c1_sluice', set: 1 } }] }],
+  },
+  // (진) 코르버스 목소리 (싸우는 건 몬스터 true_corvus)
+  true_corvus_v: { name: '「(진) 코르버스」', icon: '🐦‍⬛', dialogue: [] },
+  // 로스 경비대 병사 (2페이즈 협력·후일담 연출)
+  guard_a1: { name: '로스 경비대', icon: '🛡️', tint: 0x8a9ab0, dialogue: [] },
+  guard_a2: { name: '로스 경비대', icon: '🛡️', tint: 0x7a8aa0, dialogue: [] },
+  // 왕립 경비대장 하웰 · 왕립 마법학회 감찰관 루시안 (Q16 끝 ~ Q17)
+  howell: { name: '하웰', icon: '⚜️', tint: 0xb0a080, dialogue: [] },
+  lucian: { name: '루시안', icon: '🧐', tint: 0xc8c8e0, dialogue: [] },
+  // 검사의 쌍둥이 (검사로 할 때만 저수조 환기구 너머에 잠깐)
+  twin: { name: '???', icon: '👤', tint: 0x3a3a48, dialogue: [] },
   // 조달자 (상인): 물건은 items.ts NPC_SHOPS
   crow_supplier: { name: '까마귀단 조달자', icon: '🎒', tint: 0x5a5040, dialogue: [{ line: '필요한 거 있으면 사 가. 출처는 묻지 말고.' }, { open: 'npcShop' }] },
   // 습격 컷신에만 나오는 사람들
@@ -1293,6 +1308,63 @@ export const TALK_NPCS: Record<string, TalkNpcDef> = {
         { line: '저기 아래가 수문 관리소야. 가자.', who: 'nox' },
         { do: { quest: 'report', id: 'c1q15' } },
       ], { quest: 'c1q15', state: 'ready' }),
+      // ---- 1장 하부 Q16: 수문 관리소 (c1_sluice1 토막 c1_s1, c1_sluice2 토막 c1_s2) ----
+      chunk('c1_s1', 0, [
+        { line: '……지하 저수조로 내려가는 철문이 잠겨 있네. 저기 녹슨 톱니바퀴랑 수문 레버를 돌리면 수위가 빠지면서 길이 열릴 거야.', who: 'cls:archer' },
+        { do: { flag: 'c1_s1f', set: 1 } },
+      ], { quest: 'c1q16', state: 'active' }),
+      chunk('c1_s2', 0, [
+        { line: '어엇, 저기 구석 나무 상자들 좀 봐! 대 장장이 아저씨의 미니 동상, 모리의 마법 입문서, 그리고 원소 불꽃까지 전부 여기 모여 있어!', who: 'cls:mage' },
+        { line: '여긴 원래 우리 비상용 장물 창고야. 아버지가 마력 깃든 물건은 아지트가 아니라 여기다 따로 모아 뒀거든. ……처음부터 여기서 뭘 할 생각이었던 거야.', who: 'nox' },
+        { line: '일단 회수할 수 있는 물건부터 챙겨! 이제 진짜 마지막 계단 아래…… 지하 배수 저수조에 아버지가 있어!', who: 'nox' },
+        { do: { flag: 'c1_s2f', set: 1 } },
+      ], { quest: 'c1q16', state: 'active' }),
+      // ---- Q16: 저수조 결전 (c1_true 토막 c1_tc, 2페이즈 c1_true_p2 토막 c1_p2) ----
+      chunk('c1_tc', 0, [
+        { line: '아버지……! 정신 차려요! 이미 사람의 모습이 아니잖아요!', who: 'nox' },
+        { line: '크오오오…… 힘이다…… 이 힘만 있으면…… 전부 집어삼켜 주마……!!', who: 'true_corvus_v' },
+        { line: '저 기계…… 결정체 마력을 억지로 몸에 밀어 넣고 있어! 저것부터 멈춰야 해!', who: 'cls:mage' },
+        { line: '제정신이 아니야. 더 폭주하기 전에 쓰러뜨려서 멈춘다!', who: 'cls:warrior' },
+        { line: '……죽이지는 마. 부탁이야.', who: 'nox' },
+        { line: '알아. 살려서 멈추기로 했잖아.', who: 'cls:archer' },
+      ], { quest: 'c1q16', state: 'active' }),
+      chunk('c1_p2', 0, [
+        { line: '아버지! 기억 안 나요?! 갈 데 없던 놈들 거둬서 같이 밥 먹던 거! 이게 아버지가 원하던 거예요?!', who: 'nox' },
+        { line: '……녹……스……. 크, 크아아아아!!', who: 'true_corvus_v' },
+        { line: '방금 멈칫했어! 아직 안에 남아 있어, 그 사람!', who: 'cls:mage' },
+      ], { quest: 'c1q16', state: 'active' }),
+      // 협력 (대사 임시, 2026-12-01: 브람이 파말에게 자수하고 지원을 요청해 같이 옴)
+      chunk('c1_p2', 1, [
+        { line: '로스 경비대다! 학생들, 엄호하마! 궁수대, 사격 준비!', who: 'pamal' },
+        { line: '두목은 우리가 멈춘다. 꼬맹이들, 저 기계 전선은 우리가 맡을게!', who: 'bram' },
+        { line: '형……!', who: 'nox' },
+      ], { quest: 'c1q16', state: 'active' }),
+      // ---- Q16: 이긴 뒤 (c1_true_end 토막 c1_te, 검사 c1_tw, 직업별 c1_tb) ----
+      chunk('c1_te', 0, [
+        { line: '아버지! 정신 드세요?!', who: 'nox' },
+        { line: '……녹스……냐…… 내가…… 무슨 짓을…….', who: 'corvus' },
+      ], { quest: 'c1q16', state: 'ready' }),
+      chunk('c1_tw', 0, [
+        { line: '(……방금 그게, 내 안으로……? 몸이 뜨거워…….)', who: 'player' },
+      ], { all: [{ quest: 'c1q16', state: 'ready' }, { cls: 'warrior' }] }),
+      chunk('c1_te', 1, [
+        { line: '훌륭해요, 정말 훌륭한 연극이었어요. 미완성 그릇은 부서졌지만…… 덕분에 씨앗은 한층 더 깊고 선명한 깨달음을 얻었답니다.', who: 'veil' },
+        { line: '베일……! 거기 서라!', who: 'cls:warrior' },
+        { line: '조급해하지 마세요. 곧 왕도에서 열리는 300주년 봉인 의식의 날…… 대륙 전체가 진정한 밤을 맞이할 테니까요. 그럼, 다시 만날 날을 기다리죠.', who: 'veil' },
+      ], { quest: 'c1q16', state: 'ready' }),
+      chunk('c1_te', 2, [
+        { line: '전원 무기 내려놓아라! 왕립 경비대다! ……상황은 이미 종료된 모양이군.', who: 'howell' },
+        { line: '……공간 균열 흔적에 고대 증폭 장치라. 결정체 도난 건으로 균열 파동을 쫓아왔더니, 학생들이 먼저 와 있을 줄이야.', who: 'lucian' },
+        { line: '무사해서 정말 다행이구나, 얘들아! 뒤처리는 우리와 경비대에게 맡기거라.', who: 'prof_magic' },
+      ], { quest: 'c1q16', state: 'ready' }),
+      chunk('c1_te', 3, [
+        { line: '……이상하군. 방금까지 여기서 아주 짙은 반응이 있었는데. 흔적이 통째로 사라졌어.', who: 'lucian', cls: ['warrior'] },
+        { line: '(…….)', who: 'player', cls: ['warrior'] },
+        { line: '(어……? 이 마력의 감각, 처음 느끼는 건데 어쩐지 너무 그리워……!)', who: 'player', cls: ['mage'] },
+        { line: '……어디에도 온전히 속하지 못한다는 기분, 나도 조금은 알아. 그래도 네 아버지는 살아남았잖아. 이제부터 다시 시작하면 돼.', who: 'player', cls: ['archer'] },
+        { line: '……고맙다, 친구. 이 빚은 꼭 갚을게.', who: 'nox', cls: ['archer'] },
+        { do: { quest: 'report', id: 'c1q16' } },
+      ], { quest: 'c1q16', state: 'ready' }),
       // ---- Q10: 저마다의 밤 (기숙사 침대, c1_night) ----
       {
         when: { quest: 'c1q10', state: 'ready' },

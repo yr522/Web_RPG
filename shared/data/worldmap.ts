@@ -90,6 +90,9 @@ export const MAP_REGIONS: MapRegion[] = [
     nodes: [
       { id: 'canyon', x: 250, y: 320, kind: 'field' },
       { id: 'outpost', x: 600, y: 320, kind: 'boss', also: ['outpost_scene'] },
+      { id: 'sluice1', x: 420, y: 470, kind: 'dungeon' },
+      { id: 'sluice2', x: 620, y: 470, kind: 'dungeon' },
+      { id: 'reservoir', x: 820, y: 470, kind: 'boss', also: ['reservoir_scene'] },
     ],
   },
 ];

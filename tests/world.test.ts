@@ -604,3 +604,60 @@ describe('폭풍부리 그레이븐 (1장 Q15, 2026-12-01)', () => {
     expect(p.hp).toBe(hp0);
   });
 });
+
+describe('「(진) 코르버스」 (1장 Q16, 2026-12-01)', () => {
+  const setup = (coop = false) => {
+    const w = new World('reservoir', 7, 'story');
+    const s = newSave('t', 'warrior', 'M');
+    if (coop) s.quests.c1q16 = { active: true, counts: [0, 0, 0, 0] };
+    const p = w.addPlayer('p', s, 300);
+    p.hp = 1e6; p.stats.maxHp = 1e6;
+    return { w, p, e: w.enemies.find(o => o.mob === 'true_corvus')! };
+  };
+  it('달려들기는 3연타', () => {
+    const { w, p, e } = setup();
+    e.leap = 'crouch'; e.pat = 'lunge'; e.leapT = 0.01; e.leapCd = 99;
+    p.x = e.x - 300;
+    const hits: number[] = [];
+    for (let i = 0; i < 2 / TICK; i++) { p.invT = 0; const h = p.hp; w.step(new Map()); if (p.hp < h) hits.push(i); p.x = e.x - 60; }
+    expect(hits.length).toBe(3);
+  });
+  it('HP 절반 아래로 → 2페이즈 (느려짐), 이야기로 깰 때만 컷신', () => {
+    for (const coop of [false, true]) {
+      const { w, e } = setup(coop);
+      const sp = e.speed;
+      e.hp = e.maxHp * 0.4;
+      const evs = w.step(new Map());
+      expect(e.phase).toBe(2);
+      expect(e.speed).toBeLessThan(sp);
+      expect(evs.some(ev => ev.type === 'cutscene')).toBe(coop);
+    }
+  });
+  it('2페이즈: 마기 기둥이 솟고, 전설행동 파동은 점프로 피함 · 땅에 있으면 기절', () => {
+    for (const jump of [false, true]) {
+      const { w, p, e } = setup();
+      e.hp = e.maxHp * 0.4;
+      w.step(new Map());
+      e.pillarT = 99; e.legendT = 0; e.leapCd = 0;
+      let stunned = false, legend = false;
+      for (let i = 0; i < 8 / TICK; i++) {
+        e.pillarT = 99;
+        const c = emptyCommand();
+        // 파동이 가까이 오면 점프
+        if (jump && w.shockwaves.some(sw => Math.abs(sw.x - (p.x + p.w / 2)) < 140) && p.onGround) c.jumpPressed = true;
+        w.step(new Map([['p', c]]));
+        if (e.pat === 'legend') legend = true;
+        if (p.stunT > 0) stunned = true;
+      }
+      expect(legend).toBe(true);
+      expect(stunned).toBe(!jump);
+    }
+    const { w, p, e } = setup();
+    e.hp = e.maxHp * 0.4;
+    w.step(new Map());
+    e.legendT = 99; e.pillarT = 0; e.leapCd = 99;
+    const hp0 = p.hp;
+    for (let i = 0; i < 1.5 / TICK; i++) { e.leapCd = 99; e.legendT = 99; w.step(new Map()); if (w.pillars.length) { for (const pl of w.pillars) pl.x = p.x + p.w / 2; } }
+    expect(p.hp).toBeLessThan(hp0);
+  });
+});
