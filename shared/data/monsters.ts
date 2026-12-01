@@ -252,7 +252,7 @@ export const CORVUS_AI = {
   slashRange: 130,
   slashWindup: 0.4, slashW: 120, slashH: 170, slashDmg: 40, slashRecover: 0.45,
   lungeWindup: 0.8, lungeSpeed: 640, lungeMax: 560, lungeW: 180, lungeH: 120, lungeDmg: 48, lungeRecover: 0.6,
-  boomWindup: 0.9, boomRange: 0.5, boomSpeed: 540, boomTop: 48, boomBottom: 26, boomSize: 22, boomDmg: 36, boomRecover: 0.3,
+  boomWindup: 0.9, boomRange: 0.5, boomSpeed: 540, boomTop: 64, boomBottom: 34, boomSize: 22, boomDmg: 36, boomRecover: 0.3,
   nearSlash: 0.6, farBoom: 0.55,
 };
 /** 앉으면 플레이어 몸 위쪽이 이만큼(키 비율) 내려간 것으로 침 (칼날 부메랑 피하기) */
