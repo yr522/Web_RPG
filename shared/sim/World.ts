@@ -469,7 +469,8 @@ export class World implements SkillWorld {
     this.projectiles.push(o);
     return o;
   }
-  addVortex(_p: PlayerState, v: Vortex) { this.vortices.push(v); }
+  /** 소용돌이 가운데는 맵 안으로 (화살이 맵 밖에서 터지면 몬스터를 맵 밖으로 끌고 가던 것, 2026-12-01) */
+  addVortex(_p: PlayerState, v: Vortex) { v.x = Math.max(this.bounds.l, Math.min(this.bounds.r, v.x)); this.vortices.push(v); }
   addTornado(t: Tornado) { this.tornadoes.push(t); }
   surfaceBelow(x: number, y: number) {
     let best = Infinity;
@@ -645,6 +646,7 @@ export class World implements SkillWorld {
         if (Math.hypot(dx, dy) > v.r) continue;
         const f = Math.min(1, dt * 7);
         e.x += dx * f; e.y += dy * f; e.vx = 0; e.vy = 0; e.stun = 0.3; e.pulled = true; e.leap = 'none';
+        e.x = Math.max(this.bounds.l, Math.min(this.bounds.r - e.w, e.x));
       }
     }
     this.vortices = this.vortices.filter(v => v.t < v.life);
