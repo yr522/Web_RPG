@@ -1154,3 +1154,19 @@ div.qw-label { display: block; margin-top: calc(4 * var(--s)); }
   background: var(--c-mint); color: var(--c-brown); border: calc(1 * var(--s)) solid var(--c-brown); border-radius: calc(4 * var(--s));
 }
 .gw-btn:disabled { opacity: .45; cursor: default; }
+
+/* ===== 시스템 로그 (오른쪽 아래: 경험치·골드·아이템 획득 등, 2026-12-01) ===== */
+.syslog {
+  position: absolute; right: calc(24 * var(--u) + var(--sar)); bottom: calc(27 * var(--u) + 24px + var(--sab));
+  width: max(170px, 300 * var(--u)); display: flex; flex-direction: column; align-items: flex-end; gap: 2px; pointer-events: none;
+  font-size: max(11px, 15 * var(--u)); text-shadow: 0 1px 2px #000, 0 0 3px #000;
+}
+.log-line { padding: 1px 8px; border-radius: 4px; background: rgba(40, 34, 28, .45); white-space: nowrap; opacity: 0; }
+.log-line.show { animation: log-line 6s ease forwards; }
+@keyframes log-line { 0% { opacity: 0; transform: translateX(8px); } 4% { opacity: 1; transform: none; } 85% { opacity: 1; } 100% { opacity: 0; } }
+/* 모바일: 오른쪽 아래는 스킬 버튼 자리라 미니맵 왼쪽 빈 곳에, 4줄까지 */
+#hud.mobile .syslog {
+  bottom: auto; top: calc(16 * var(--u) + var(--sat) + max(30px, 44 * var(--u)));
+  right: calc(20 * var(--u) + var(--sar) + max(150px, 260 * var(--u)) + 8px); width: max(140px, 240 * var(--u)); font-size: 10px;
+}
+#hud.mobile .syslog .log-line:nth-last-child(n+5) { display: none; }

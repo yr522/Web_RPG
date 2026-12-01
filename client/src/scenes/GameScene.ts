@@ -646,6 +646,7 @@ export class GameScene extends Phaser.Scene implements Stage {
       }
       if (ev.type === 'float') this.addFloat(ev.x, ev.y, ev.text, ev.color, ev.size, ev.life);
       if (ev.type === 'banner') hud.showBanner(ev.text, ev.color);
+      if (ev.type === 'log' && ev.playerId === session.playerId) hud.log(ev.text, ev.color);
       if (ev.type === 'fx') {
         if (ev.fx.kind === 'anim') this.playVfx(ev.fx);
         // 내 캐릭터 잔상: 지금 모습을 본뜬 그림

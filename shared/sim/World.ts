@@ -860,7 +860,7 @@ export class World implements SkillWorld {
     const def = MONSTERS[e.mob];
     const em = e.elite ? ELITE.exp : 1;
     const r = gainExp(s, Math.round(def.exp * this.diff.exp * em * comboExpMult(p.hits) * expGapMult(s.level, def.level)));
-    if (r.msg) this.float(cx(e), e.y - 46, r.msg, '#9ef0a0', 14, 1.0);
+    if (r.msg) this.log(p, r.msg.replace(/^\+(\d+) EXP$/, '경험치 +$1'), '#9ef0a0');
     if (r.banner) {
       this.events.push({ type: 'banner', playerId: p.id, text: r.banner, color: '#ffe066' });
       this.fx({ kind: 'ring', x: cx(p), y: cy(p), color: '#ffe066', r0: 10, r1: 120, life: 0.6 });
@@ -868,7 +868,7 @@ export class World implements SkillWorld {
     if (r.statsChanged) this.refreshStats(p, r.fullHeal);
     // 전직 뒤 노력형 스펙업: 적정 레벨 몬스터면 노력치 (허수아비 등 레벨 없는 몬스터는 안 셈)
     const gp = growthOnKill(s, def.level, !!e.elite, !!def.boss);
-    if (gp) this.float(cx(e), e.y - 60, `노력 +${gp}`, '#ffb070', 12, 0.8);
+    if (gp) this.log(p, `노력치 +${gp}`, '#ffb070');
     const [g0, g1] = def.gold;
     this.dropGold(cx(e), cy(e), Math.round((g0 + Math.floor(this.rng() * (g1 - g0 + 1))) * this.diff.gold * (e.elite ? ELITE.gold : 1)));
     // group 이 같은 드롭은 한 번만 굴림 (누적 확률 안에 들면 그것 하나)
@@ -939,7 +939,7 @@ export class World implements SkillWorld {
         const g = MONSTERS[e.mob].gather;
         if (e.dead || e.mob !== mob || !g) return;
         if (!addItem(p.data, g.item)) return this.warn(p, BAG_FULL);
-        this.float(cx(e), e.y - 30, `+${itemDef(g.item)?.name ?? g.item}`, '#ffffff', 15, 0.8);
+        this.logItem(p, g.item);
         this.float(cx(e), e.y - 8, '꾸벅', '#ffe9a0', 14, 0.8);
         e.dead = true; e.deadT = 0; e.bleed = null; e.root = 0;
         for (const q of questsOnGather(p.data, g.item)) this.questReady(p, q);
@@ -1993,7 +1993,7 @@ export class World implements SkillWorld {
           const ready = newlyReady(p.data, () => { added = putBagEntry(p.data, c.entry!); });
           if (!added) { this.warn(p, BAG_FULL); return c.t < COIN.life; }
           for (const q of ready) this.questReady(p, q);
-          this.float(cx(c), c.y - 6, `+${itemDef(c.item!)?.name ?? c.item}`, '#ffffff', 15, 0.8);
+          this.logItem(p, c.item!);
         } else if (c.item) {
           // 가방이 가득 차면 줍지 않고 바닥에 남는다
           let added = false;
@@ -2005,10 +2005,10 @@ export class World implements SkillWorld {
             if (e) rollOptions(e, this.rng);
           }
           for (const q of ready) this.questReady(p, q);
-          this.float(cx(c), c.y - 6, `+${itemDef(c.item)?.name ?? c.item}`, '#ffffff', 15, 0.8);
+          this.logItem(p, c.item, c.amt);
         } else {
           p.data.gold += c.amt;
-          this.float(cx(c), c.y - 6, `+${c.amt} G`, '#ffd84a', 15, 0.8);
+          this.log(p, `골드 +${c.amt}`, '#ffd84a');
         }
         return false;
       }
@@ -2040,11 +2040,17 @@ export class World implements SkillWorld {
   private takePickup(p: PlayerState, o: { id: string; x: number; y?: number; item: string; say?: string }) {
     if (!addItem(p.data, o.item)) return this.warn(p, BAG_FULL);
     p.data.flags[`got_${o.id}`] = 1;
-    this.float(o.x, (o.y ?? GROUND_Y) - 40, `+${itemDef(o.item)?.name ?? o.item}`, '#ffffff', 15, 0.8);
+    this.logItem(p, o.item);
     // 주울 때 혼잣말 (maps.ts pickups 의 say)
     if (o.say) this.events.push({ type: 'say', who: p.id, text: o.say, life: 3 });
     for (const q of questsOnGather(p.data, o.item)) this.questReady(p, q);
   }
+
+  // ===================== 시스템 로그 =====================
+  /** 화면 오른쪽 아래 로그 한 줄 (그 플레이어 화면에만) */
+  private log(p: PlayerState, text: string, color?: string) { this.events.push({ type: 'log', playerId: p.id, text, color }); }
+  /** 아이템 획득 로그 */
+  private logItem(p: PlayerState, item: string, n = 1) { this.log(p, `${itemDef(item)?.name ?? item}${n > 1 ? ` ${n}개` : ''} 획득`); }
 
   // ===================== 채집 =====================
   /** 캘 수 있는 가까운 채집물 (발 높이가 맞아야, 다시 생기는 중이면 없음) */
@@ -2082,14 +2088,14 @@ export class World implements SkillWorld {
     const item = GATHER_NODES[g.node].item;
     if (!addItem(p.data, item)) return this.warn(p, BAG_FULL);
     g.t = GATHER.respawn;
-    this.float(g.x, g.y - 40, `+${itemDef(item)?.name ?? item}`, '#ffffff', 15, 0.8);
+    this.logItem(p, item);
     for (const q of questsOnGather(p.data, item)) this.questReady(p, q);
     tool.dur = Math.max(0, (tool.dur ?? 1) - 1);
     if (tool.dur > 0) return;
     // 내구도 0: 파괴 (장비 칸에서 빠짐) → 대장장이 수리 또는 새로 사기
     tool.broken = true;
     if (p.data.equip.weapon === tool.uid) delete p.data.equip.weapon;
-    this.float(cx(p), p.y - 30, `${itemDef(tool.id)?.name ?? tool.id} 파괴`, '#ff8a7a', 16, 1.2);
+    this.log(p, `${itemDef(tool.id)?.name ?? tool.id} 파괴`, '#ff8a7a');
   }
 
   /** 근처 포탈 (화면에서 "↑ 이동" 말풍선용) */
