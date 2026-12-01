@@ -23,6 +23,7 @@ import { showLoading } from './ui/Loading';
 import { NoticeWindow } from './ui/NoticeWindow';
 import { MapWindow } from './ui/MapWindow';
 import { MountWindow } from './ui/MountWindow';
+import { GrowthWindow } from './ui/GrowthWindow';
 import { CodexWindow } from './ui/CodexWindow';
 import { AchieveWindow } from './ui/AchieveWindow';
 import { BeautyWindow } from './ui/BeautyWindow';
@@ -116,6 +117,9 @@ async function boot() {
   npcDialog.onCodex = () => codexWindow.toggle();
   npcDialog.onAchieve = () => achieveWindow.toggle();
   npcDialog.onMount = () => mountWindow.toggle();
+  const growthWindow = new GrowthWindow(session, hud);
+  npcDialog.onGrowth = () => growthWindow.toggle();
+  hud.onUpdate.push(() => growthWindow.update());
   hud.onUpdate.push(() => codexWindow.update(), () => achieveWindow.update(), () => storageWindow.update(), () => beautyWindow.update());
   hud.onUpdate.push(() => charWindow.update(), () => mountWindow.update(), () => mapWindow.update());
   // 메뉴가 아닌 NPC 창(대화·상점·대장장이·창고)은 맵이 바뀌면 자동으로 닫힘

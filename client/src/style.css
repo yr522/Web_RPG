@@ -1134,3 +1134,23 @@ div.qw-label { display: block; margin-top: calc(4 * var(--s)); }
 .shell-cup.up { bottom: 74px; }
 .shell-table.pick .shell-cup { cursor: pointer; }
 .shell-table.pick .shell-cup:hover { filter: brightness(1.2); }
+
+/* ===== 성장 창 (메뉴 → 성장, 전직 뒤 노력형 스펙업): 왼쪽 그림, 오른쪽 단계·노력치 ===== */
+.groww .pw-body { height: calc(200 * var(--s)); padding: calc(6 * var(--s)); gap: calc(6 * var(--s)); }
+.gw-view {
+  width: calc(230 * var(--s)); flex: none; box-sizing: border-box; overflow: hidden;
+  background: #2a2420; border: calc(1 * var(--s)) solid var(--c-latte); border-radius: calc(4 * var(--s));
+}
+.gw-art { width: 100%; height: 100%; display: block; }
+.gw-side {
+  width: calc(150 * var(--s)); flex: none; display: flex; flex-direction: column; gap: calc(4 * var(--s)); box-sizing: border-box;
+  padding: calc(8 * var(--s)); background: var(--c-paper); border: calc(1 * var(--s)) solid var(--c-latte); border-radius: calc(4 * var(--s));
+  font-size: max(10px, 12 * var(--s)); color: var(--c-brown);
+}
+.gw-row { display: flex; justify-content: space-between; }
+.gw-sep { border-top: calc(1 * var(--s)) solid var(--c-latte); margin: calc(2 * var(--s)) 0; }
+.gw-btn {
+  margin-top: auto; height: calc(30 * var(--s)); font: inherit; font-weight: 700; cursor: pointer;
+  background: var(--c-mint); color: var(--c-brown); border: calc(1 * var(--s)) solid var(--c-brown); border-radius: calc(4 * var(--s));
+}
+.gw-btn:disabled { opacity: .45; cursor: default; }

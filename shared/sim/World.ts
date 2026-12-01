@@ -28,6 +28,7 @@ import { CLASSMATE } from '../data/npcs';
 import type { ClassId } from '../data/classes';
 import { SUB } from '../data/substats';
 import { MOUNT, MOUNTS } from '../data/mounts';
+import { growthOnKill } from '../rules/growth';
 
 export type { PlayerState, Enemy, Coin, Projectile, Vortex, Tornado, Trap } from './entities';
 export const TICK = 1 / 60;
@@ -865,6 +866,9 @@ export class World implements SkillWorld {
       this.fx({ kind: 'ring', x: cx(p), y: cy(p), color: '#ffe066', r0: 10, r1: 120, life: 0.6 });
     }
     if (r.statsChanged) this.refreshStats(p, r.fullHeal);
+    // 전직 뒤 노력형 스펙업: 적정 레벨 몬스터면 노력치 (허수아비 등 레벨 없는 몬스터는 안 셈)
+    const gp = growthOnKill(s, def.level, !!e.elite, !!def.boss);
+    if (gp) this.float(cx(e), e.y - 60, `노력 +${gp}`, '#ffb070', 12, 0.8);
     const [g0, g1] = def.gold;
     this.dropGold(cx(e), cy(e), Math.round((g0 + Math.floor(this.rng() * (g1 - g0 + 1))) * this.diff.gold * (e.elite ? ELITE.gold : 1)));
     // group 이 같은 드롭은 한 번만 굴림 (누적 확률 안에 들면 그것 하나)
