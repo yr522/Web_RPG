@@ -1055,7 +1055,7 @@ export const TALK_NPCS: Record<string, TalkNpcDef> = {
   crow_young: { name: '까마귀단 젊은 단원', icon: '🐦‍⬛', tint: 0x40485a, dialogue: [{ line: '녹스 도련님이 데려온 신입이라고? 도련님이 사람 데려온 건 처음 보네.' }] },
   // ---- Q14 안쪽 창고 (컷신에만 말함) ----
   // 까마귀단 두목 코르버스 (녹스의 아버지). 싸울 때는 몬스터 corvus_x
-  corvus: { name: '코르버스', icon: '🐦‍⬛', tint: 0x4a3a52, scale: 1.12, dialogue: [] },
+  corvus: { name: '코르버스', icon: '🐦‍⬛', tint: 0x4a3a52, scale: 2, dialogue: [] },
   // 교단 「심연의 순례자」 여성 사제 베일. 그림자 속 목소리(veil_voice)로 먼저
   veil: { name: '베일', icon: '🕯️', tint: 0xf0ecf8, dialogue: [] },
   veil_voice: { name: '??? (여자의 목소리)', icon: '❔', dialogue: [] },

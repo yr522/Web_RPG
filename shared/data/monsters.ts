@@ -3,7 +3,7 @@
 /** 몬스터 종류 */
 export type MonsterId = 'training_doll' | 'training_doll_x' | 'slime' | 'slime_elem' | 'honey_slime' | 'beast' | 'guard_a' | 'guard_b' | 'guard_c' | 'guard_d' | 'golem' | 'guard_boss' | 'dummy'
   | 'swamp_frog' | 'swamp_vine' | 'mine_mole' | 'stone_crab' | 'manaphone'
-  | 'corvus_x' | 'canyon_crow' | 'graven';
+  | 'corvus_x' | 'canyon_crow' | 'graven' | 'crow_elite' | 'true_corvus';
 
 /**
  * 움직임 종류
@@ -112,14 +112,19 @@ export const MONSTERS: Record<MonsterId, MonsterDef> = {
   // 광산 뒷갱도 중층 발판: 마나폰 (특별 패턴 없음, 체력만 높은 일반 몬스터)
   manaphone: { name: '마나폰', level: 12, hp: 9000, exp: 600, touch: 30, gold: [150, 220], w: 40, h: 52, ai: 'walker', speed: [25, 35], chase: 1.2 },
   // ---- 메인스토리 1장 중부 (2026-12-01). 그림 없음 → 코드로 그린 임시 그림, 수치 임시 ----
-  // 아지트 안쪽 창고: 코르버스 (미완성 각성). 스토리 전용 1회성 보스 (보스 메뉴 없음, 녹스가 같이 싸움). 패턴 CORVUS_AI
-  corvus_x: { name: '코르버스', level: 13, hp: 14000, exp: 1200, touch: 26, gold: [0, 0], w: 40, h: 66, ai: 'corvus', speed: [80, 80], chase: 1, boss: true },
+  // 아지트 안쪽 창고: 코르버스 (미완성 각성). 크기는 플레이어의 2배쯤 (2026-12-01 유저). 스토리 전용 1회성 보스 (보스 메뉴 없음, 녹스가 같이 싸움). 패턴 CORVUS_AI
+  corvus_x: { name: '코르버스', level: 13, hp: 14000, exp: 1200, touch: 26, gold: [0, 0], w: 64, h: 116, ai: 'corvus', speed: [80, 80], chase: 1, boss: true },
   // ---- 메인스토리 1장 하부 (2026-12-01). 그림 없음 → 코드로 그린 임시 그림, 수치 임시 ----
   // 붉은 바람 협곡: 오염된 협곡 까마귀 (날아다님)
   canyon_crow: { name: '협곡 까마귀', level: 15, hp: 1500, exp: 110, touch: 34, gold: [34, 48], w: 40, h: 30, ai: 'flyer', speed: [70, 95], chase: 1.5,
     drops: [{ item: 'crow_feather', chance: 0.3 }] },
   // 폐허 감시초소: 폭풍부리 그레이븐 (중간 보스 2, 보스 메뉴). 코르버스의 까마귀가 마기에 물들어 변이. 패턴 GRAVEN_AI
   graven: { name: '폭풍부리 그레이븐', level: 15, hp: 20000, exp: 1500, touch: 30, gold: [400, 520], w: 104, h: 88, ai: 'graven', speed: [70, 70], chase: 1, boss: true },
+  // 수문 관리소 1구역: 까마귀단 정예 (돌진형 도적)
+  crow_elite: { name: '까마귀단 정예', level: 17, hp: 2800, exp: 180, touch: 40, gold: [45, 65], w: 36, h: 58, ai: 'charger', speed: [55, 70], chase: 1.6, look: 'corvus_x',
+    drops: [{ item: 'crow_feather', chance: 0.3 }] },
+  // 수문 관리소 3구역 지하 배수 저수조: 「(진) 코르버스」 1장 최종 보스 (2페이즈, 첫 전설행동, 보스 메뉴). AI = corvus + TRUE_CORVUS
+  true_corvus: { name: '「(진) 코르버스」', level: 18, hp: 40000, exp: 4000, touch: 36, gold: [900, 1200], w: 70, h: 126, ai: 'corvus', speed: [80, 80], chase: 1, boss: true, look: 'corvus_x' },
   // 훈련장 허수아비 (그림 임시). HP 는 표시용이 아니라 맞은 피해를 세는 그릇 (매 틱 다시 채움)
   dummy: { name: '허수아비', hp: 1e9, exp: 0, touch: 0, gold: [0, 0], w: 34, h: 64, ai: 'dummy', speed: [0, 0], chase: 0 },
 };
@@ -262,6 +267,30 @@ export const CORVUS_AI = {
   boomWindup: 0.9, boomRange: 0.5, boomSpeed: 540, boomTop: 64, boomBottom: 34, boomSize: 22, boomDmg: 36, boomRecover: 0.3,
   nearSlash: 0.6, farBoom: 0.55,
 };
+/**
+ * 「(진) 코르버스」 (2026-12-01 유저 패턴). 코르버스(CORVUS_AI) 패턴에 더해:
+ * 1페이즈: 그대로, 단 달려들기는 3연타 (lungeHits 번, lungeGap 초 간격으로 찌름 → 공격 중인 시간이 길어 오히려 쉬움)
+ * HP 가 p2At 아래로 처음 내려가면 2페이즈 (이야기로 처음 깰 때는 컷신 c1_true_p2). 이동 속도 × p2Speed
+ * 2페이즈:
+ *  ① 마기 기둥: 패턴과 따로 pillarEvery 초마다 pillarN 개 랜덤 자리, 예고 pillarWarn 뒤 솟음 (폭 pillarW). 맞으면 공중으로 날아감 + 최대 HP × pillarHpPct
+ *  ② 끌어당기기: 플레이어가 pullFrom 보다 멀면 (쿨 pullCd) 손짓 예고 pullWindup → 코앞까지 끌어당김, 피해 없음
+ *  ③ 휘두르기·달려들기·부메랑 강화 (예고 × p2Windup, 피해 × p2Dmg, 부메랑은 양쪽으로)
+ *  ④ 전설행동 「(이름 없음)」: legendEvery 초마다. 붉은 오라 → 맵 왼쪽·오른쪽 끝으로 달려감 → 전방 맵 전체 바닥 예고 → 팔 들고(legendRaise) 내려찍기 2번 (간격 legendGap),
+ *     내려찍을 때마다 바닥 파동이 legendWaveSpeed 로 퍼짐: 땅에 있으면 최대 HP × legendHpPct + 기절 legendStun (슈퍼아머도 끊음, 점프로 피함)
+ *     → 가운데로 달려오다 지쳐 주저앉음 legendTired 초 (극딜 타이밍)
+ * 협력 (이야기로 처음 깰 때 2페이즈): 로스 경비대 화살 일제 사격 volleyEvery 초마다 (보스 volleyRoot 초 묶임, 피해 volleyDmg),
+ *   브람 일행이 증폭 장치 전선을 끊어 두 번째 전설행동을 한 번 막음 (보스 cutStagger 초 휘청)
+ */
+export const TRUE_CORVUS = {
+  lungeHits: 3, lungeGap: 0.32,
+  p2At: 0.5, p2Speed: 0.6, p2Windup: 0.8, p2Dmg: 1.25,
+  pillarEvery: [2.5, 4] as const, pillarN: [1, 2] as const, pillarWarn: 0.9, pillarW: 70, pillarHpPct: 0.5, pillarLift: -820,
+  pullFrom: 360, pullCd: [12, 16] as const, pullWindup: 0.9, pullStop: 70,
+  legendFirst: 6, legendEvery: [24, 30] as const, legendRun: 520, legendWindup: 1.2, legendRaise: 0.7, legendGap: 1.0,
+  legendWaveSpeed: 900, legendHpPct: 0.45, legendStun: 2, legendTired: 3.5, legendBand: 40,
+  volleyEvery: 15, volleyRoot: 2, volleyDmg: 600, cutStagger: 2.5,
+};
+
 /** 앉으면 플레이어 몸 위쪽이 이만큼(키 비율) 내려간 것으로 침 (칼날 부메랑 피하기) */
 export const CROUCH_TOP = 0.55;
 
