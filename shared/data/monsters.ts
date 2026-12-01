@@ -66,13 +66,13 @@ export const MONSTERS: Record<MonsterId, MonsterDef> = {
   // 꿀 슬라임 (영주님의 생일잔치, 2026-11-21): 세기는 원소 슬라임과 같음. 그림 assets/img/sprites/enemies/03_honeySlime
   honey_slime: {
     // 2026-11-25: 생일잔치 목표 Lv 10~12 → 체력 260 → 560, 피해 12 → 17 (경험치는 꿀 50개 사냥이 너무 커지지 않게 18, 레벨은 퀘스트 보상으로 맞춤)
-    name: '꿀 슬라임', level: 8, hp: 560, exp: 18, touch: 17, gold: [12, 18], w: 50, h: 36, ai: 'snail', speed: [30, 45], chase: 1.5,
+    name: '꿀 슬라임', level: 8, hp: 400, exp: 18, touch: 13, gold: [12, 18], w: 50, h: 36, ai: 'snail', speed: [30, 45], chase: 1.5,
     drops: [{ item: 'honey', chance: 0.7 }],
   },
   // 들짐승 (영지 가도, 2026-11-21): 황소 + 하이에나. 임시 그림, 수치 임시. 걸어서 쫓아오다 돌진
   beast: {
     // 2026-11-25: 목표 Lv 11~12 → 체력 480 → 720, 피해 18 → 24, 경험치 32 → 48
-    name: '들짐승', level: 9, hp: 720, exp: 48, touch: 24, gold: [20, 30], w: 64, h: 42, ai: 'charger', speed: [45, 60], chase: 1.6,
+    name: '들짐승', level: 9, hp: 500, exp: 48, touch: 17, gold: [20, 30], w: 64, h: 42, ai: 'charger', speed: [45, 60], chase: 1.6,
     drops: [{ item: 'rawhide', chance: 0.2 }],
   },
   // 마법공학의 유산 (임시 그림, 수치 임시)
@@ -98,16 +98,16 @@ export const MONSTERS: Record<MonsterId, MonsterDef> = {
     drops: [...['golem_sword', 'golem_staff', 'golem_bow'].map(item => ({ item, chance: 0.2 / 3, group: 'golem_weapon' })), { item: 'golem_gloves', chance: 0.2 }] },
   // ---- 메인스토리 1장 「까마귀의 둥지」 상부 (2026-11-30). 그림 없음 → 코드로 그린 임시 그림, 수치 임시 ----
   // 안개 늪지대: 독개구리 · 늪지 덩굴 (Lv 9~10)
-  swamp_frog: { name: '독개구리', level: 9, hp: 760, exp: 55, touch: 24, gold: [22, 32], w: 48, h: 34, ai: 'slime', speed: [40, 60], chase: 1.6,
+  swamp_frog: { name: '독개구리', level: 9, hp: 520, exp: 55, touch: 17, gold: [22, 32], w: 48, h: 34, ai: 'slime', speed: [40, 60], chase: 1.6,
     drops: [{ item: 'frog_slime', chance: 0.3 }] },
   // 거의 제자리 (느리게 꿈틀)
-  swamp_vine: { name: '늪지 덩굴', level: 10, hp: 900, exp: 62, touch: 26, gold: [24, 34], w: 40, h: 60, ai: 'walker', speed: [8, 14], chase: 1.2,
+  swamp_vine: { name: '늪지 덩굴', level: 10, hp: 620, exp: 62, touch: 18, gold: [24, 34], w: 40, h: 60, ai: 'walker', speed: [8, 14], chase: 1.2,
     drops: [{ item: 'vine_stem', chance: 0.3 }] },
   // 광산 뒷갱도 초입: 광산 두더지 (Lv 11)
-  mine_mole: { name: '광산 두더지', level: 11, hp: 1000, exp: 70, touch: 28, gold: [26, 38], w: 46, h: 34, ai: 'charger', speed: [45, 60], chase: 1.6,
+  mine_mole: { name: '광산 두더지', level: 11, hp: 650, exp: 70, touch: 19, gold: [26, 38], w: 46, h: 34, ai: 'charger', speed: [45, 60], chase: 1.6,
     drops: [{ item: 'mole_claw', chance: 0.3 }] },
   // 광산 뒷갱도 중층 폐기 구역: 돌게 (Lv 12). 평범한 돌 80% 또는 무색 원석 20% (둘 중 하나는 꼭)
-  stone_crab: { name: '돌게', level: 12, hp: 1250, exp: 80, touch: 30, gold: [30, 42], w: 56, h: 40, ai: 'walker', speed: [35, 50], chase: 1.5,
+  stone_crab: { name: '돌게', level: 12, hp: 800, exp: 80, touch: 21, gold: [30, 42], w: 56, h: 40, ai: 'walker', speed: [35, 50], chase: 1.5,
     drops: [{ item: 'plain_stone', chance: 0.8, group: 'crab' }, { item: 'colorless_ore', chance: 0.2, group: 'crab' }] },
   // 광산 뒷갱도 중층 발판: 마나폰 (특별 패턴 없음, 체력만 높은 일반 몬스터)
   manaphone: { name: '마나폰', level: 12, hp: 9000, exp: 600, touch: 30, gold: [150, 220], w: 40, h: 52, ai: 'walker', speed: [25, 35], chase: 1.2 },
@@ -115,13 +115,13 @@ export const MONSTERS: Record<MonsterId, MonsterDef> = {
   // 아지트 안쪽 창고: 코르버스 (미완성 각성). 크기는 플레이어의 2배쯤 (2026-12-01 유저). 스토리 전용 1회성 보스 (보스 메뉴 없음, 녹스가 같이 싸움). 패턴 CORVUS_AI
   corvus_x: { name: '코르버스', level: 13, hp: 14000, exp: 1200, touch: 26, gold: [0, 0], w: 64, h: 116, ai: 'corvus', speed: [80, 80], chase: 1, boss: true },
   // ---- 메인스토리 1장 하부 (2026-12-01). 그림 없음 → 코드로 그린 임시 그림, 수치 임시 ----
-  // 붉은 바람 협곡: 오염된 협곡 까마귀 (날아다님)
-  canyon_crow: { name: '협곡 까마귀', level: 15, hp: 1500, exp: 110, touch: 34, gold: [34, 48], w: 40, h: 30, ai: 'flyer', speed: [70, 95], chase: 1.5,
+  // 붉은 바람 협곡: 오염된 협곡 까마귀 (땅에서 조금 떠서 걷는 몹, 날아다니는 건 아님)
+  canyon_crow: { name: '협곡 까마귀', level: 15, hp: 750, exp: 110, touch: 20, gold: [34, 48], w: 40, h: 53, ai: 'walker', speed: [55, 75], chase: 1.5,
     drops: [{ item: 'crow_feather', chance: 0.3 }] },
   // 폐허 감시초소: 폭풍부리 그레이븐 (중간 보스 2, 보스 메뉴). 코르버스의 까마귀가 마기에 물들어 변이. 패턴 GRAVEN_AI
   graven: { name: '폭풍부리 그레이븐', level: 15, hp: 20000, exp: 1500, touch: 30, gold: [400, 520], w: 104, h: 88, ai: 'graven', speed: [70, 70], chase: 1, boss: true },
   // 수문 관리소 1구역: 까마귀단 정예 (돌진형 도적)
-  crow_elite: { name: '까마귀단 정예', level: 17, hp: 2800, exp: 180, touch: 40, gold: [45, 65], w: 36, h: 58, ai: 'charger', speed: [55, 70], chase: 1.6, look: 'corvus_x',
+  crow_elite: { name: '까마귀단 정예', level: 17, hp: 1500, exp: 180, touch: 26, gold: [45, 65], w: 36, h: 58, ai: 'charger', speed: [55, 70], chase: 1.6, look: 'corvus_x',
     drops: [{ item: 'crow_feather', chance: 0.3 }] },
   // 수문 관리소 3구역 지하 배수 저수조: 「(진) 코르버스」 1장 최종 보스 (2페이즈, 첫 전설행동, 보스 메뉴). AI = corvus + TRUE_CORVUS
   true_corvus: { name: '「(진) 코르버스」', level: 18, hp: 40000, exp: 4000, touch: 36, gold: [900, 1200], w: 70, h: 126, ai: 'corvus', speed: [80, 80], chase: 1, boss: true, look: 'corvus_x' },
