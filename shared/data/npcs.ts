@@ -225,6 +225,8 @@ export const TALK_NPCS: Record<string, TalkNpcDef> = {
     avatar: 'mage',
     dialogue: [{ line: '하암… 요즘 통 잠을 못 자서 그런가, 머리가 멍해.' }],
     talks: [
+      // 새 캐릭터: 동급생한테 말 걸면 입학식 첫 장면
+      { when: { all: [{ quest: 'tu1', state: 'none' }, { quest: 'mg2', state: 'none' }, { quest: 'mgm2', state: 'none' }] }, steps: [{ cutscene: 'tu_open' }] },
       // 튜토리얼 (입학식): 벌청소 보고 → 노을 장면 / 그 밖에는 말 없음
       { when: { quest: 'tu2', state: 'ready' }, steps: [{ cutscene: 'tu_sunset' }] },
       { when: { not: TUT_DONE }, steps: [] },
@@ -350,6 +352,8 @@ export const TALK_NPCS: Record<string, TalkNpcDef> = {
     avatar: 'warrior',
     dialogue: [{ line: '…하암. 수업 끝나면 바로 잘 거야.' }],
     talks: [
+      // 새 캐릭터: 동급생한테 말 걸면 입학식 첫 장면
+      { when: { all: [{ quest: 'tu1', state: 'none' }, { quest: 'mg2', state: 'none' }, { quest: 'mgm2', state: 'none' }] }, steps: [{ cutscene: 'tu_open' }] },
       // 튜토리얼 (입학식, 마법사일 때 벌청소 보고 상대) / 그 밖에는 말 없음
       { when: { all: [{ quest: 'tu2', state: 'ready' }, { cls: 'mage' }] }, steps: [{ cutscene: 'tu_sunset' }] },
       { when: { not: TUT_DONE }, steps: [] },
@@ -515,6 +519,10 @@ export const TALK_NPCS: Record<string, TalkNpcDef> = {
     icon: '🏹',
     avatar: 'archer',
     dialogue: [],
+    talks: [
+      // 새 캐릭터: 동급생한테 말 걸면 입학식 첫 장면
+      { when: { all: [{ quest: 'tu1', state: 'none' }, { quest: 'mg2', state: 'none' }, { quest: 'mgm2', state: 'none' }] }, steps: [{ cutscene: 'tu_open' }] },
+    ],
   },
   // 훈련교관 레온 (학교 홀, 기숙사 문 옆): 기초 생활 안내
   leon: {

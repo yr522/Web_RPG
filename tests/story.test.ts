@@ -152,8 +152,9 @@ describe('미니 챕터 끝까지', () => {
       expect(s.flags.mg_stolen).toBe(1);
       // 마법사는 동급생 마법사를 만나지 않고 동급생 검사와 감
       const friend = cls === 'mage' ? 'warrior_friend' : 'mage_friend', other = cls === 'mage' ? 'mage_friend' : 'warrior_friend';
+      // 학교 홀 동급생 말걸기 = 입학식 시작 (튜토리얼, 미니 챕터와 상관없음)
       expect(log.some(l => l.endsWith(`:${friend}`))).toBe(true);
-      expect(log.some(l => l.endsWith(`:${other}`))).toBe(false);
+      expect(log.some(l => l.endsWith(`:${other}`) && l !== `school_hall:${other}`)).toBe(false);
       if (cls === 'mage') expect(log.filter(l => l === 'self:self').length).toBe(2);
     });
   }

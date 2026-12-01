@@ -42,6 +42,7 @@ import { NPC_BUBBLE_RANGE, TALK_NPCS } from '@shared/data/npcs';
 import slimeUrl from '../../../assets/img/sprites/enemies/01_slime/slime.png';
 import honeySlimeUrl from '../../../assets/img/sprites/enemies/03_honeySlime/Honey_slime.png';
 import { BOSS_ORB, CORVUS_AI, GRAVEN_AI, TRUE_CORVUS, ELITE, GOLEM_AI, GOLEM_NORMAL, COIN, COIN_ANIM, COIN_KINDS, MONSTERS, coinKind, type MonsterId } from '@shared/data/monsters';
+import { CORVUS_ART_H, CORVUS_BLADE, CORVUS_PARTS, corvusPose, type CorvusState } from './corvusRig';
 import { GOLEM_ART_H, GOLEM_DEATH_BOOM, GOLEM_DEATH_CRACK, GOLEM_DEATH_TIME, GOLEM_PARTS, golemPose, type GolemState } from './golemRig';
 import coinBronze from '../../../assets/img/icon/coin/bronze_coin.png';
 import coinIron from '../../../assets/img/icon/coin/iron_coin.png';
@@ -57,6 +58,9 @@ const QMARK_NPC_TOP = 108;
 
 /** 마법 골렘 파츠 그림 (192×192 레이어별) */
 const GOLEM_FILES = import.meta.glob('../../../assets/img/sprites/enemies/02_boss_Golem/golem_*.png', { eager: true, import: 'default' }) as Record<string, string>;
+const CORVUS_FILES = import.meta.glob('../../../assets/img/sprites/enemies/boss_corvus/corvus_*.png', { eager: true, import: 'default' }) as Record<string, string>;
+/** true 면 예전 임시 코르버스 그림(네모)을 씀 */
+const CORVUS_OLD_LOOK = false;
 /** true 면 예전 임시 골렘 그림(네모 블록)을 씀 */
 const GOLEM_OLD_LOOK = false;
 
@@ -211,6 +215,7 @@ export class GameScene extends Phaser.Scene implements Stage {
   private dpsLabels = new Map<string, Phaser.GameObjects.Text>();
   private enemySprites = new Map<string, Phaser.GameObjects.Sprite>();
   /** 파츠로 움직이는 골렘 */
+  private corvusRigs = new Map<string, { c: Phaser.GameObjects.Container; parts: Phaser.GameObjects.Image[] }>();
   private golemRigs = new Map<string, { c: Phaser.GameObjects.Container; parts: Phaser.GameObjects.Image[]; boomed: boolean }>();
   /** 떨어진 골드 동전 그림 (id → 그림) */
   private coinSprites = new Map<string, Phaser.GameObjects.Sprite>();
@@ -247,6 +252,7 @@ export class GameScene extends Phaser.Scene implements Stage {
     this.load.spritesheet('honey_slime', honeySlimeUrl, { frameWidth: 32, frameHeight: 32 });
     for (const [path, url] of Object.entries(ICON_URLS)) this.load.image(`ico:${path}`, url);
     for (const k of COIN_KINDS) this.load.spritesheet(`coin:${k.img}`, COIN_URLS[k.img], { frameWidth: 16, frameHeight: 16 });
+    for (const [path, url] of Object.entries(CORVUS_FILES)) this.load.image(path.split('/').pop()!.replace(/\.png$/, ''), url);
     for (const [path, url] of Object.entries(GOLEM_FILES)) this.load.image(path.split('/').pop()!.replace(/\.png$/, ''), url);
     for (const [path, url] of Object.entries(BG_FILES)) this.load.image(`bg:${path.split('/').pop()!.replace(/\.png$/, '')}`, url);
   }
@@ -323,6 +329,8 @@ export class GameScene extends Phaser.Scene implements Stage {
     this.dpsLabels.clear();
     for (const sp of this.enemySprites.values()) sp.destroy();
     this.enemySprites.clear();
+    for (const r of this.corvusRigs.values()) r.c.destroy();
+    this.corvusRigs.clear();
     for (const r of this.golemRigs.values()) r.c.destroy();
     this.golemRigs.clear();
     for (const sp of this.eliteFx.values()) sp.destroy();
@@ -1131,14 +1139,15 @@ export class GameScene extends Phaser.Scene implements Stage {
       const fl = Math.max(0, (this.flash.get(e.id) ?? 0) - dt);
       this.flash.set(e.id, fl);
       let label = this.enemyLabels.get(e.id);
-      const rigged = MONSTERS[e.mob].ai === 'golem' && !GOLEM_OLD_LOOK;
-      if (rigged && e.dead && e.deadT <= GOLEM_DEATH_TIME) { alive.add(e.id); this.drawGolem(e, fl); }
+      const corvusRig = MONSTERS[e.mob].ai === 'corvus' && !CORVUS_OLD_LOOK;
+      const rigged = (MONSTERS[e.mob].ai === 'golem' && !GOLEM_OLD_LOOK) || corvusRig;
+      if (rigged && !corvusRig && e.dead && e.deadT <= GOLEM_DEATH_TIME) { alive.add(e.id); this.drawGolem(e, fl); }
       // 죽음 그림이 있는 몬스터(꿀 슬라임)는 조금 더 오래 보여 줌
       const fadeT = e.mob === 'honey_slime' ? 0.7 : 0.35;
       if (e.dead && e.deadT > fadeT) { label?.setVisible(false); continue; }
       alive.add(e.id);
       const alpha = !e.dead ? 1 : e.mob === 'honey_slime' ? Math.min(1, 2 - 2 * e.deadT / fadeT) : 1 - e.deadT / fadeT;
-      if (rigged && !e.dead) this.drawGolem(e, fl);
+      if (rigged && !e.dead) { if (corvusRig) this.drawCorvus(e, fl); else this.drawGolem(e, fl); }
       let sp = this.enemySprites.get(e.id);
       if (!sp) {
         // 원소 슬라임은 회색 슬라임에 원소 색을 입힌다
@@ -1307,6 +1316,7 @@ export class GameScene extends Phaser.Scene implements Stage {
     for (const [id, t] of this.enemyLabels) if (!alive.has(id)) t.setVisible(false);
     for (const [id, t] of this.dpsLabels) if (!alive.has(id)) t.setVisible(false);
     for (const [id, sp] of this.enemySprites) if (!alive.has(id)) sp.setVisible(false);
+    for (const [id, r] of this.corvusRigs) if (!alive.has(id) || !world.enemies.some(e => e.id === id && !e.dead)) r.c.setVisible(false);
     for (const [id, r] of this.golemRigs) if (!alive.has(id) || !world.enemies.some(e => e.id === id)) r.c.setVisible(false);
     for (const [k, sp] of this.eliteFx) if (!liveFx.has(k)) { sp.destroy(); this.eliteFx.delete(k); }
 
@@ -1529,6 +1539,53 @@ export class GameScene extends Phaser.Scene implements Stage {
         g.lineBetween(ox + Math.cos(ang) * d, oy + Math.sin(ang) * d, ox + Math.cos(ang) * e, oy + Math.sin(ang) * e);
       }
     }
+  }
+
+  /** 코르버스: 파츠 그림을 상태에 맞춰 움직임 (corvusRig.ts, 프로토타입) */
+  private drawCorvus(e: Enemy, flash: number) {
+    let rig = this.corvusRigs.get(e.id);
+    if (!rig) {
+      if (!this.textures.exists('corvus_blade')) {
+        const bg = this.add.graphics();
+        const { w, h } = CORVUS_BLADE;
+        bg.fillStyle(0x2a1a10).fillRect(1, 0, w - 2, 6);
+        bg.fillStyle(0x100a14).fillRect(0, 6, w, 2).fillRect(0, 8, w, h - 8);
+        bg.fillStyle(0xc8c8d8).fillRect(1, 8, w - 2, h - 10);
+        bg.fillStyle(0xffffff).fillRect(1, 8, 1, h - 12);
+        bg.generateTexture('corvus_blade', w, h).destroy();
+      }
+      const parts = CORVUS_PARTS.map(p => {
+        const key = `corvus_${p}`;
+        this.textures.get(key).setFilter(Phaser.Textures.FilterMode.NEAREST);
+        return this.add.image(0, 0, key);
+      });
+      rig = { c: this.add.container(0, 0, parts).setDepth(4), parts };
+      this.corvusRigs.set(e.id, rig);
+    }
+    const isTrue = e.mob === 'true_corvus';
+    const A = CORVUS_AI, T = TRUE_CORVUS, slow = isTrue && e.phase === 2 ? T.p2Windup : 1;
+    const st: CorvusState = { mode: 'idle', p: 0, t: this.time.now / 1000 + e.spawnX * 0.01 };
+    const left = (total: number) => Math.max(0, Math.min(1, 1 - e.leapT / total));
+    let blade = true;
+    if (e.pat === 'tired') st.mode = 'tired';
+    else if (e.pat === 'legend' || e.pat === 'pull') st.mode = Math.abs(e.vx) > 1 ? 'walk' : 'cast';
+    else if (e.pat === 'slash') { st.mode = e.leap === 'crouch' ? 'slashWind' : 'slashHit'; st.p = left(e.leap === 'crouch' ? A.slashWindup * slow : A.slashRecover); }
+    else if (e.pat === 'boom') { st.mode = e.leap === 'crouch' ? 'boomWind' : 'boomThrow'; st.p = left(e.leap === 'crouch' ? A.boomWindup * slow : A.boomRecover); blade = e.leap === 'crouch'; }
+    else if (e.pat === 'lunge') {
+      if (e.leap === 'crouch') { st.mode = 'lungeWind'; st.p = left(A.lungeWindup * slow); }
+      else if (Math.abs(e.vx) > 1) st.mode = 'lunge';
+      else if ((e.stabs ?? 0) > 0) { st.mode = 'stab'; st.p = left(T.lungeGap); }
+      else { st.mode = 'slashHit'; st.p = 0.6 + 0.4 * left(A.lungeRecover); }
+    } else if (e.onGround && Math.abs(e.vx) > 1) st.mode = 'walk';
+    const sc = e.h / CORVUS_ART_H;
+    rig.c.setVisible(!e.hidden).setPosition(e.x + e.w / 2, e.y + e.h + 1).setScale(sc * (e.dir > 0 ? -1 : 1), sc);
+    corvusPose(st, blade).forEach((d, i) => {
+      const im = rig!.parts[i];
+      im.setOrigin(d.ox, d.oy).setPosition(d.x, d.y).setRotation(d.rot).setVisible(d.visible);
+      if (flash > 0) im.setTintFill(0xffffff);
+      else if (isTrue) im.setTint(e.phase === 2 ? 0xd0a0ff : 0xe0c8ff);
+      else im.clearTint();
+    });
   }
 
   /** 마법 골렘: 파츠 그림을 상태에 맞춰 움직임 (golemRig.ts) */
