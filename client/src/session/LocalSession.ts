@@ -16,7 +16,7 @@ import { applyAction, type ActionResult, type MenuAction } from '@shared/rules/p
 import { autoReport, isAuto, newlyReady, nightLocked, questReadyText } from '@shared/rules/quests';
 import { MAPS } from '@shared/data/maps';
 import { checkCond } from '@shared/rules/story';
-import { nightOf } from '@shared/sim/clock';
+import { nightOf, timeInfo } from '@shared/sim/clock';
 import { BOSSES, bossDef, roomDifficulty, type Difficulty } from '@shared/data/bosses';
 import { questDef } from '@shared/data/quests';
 
@@ -205,6 +205,7 @@ export class LocalSession implements Session {
       this.acc -= TICK;
       const p = this.me();
       this.prev = { x: p.x, y: p.y };
+      this.world.dayPhase = timeInfo(this.nowMs()).phase;
       const events = this.world.step(new Map([[this.playerId, readCommand()]]));
       for (const ev of events) {
         out.push(ev);

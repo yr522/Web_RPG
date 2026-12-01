@@ -646,6 +646,7 @@ export class GameScene extends Phaser.Scene implements Stage {
       }
       if (ev.type === 'float') this.addFloat(ev.x, ev.y, ev.text, ev.color, ev.size, ev.life);
       if (ev.type === 'banner') hud.showBanner(ev.text, ev.color);
+      if (ev.type === 'log' && ev.playerId === session.playerId) hud.log(ev.text, ev.color);
       if (ev.type === 'fx') {
         if (ev.fx.kind === 'anim') this.playVfx(ev.fx);
         // 내 캐릭터 잔상: 지금 모습을 본뜬 그림
@@ -723,7 +724,9 @@ export class GameScene extends Phaser.Scene implements Stage {
     const portal = session.world.portalNear(me);
     const npc = mapNpcs(session.save, session.world.mapId).find(n => Math.abs(n.x - (me.x + me.w / 2)) < 60);
     const pick = session.world.pickupNear(me);
+    const bee = pick || npc ? null : session.world.workerNear(me);
     if (pick && !npc) this.showBubble(pick.x, (pick.y ?? GROUND_Y) - 70, '↑');
+    else if (bee) this.showBubble(bee.x + bee.w / 2, bee.y - 30, '↑');
     else if (portal) this.showBubble(portal.x, (portal.y ?? GROUND_Y) - 118, '↑ 이동');
     // 대화 NPC 는 머리 위 말풍선이 떠 있는 동안 안내 말풍선을 겹쳐 띄우지 않음
     else if (npc && this.bubbles.get(`npc:${npc.id}`)?.visible) this.bubble.setVisible(false);
@@ -1160,6 +1163,9 @@ export class GameScene extends Phaser.Scene implements Stage {
         if (e.elem) sp.setTint(hex(ELEMENTS[e.elem].color));
         this.enemySprites.set(e.id, sp);
       }
+      // 몬스터 종류가 바뀜 (성실한 꿀벌 ↔ 열받은 꿀벌)
+      const tex = mobTexture(e.mob, e.elem);
+      if (sp.texture.key !== tex) sp.setTexture(tex, 0);
       // 프레임 (유저 지정): 0 = 기본, 1 = 이동(0과 번갈아), 2 = 점프 준비 자세
       // 꿀 슬라임: 0·1 이동, 2 휘두르기 준비, 3 휘두름, 4 죽음
       const honey = e.mob === 'honey_slime';
@@ -1167,6 +1173,7 @@ export class GameScene extends Phaser.Scene implements Stage {
       if (honey && e.dead) frame = 4;
       else if (honey && e.leap === 'leap') frame = 3;
       else if (e.leap === 'crouch') frame = 2;
+      else if (e.mob === 'angry_bee' || e.mob === 'worker_bee') frame = e.dead ? 0 : Math.floor(this.time.now / 70 + e.spawnX) % 2;
       else if (e.onGround && e.stun <= 0 && Math.abs(e.vx) > 1) frame = Math.floor(this.time.now / 1000 * (honey ? 4 : 6) + e.spawnX) % 2;
       // 웅크릴 때 부들부들 떨림 (점프 예고)
       const shiver = e.leap === 'crouch' ? Math.sin(this.time.now / 25) * 1.5 : 0;
@@ -1983,6 +1990,20 @@ export class GameScene extends Phaser.Scene implements Stage {
       r(8 - k, 30, 8, 12, '#15181d'); r(20 + k, 30, 8, 12, '#15181d');
       r(9 - k, 31, 6, 10, '#6f8f7c'); r(21 + k, 31, 6, 10, '#6f8f7c');
     });
+    // 꿀벌 (들꽃 양봉장, 2026-12-01 임시): 노랑·검정 줄무늬 몸 + 날개 + 침. 0·1 날갯짓. 몬스터 그림은 왼쪽을 봄
+    // 열받은 꿀벌: 빨간 머리띠·찡그린 눈 / 성실한 꿀벌: 작은 밀짚모자
+    const bee = (key: string, angry: boolean) => make(key, 24, 20, (r, f) => {
+      const ol = '#1a1208', y = '#f0c030', k = '#2a1a08', wing = f === 1 ? 2 : 0;
+      r(9, 1 + wing, 8, 6 - wing, ol); r(10, 2 + wing, 6, 4 - wing, '#e8f4ff');
+      r(4, 7, 16, 10, ol); r(5, 8, 14, 8, y); r(10, 8, 2, 8, k); r(14, 8, 2, 8, k);
+      r(19, 11, 4, 2, ol);
+      r(1, 8, 7, 8, ol); r(2, 9, 5, 6, y); r(3, 11, 1, 1, k);
+      if (angry) { r(1, 7, 7, 2, '#d02020'); r(2, 10, 2, 1, k); r(7, 8, 2, 1, '#d02020'); }
+      else { r(0, 6, 9, 2, '#c8a050'); r(2, 3, 5, 3, '#e0c070'); }
+      r(7, 17, 2, 2, ol); r(13, 17, 2, 2, ol);
+    });
+    bee('angry_bee', true);
+    bee('worker_bee', false);
     // 경비기계D: 작은 비행 기계, 프로펠러
     make('guard_d', 24, 18, (r, f) => {
       const p = f === 1 ? 2 : 0;

@@ -18,6 +18,7 @@ import { BOSSES, DIFFICULTIES, DIFFICULTY_ORDER, bossDef } from '@shared/data/bo
 import { PHASES, PHASE_MS, timeInfo } from '@shared/sim/clock';
 import { canAttend, learnable, learned, nextLocked, skillKeyOf, skillLevel, type ActionResult, type MenuAction } from '@shared/rules/progress';
 import type { Session } from '../session/LocalSession';
+import { growthOpen } from '@shared/rules/growth';
 import type { Hud } from '../hud/Hud';
 import { DialogHost, el, esc } from './Dialog';
 import { decorateGear, itemIcon } from './icons';
@@ -194,6 +195,7 @@ export class NpcDialog {
   onCodex = () => {};
   onAchieve = () => {};
   onMount = () => {};
+  onGrowth = () => {};
 
   /** Esc 메뉴 */
   openMenu(onCharSelect: () => void) {
@@ -206,6 +208,8 @@ export class NpcDialog {
     opts.appendChild(el('button', 'opt', '도감', () => { this.host.close(); this.onCodex(); }));
     opts.appendChild(el('button', 'opt', '업적', () => { this.host.close(); this.onAchieve(); }));
     opts.appendChild(el('button', 'opt', '탈 것', () => { this.host.close(); this.onMount(); }));
+    // 전직 뒤 노력형 스펙업 (전직해야 보임)
+    if (growthOpen(this.session.save)) opts.appendChild(el('button', 'opt', '성장', () => { this.host.close(); this.onGrowth(); }));
     opts.appendChild(el('button', 'opt', '🧪 테스트용 기능', () => { this.host.close(); this.openTest(); }));
     opts.appendChild(el('button', 'opt', '캐릭터 선택', () => { this.host.close(); onCharSelect(); }));
     body.appendChild(opts);
@@ -226,6 +230,8 @@ export class NpcDialog {
     opts.appendChild(el('button', 'opt', '⬆️ 레벨 +1', () => this.act({ type: 'debug', what: 'levelUp' })));
     opts.appendChild(el('button', 'opt', '💰 골드 +1000', () => this.act({ type: 'debug', what: 'gold' })));
     opts.appendChild(el('button', 'opt', '💍 개발자의 반지', () => this.act({ type: 'debug', what: 'devRing' })));
+    opts.appendChild(el('button', 'opt', '🎓 전직 갈래 바꾸기 (1→2→3)', () => this.act({ type: 'debug', what: 'advLine' })));
+    opts.appendChild(el('button', 'opt', '🔥 노력치 +1000', () => this.act({ type: 'debug', what: 'growthPts' })));
     opts.appendChild(el('button', 'opt', '⏭️ 생일 준비 시작까지 건너뛰기', () => this.act({ type: 'debug', what: 'skipBirthdayStart' })));
     opts.appendChild(el('button', 'opt', '⏭️ 생일 준비 완료까지 건너뛰기', () => this.act({ type: 'debug', what: 'skipBirthdayDone' })));
     opts.appendChild(el('button', 'opt', '📖 이야기 테스트 초기화', () => this.act({ type: 'debug', what: 'resetStory' })));

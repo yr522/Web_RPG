@@ -39,6 +39,8 @@ export type GameEvent =
   | { type: 'float'; x: number; y: number; text: string; color: string; size?: number; life?: number }
   /** 화면 가운데 큰 글씨 */
   | { type: 'banner'; playerId: EntityId; text: string; color?: string }
+  /** 화면 오른쪽 아래 시스템 로그 한 줄 (경험치·골드·아이템 획득 등, 2026-12-01) */
+  | { type: 'log'; playerId: EntityId; text: string; color?: string }
   /** 몬스터가 맞음 (화면 흔들림·멈칫·번쩍임용) */
   | { type: 'hit'; enemyId: EntityId; heavy: boolean; reaction: boolean }
   /** 이펙트 (검기, 원 퍼짐 등) */

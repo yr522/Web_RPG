@@ -767,6 +767,63 @@ export const TALK_NPCS: Record<string, TalkNpcDef> = {
       },
     ],
   },
+  // ---- 서브퀘스트 「꿀벌 파업」 (2026-12-01, 대사 임시: 서브퀘스트 구상 ⓪ 흐름으로 Claude 가 씀). 이름 미정 ----
+  // 퀘스트가 끝나면 벌집 조각 → 맛있는 꿀 바꿔 주기 (양봉 생활 콘텐츠 입구)
+  beekeeper: {
+    name: '양봉업자',
+    icon: '🐝',
+    guide: true,
+    dialogue: [{ line: '꽃이 좋아야 꿀이 좋지. 요즘 들꽃이 아주 잘 폈어.' }],
+    talks: [
+      {
+        when: { all: [{ quest: 'bd1', state: 'done' }, { quest: 'bee1', state: 'none' }] },
+        steps: [
+          { line: '아이고, 큰일이야 큰일. 우리 벌들이 일을 안 해.' },
+          { line: '무슨 일인데요?', who: 'player' },
+          { line: '꿀케이크 사건 이후로 마을에 소문이 돌았거든. 슬라임 꿀이 벌꿀보다 더 달다고.' },
+          { line: '그 말을 우리 벌들이 들어 버렸지 뭐야. 자존심이 상했는지 머리띠 두르고 파업 중이야.' },
+          { line: '저렇게 열받아서 윙윙대면 나도 못 다가가. 좀 진정시켜 줄 수 있겠나?' },
+          { do: { quest: 'give', id: 'bee1' } },
+        ],
+      },
+      { when: { quest: 'bee1', state: 'active' }, steps: [{ line: '조심해, 열받은 벌은 침이 아주 매워.' }] },
+      {
+        when: { quest: 'bee1', state: 'ready' },
+        steps: [
+          { line: '휴, 이제야 좀 조용하네. 고마워.' },
+          { do: { quest: 'report', id: 'bee1' } },
+          { line: '그런데 말이야, 이 와중에도 혼자 묵묵히 일하는 녀석이 있어. 성실한 꿀벌.' },
+          { line: '그 녀석한테 살살 다가가면 벌집 조각을 나눠 줄 거야. 절대 때리면 안 돼. 걔도 열받으면 끝이야.' },
+          { line: '성실한 녀석이라 아침 출근 시간에 잘 보여. 밤엔 퇴근하고.' },
+          { do: { quest: 'give', id: 'bee2' } },
+        ],
+      },
+      { when: { quest: 'bee2', state: 'active' }, steps: [{ line: '성실한 꿀벌은 아침에 잘 나와. 때리지 말고 살살 다가가.' }] },
+      {
+        when: { quest: 'bee2', state: 'ready' },
+        steps: [
+          { line: '오, 벌집 조각이네! 어디 한번 꿀을 내 볼까.' },
+          { line: '……음! 이 맛이면 슬라임 꿀한테 안 지지!' },
+          { do: { quest: 'report', id: 'bee2' } },
+          { line: '앞으로도 벌집 조각을 가져오면 맛있는 꿀로 바꿔 줄게.' },
+        ],
+      },
+      {
+        when: { all: [{ quest: 'bee2', state: 'done' }, { has: 'honeycomb' }] },
+        steps: [
+          { line: '벌집 조각 가져왔나?' },
+          {
+            choices: [
+              { label: '1개 꿀로 바꾸기', reply: [{ do: { item: 'honeycomb', n: -1 } }, { do: { item: 'tasty_honey', n: 1 } }, { line: '자, 맛있는 꿀이야.' }] },
+              { label: '5개 꿀로 바꾸기', reply: [{ do: { item: 'honeycomb', n: -5 } }, { do: { item: 'tasty_honey', n: 5 } }, { line: '자, 맛있는 꿀 다섯 병.' }] },
+              { label: '다음에', reply: [], end: true },
+            ],
+          },
+        ],
+      },
+      { when: { quest: 'bee2', state: 'done' }, steps: [{ line: '성실한 꿀벌한테 벌집 조각을 받아 오면 맛있는 꿀로 바꿔 줄게.' }] },
+    ],
+  },
   // ---- 영주님의 생일잔치 (2026-11-21, 대사 임시: 유저 줄거리로 Claude 가 씀) ----
   // 마을 아주머니 마샤: 꿀케이크 (bd1)
   masha: {
