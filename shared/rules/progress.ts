@@ -9,6 +9,7 @@ import { craftCollect, craftOrder } from './craft';
 import { alchemyCollect, alchemyOrder } from './alchemy';
 import { SMITH_SHOP } from '../data/craft';
 import { QUESTS, questDef } from '../data/quests';
+import { devSkip } from './devSkip';
 import { enhance, optionUp, repair, reroll } from './gear';
 import { acceptQuest, profQuests, questState, reportQuest, togglePin } from './quests';
 import { applyEffect, findEffect, npcMark, pickTalk } from './story';
@@ -80,7 +81,7 @@ export type MenuAction =
   | { type: 'smithRepair'; uid: number }
   | { type: 'smithReroll'; uid: number }
   | { type: 'smithOptUp'; uid: number; slot: number }
-  | { type: 'debug'; what: 'nextPhase' | 'levelUp' | 'gold' | 'resetStory' | 'devRing' };
+  | { type: 'debug'; what: 'nextPhase' | 'levelUp' | 'gold' | 'resetStory' | 'devRing' | 'skipBirthdayStart' | 'skipBirthdayDone' };
 
 export interface ActionResult {
   ok: boolean;
@@ -408,6 +409,8 @@ export function applyAction(s: SaveData, a: MenuAction, nowMs: number, rng: () =
         s.questPins = s.questPins.filter(id => s.quests[id]?.active);
         return { ok: true, msg: '이야기 초기화' };
       }
+      if (a.what === 'skipBirthdayStart') return devSkip(s, 'birthdayStart');
+      if (a.what === 'skipBirthdayDone') return devSkip(s, 'birthdayDone');
       if (a.what === 'nextPhase') { s.timeOffset += timeInfo(nowMs).remain + 50; return { ok: true }; }
       if (a.what === 'devRing') return addItem(s, 'dev_ring') ? { ok: true, msg: '개발자의 반지' } : fail(BAG_FULL);
       if (a.what === 'gold') { s.gold += 1000; return { ok: true, msg: '+1000 G' }; }
