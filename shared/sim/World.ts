@@ -1480,20 +1480,18 @@ export class World implements SkillWorld {
     }
   }
 
-  /** 마기 기둥: 솟은 뒤 pillarStay 초 동안 서 있고, 닿으면(기둥마다 플레이어 한 번) 공중으로 날아감 + 최대 HP 비율 피해 (방어력 무시) */
+  /** 마기 기둥 (일발형): 솟는 순간 그 자리에 있던 플레이어는 공중으로 날아감 + 최대 HP 비율 피해 (방어력 무시). 잠깐 남았다 사라짐 */
   private stepPillars(dt: number) {
     const T = TRUE_CORVUS;
     for (const pl of this.pillars) {
       const was = pl.t;
       pl.t += dt;
-      if (pl.t < T.pillarWarn) continue;
-      if (was < T.pillarWarn) this.events.push({ type: 'shake', amount: 5 });
-      // 서 있는 동안 (사라지기 직전 0.4초는 빼고) 닿은 플레이어
-      if (pl.t > T.pillarWarn + T.pillarStay - 0.4) continue;
-      pl.hit ??= new Set();
+      if (pl.t < T.pillarWarn || was >= T.pillarWarn) continue;
+      this.events.push({ type: 'shake', amount: 5 });
+      pl.hit = new Set();
       const area = { x: pl.x - T.pillarW / 2, y: (this.map.top ?? 0) - 200, w: T.pillarW, h: GROUND_Y + 200 };
       for (const p of this.players.values()) {
-        if (pl.hit.has(p.id) || p.data.riding || p.downT > 0 || !overlaps(p, area) || (p.invT > 0 && !p.touchInv) || (p.action && p.action.inv)) continue;
+        if (p.data.riding || p.downT > 0 || !overlaps(p, area) || (p.invT > 0 && !p.touchInv) || (p.action && p.action.inv)) continue;
         pl.hit.add(p.id);
         this.hurtPlayer(p, Math.round(p.stats.maxHp * T.pillarHpPct), Math.sign(cx(p) - pl.x) || 1, true);
         p.vy = T.pillarLift; p.onGround = false; p.vx *= 0.3;

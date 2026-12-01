@@ -743,26 +743,30 @@ describe('「(진) 코르버스」 (1장 Q16, 2026-12-01)', () => {
     }
     expect(ends.size).toBeGreaterThanOrEqual(1);
   });
-  it('마기 기둥: 3초 서 있고, 기둥마다 한 번만 맞음 · 날아오르는 높이는 코르버스 키 안팎', () => {
-    const { w, p, e } = setup();
-    toP2(w, e);
-    e.pillarT = 99; e.legendT = 99; e.leapCd = 99;
-    const T = TRUE_CORVUS;
-    p.x = 400; p.invT = 0;
-    (w as unknown as { pillars: { x: number; t: number }[] }).pillars.push({ x: 1000, t: 0 });
-    let top = p.y;
-    for (let i = 0; i < (T.pillarWarn + 2.5) / TICK; i++) { e.pillarT = 99; w.step(new Map()); }
-    expect(w.pillars.length).toBe(1);
-    p.x = 1000 - p.w / 2; p.invT = 0; p.y = GROUND_Y - p.h; p.vy = 0;
-    const hp0 = p.hp, y0 = p.y;
-    let hits = 0;
-    for (let i = 0; i < 0.35 / TICK; i++) { e.pillarT = 99; const h = p.hp; w.step(new Map()); if (p.hp < h) hits++; top = Math.min(top, p.y); }
-    expect(hits).toBe(1);
-    expect(p.hp).toBeLessThan(hp0);
-    expect(y0 - top).toBeLessThan(MONSTERS.true_corvus.h * 1.25);
-    expect(y0 - top).toBeGreaterThan(MONSTERS.true_corvus.h * 0.6);
-    for (let i = 0; i < 1 / TICK; i++) { e.pillarT = 99; w.step(new Map()); }
-    expect(w.pillars.length).toBe(0);
+  it('마기 기둥은 일발형: 솟는 순간 그 자리에 있으면 한 번 맞고 코르버스 키 안팎으로 뜸, 피하면 안 맞음, 곧 사라짐', () => {
+    for (const stay of [true, false]) {
+      const { w, p, e } = setup();
+      toP2(w, e);
+      e.pillarT = 99; e.legendT = 99; e.leapCd = 99;
+      const T = TRUE_CORVUS;
+      p.invT = 0; p.x = 1000 - p.w / 2; p.y = GROUND_Y - p.h; p.vy = 0;
+      (w as unknown as { pillars: { x: number; t: number }[] }).pillars.push({ x: 1000, t: 0 });
+      const hp0 = p.hp, y0 = p.y;
+      let top = p.y, hits = 0;
+      for (let i = 0; i < (T.pillarWarn + 0.6) / TICK; i++) {
+        e.pillarT = 99; e.legendT = 99; e.leapCd = 99;
+        if (!stay && i * TICK < T.pillarWarn - 0.1) p.x = 300;
+        const h = p.hp; w.step(new Map()); if (p.hp < h) hits++;
+        top = Math.min(top, p.y);
+      }
+      expect(w.pillars.length).toBe(0);
+      if (stay) {
+        expect(hits).toBe(1);
+        expect(p.hp).toBeLessThan(hp0);
+        expect(y0 - top).toBeLessThan(MONSTERS.true_corvus.h * 1.25);
+        expect(y0 - top).toBeGreaterThan(MONSTERS.true_corvus.h * 0.6);
+      } else expect(hits).toBe(0);
+    }
   });
   it('HP 절반 아래로 → 2페이즈 (느려짐), 이야기로 깰 때만 컷신', () => {
     for (const coop of [false, true]) {

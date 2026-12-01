@@ -277,11 +277,11 @@ export const GOLEM_NORMAL = {
 export const CORVUS_AI = {
   every: [2, 3] as const,
   slashRange: 130,
-  slashWindup: 0.4, slashW: 120, slashH: 170, slashDmg: 40, slashRecover: 0.45,
-  lungeWindup: 1.3, lungeAir: 0.55, lungeMax: 560, lungeW: 180, lungeH: 120, lungeDmg: 48, lungeRecover: 0.6,
+  slashWindup: 0.4, slashW: 120, slashH: 170, slashDmg: 60, slashRecover: 0.45,
+  lungeWindup: 1.3, lungeAir: 0.55, lungeMax: 560, lungeW: 180, lungeH: 120, lungeDmg: 72, lungeRecover: 0.6,
   /** 부메랑은 시간제: 이 간격마다 (다른 패턴 사이 쉬는 시간이 끝난 뒤) */
   boomEvery: [7, 10] as const,
-  boomWindup: 0.9, boomRange: 0.5, boomSpeed: 540, boomTop: 64, boomBottom: 34, boomSize: 22, boomDmg: 36, boomRecover: 0.3,
+  boomWindup: 0.9, boomRange: 0.5, boomSpeed: 540, boomTop: 64, boomBottom: 34, boomSize: 22, boomDmg: 54, boomRecover: 0.3,
   nearSlash: 0.6,
 };
 /**
@@ -289,7 +289,7 @@ export const CORVUS_AI = {
  * 1페이즈: 그대로, 단 달려들기는 3연타 (lungeHits 번, lungeGap 초 간격으로 찌름 → 공격 중인 시간이 길어 오히려 쉬움)
  * HP 가 p2At 아래로 처음 내려가면 2페이즈 (이야기로 처음 깰 때는 컷신 c1_true_p2). 이동 속도 × p2Speed
  * 2페이즈:
- *  ① 마기 기둥: 패턴과 따로 pillarEvery 초마다 pillarN 개 랜덤 자리, 예고 pillarWarn 뒤 솟아서 pillarStay 초 동안 서 있음 (폭 pillarW). 닿으면(기둥마다 한 번) 공중으로 코르버스 키 높이쯤 날아감 + 최대 HP × pillarHpPct
+ *  ① 마기 기둥: 패턴과 따로 pillarEvery 초마다 pillarN 개 랜덤 자리, 예고 pillarWarn 뒤 솟는 순간(일발형, pillarStay 초 남았다 사라짐) 그 자리에 있으면 (폭 pillarW) 공중으로 코르버스 키 높이쯤 날아감 + 최대 HP × pillarHpPct
  *  ② 끌어당기기: 플레이어가 pullFrom 보다 멀면 (쿨 pullCd) 손짓 예고 pullWindup → 코앞까지 끌어당김, 피해 없음
  *  ③ 휘두르기·달려들기·부메랑 강화 (예고 × p2Windup, 피해 × p2Dmg, 부메랑은 양쪽으로)
  *  ④ 전설행동 「(이름 없음)」: legendEvery 초마다. 붉은 오라 → 맵 왼쪽·오른쪽 끝으로 달려감 → 전방 맵 전체 바닥 예고 → 팔 들고(legendRaise) 내려찍기 2번 (간격 legendGap),
@@ -301,7 +301,7 @@ export const CORVUS_AI = {
 export const TRUE_CORVUS = {
   lungeHits: 3, lungeGap: 0.32,
   p2At: 0.5, p2Speed: 0.6, p2Windup: 0.8, p2Dmg: 1.25,
-  pillarEvery: [2.5, 4] as const, pillarN: [1, 2] as const, pillarWarn: 0.9, pillarW: 84, pillarStay: 3, pillarHpPct: 0.5, pillarLift: -670,
+  pillarEvery: [2.5, 4] as const, pillarN: [1, 2] as const, pillarWarn: 0.9, pillarW: 84, pillarStay: 0.45, pillarHpPct: 0.3, pillarLift: -670,
   pullFrom: 340, pullCd: [8, 11] as const, pullWindup: 1.1, pullStop: 70,
   /** 끌어당기기: 손을 뻗고 떨다가(pullWindup) → pullDrag 초 동안 점점 빨리 끌려감 (px/s: 시작도 플레이어 걷는 속도(260)보다 빨라서 반대로 걸어도 끌려가고, 끝으로 갈수록 빨려듦) */
   pullDrag: 1.8, pullV0: 280, pullV1: 900,

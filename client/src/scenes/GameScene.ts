@@ -1330,8 +1330,8 @@ export class GameScene extends Phaser.Scene implements Stage {
     for (const pl of world.pillars) {
       const k = pl.t - TRUE_CORVUS.pillarWarn;
       if (k < 0) continue;
-      // 솟았다가 pillarStay 초 서 있고 마지막 0.4초에 사라짐
-      const a = Math.min(1, (TRUE_CORVUS.pillarStay - k) / 0.4), w = TRUE_CORVUS.pillarW, h = Math.min(1, k / 0.08) * 380;
+      // 솟는 순간 번쩍하고 pillarStay 초 동안 사라짐
+      const a = 1 - k / TRUE_CORVUS.pillarStay, w = TRUE_CORVUS.pillarW, h = Math.min(1, k / 0.08) * 380;
       g.fillStyle(0x2a0a3a, 0.85 * a).fillRect(pl.x - w / 2, GROUND_Y - h, w, h);
       g.fillStyle(0x9040ff, 0.5 * a).fillRect(pl.x - w / 4, GROUND_Y - h, w / 2, h);
     }
