@@ -8,7 +8,8 @@ import { DRAW_START_TIME } from '@shared/sim/skills/archer';
 import bodyUrl from '../../../assets/img/sprites/bones/player_bone_walk_body_true.png';
 import headUrl from '../../../assets/img/sprites/bones/player_bone_walk_head_true.png';
 import armUrl from '../../../assets/img/sprites/bones/player_bone_walk_front_arm_true.png';
-import { SKIN, eyeCanvas, skinCanvas } from './skin';
+import { SKIN, clothCanvas, eyeCanvas, hoodCanvas, skinCanvas } from './skin';
+import { itemDef, type EquipSlot } from '@shared/data/items';
 import { DEFAULT_FACE, FACES, isFace, type FaceId } from '@shared/data/looks';
 import swordsmanFace from '../../../assets/img/sprites/players/faces/001_swordsman/swordsman_face.png';
 import swordsmanEyes from '../../../assets/img/sprites/players/faces/001_swordsman/swordsman_eyes.png';
@@ -97,6 +98,32 @@ function ensureSkin(scene: Phaser.Scene, cls: ClassId): boolean {
   }
   return true;
 }
+/** 프레임 칸을 나눈 캔버스 그림 등록 */
+function addSheet(scene: Phaser.Scene, key: string, c: HTMLCanvasElement) {
+  const tex = scene.textures.addCanvas(key, c)!;
+  const cols = Math.floor(c.width / CELL), rows = Math.floor(c.height / CELL);
+  for (let i = 0; i < cols * rows; i++) tex.add(i, 0, (i % cols) * CELL, Math.floor(i / cols) * CELL, CELL, CELL);
+  tex.setFilter(Phaser.Textures.FilterMode.NEAREST);
+}
+/** 치장 임시 그림 (2026-12-01): 상의 = 몸·앞팔을 그 색으로, 모자 = 머리에 씌우는 후드. 색마다 처음 쓸 때 만듦 */
+function ensureCloth(scene: Phaser.Scene, part: Part, hex: string): string {
+  const key = `pl_${part}_cloth_${hex}`;
+  if (!scene.textures.exists(key)) addSheet(scene, key, clothCanvas(scene.textures.get(texKey(part)).getSourceImage() as HTMLImageElement, hex));
+  return key;
+}
+function ensureHood(scene: Phaser.Scene, hex: string): string {
+  const key = `pl_hood_${hex}`;
+  if (!scene.textures.exists(key)) addSheet(scene, key, hoodCanvas(scene.textures.get(texKey('head')).getSourceImage() as HTMLImageElement, hex, CELL));
+  return key;
+}
+/** 치장 칸에 낀 물건의 임시 그림 색 */
+function lookColor(data: { looks?: Partial<Record<EquipSlot, number>>; bag?: ({ id: string; uid?: number } | null)[] }, slot: EquipSlot): string | null {
+  const uid = data.looks?.[slot];
+  if (uid === undefined || !data.bag) return null;
+  const e = data.bag.find(b => b?.uid === uid);
+  return (e && itemDef(e.id)?.lookColor) ?? null;
+}
+
 /** 모션 + 그 모션 안의 프레임 → 그림 전체에서의 칸 번호 */
 export const cellIndex = (sheet: SheetName, frame: number) => SHEETS[sheet] * SHEET_COLS + frame;
 
@@ -193,6 +220,8 @@ export class PlayerAvatar {
   private face: Phaser.GameObjects.Sprite;
   private hair: Phaser.GameObjects.Sprite;
   private eyes: Phaser.GameObjects.Sprite;
+  /** 치장 모자 (임시 후드) */
+  private hood: Phaser.GameObjects.Sprite;
   private loop: LoopName = 'idle';
   private t = 0;
   /** 마지막으로 보여 준 공격 그림 (공격 직후 쉬는 시간 동안 유지) */
@@ -210,10 +239,11 @@ export class PlayerAvatar {
     this.face = scene.add.sprite(0, 0, texKey('head'), 0).setOrigin(FOOT_X / CELL, FOOT_Y / CELL).setVisible(false);
     this.eyes = scene.add.sprite(0, 0, texKey('head'), 0).setOrigin(FOOT_X / CELL, FOOT_Y / CELL).setVisible(false);
     this.hair = scene.add.sprite(0, 0, texKey('head'), 0).setOrigin(FOOT_X / CELL, FOOT_Y / CELL).setVisible(false);
+    this.hood = scene.add.sprite(0, 0, texKey('head'), 0).setOrigin(FOOT_X / CELL, FOOT_Y / CELL).setVisible(false);
     // 컨테이너의 (0,0) = 발 기준점. 좌우 반전은 컨테이너 배율을 뒤집어서 기준점 그대로 뒤집는다.
-    // 순서: 몸 · 머리(뼈대) · 얼굴 · 눈동자 · 앞머리 · 앞팔
+    // 순서: 몸 · 머리(뼈대) · 얼굴 · 눈동자 · 앞머리 · 모자(치장) · 앞팔
     const [body, head, arm] = this.parts;
-    this.root = scene.add.container(0, 0, [body, head, this.face, this.eyes, this.hair, arm]).setScale(AVATAR_SCALE);
+    this.root = scene.add.container(0, 0, [body, head, this.face, this.eyes, this.hair, this.hood, arm]).setScale(AVATAR_SCALE);
   }
 
   /** 마지막 공격 그림 줄 (공격 뒤 쉬는 동안 그대로) */
@@ -241,8 +271,9 @@ export class PlayerAvatar {
     }
     const cell = cellIndex(pose.sheet, pose.frame), cls = me.data.cls;
     const skinned = ensureSkin(this.root.scene, cls);
+    const top = lookColor(me.data, 'top'), hat = lookColor(me.data, 'hat');
     PARTS.forEach((part, i) => {
-      const key = skinned ? skinKey(part, cls) : texKey(part), sp = this.parts[i];
+      const key = top && part !== 'head' ? ensureCloth(this.root.scene, part, top) : skinned ? skinKey(part, cls) : texKey(part), sp = this.parts[i];
       if (sp.texture.key !== key) sp.setTexture(key, cell);
       else sp.setFrame(cell);
     });
@@ -251,7 +282,8 @@ export class PlayerAvatar {
     const layers: [Phaser.GameObjects.Sprite, string | null][] = [
       [this.face, f ? faceKey(f) : null],
       [this.eyes, f ? ensureEyes(this.root.scene, f, me.data.eyeColor) : null],
-      [this.hair, LOOKS[cls]?.hair ? lookKey(cls, 'hair') : null],
+      [this.hair, LOOKS[cls]?.hair && !hat ? lookKey(cls, 'hair') : null],
+      [this.hood, hat ? ensureHood(this.root.scene, hat) : null],
     ];
     for (const [sp, key] of layers) {
       const has = !!key && this.root.scene.textures.get(key).has(String(cell));

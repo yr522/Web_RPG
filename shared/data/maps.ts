@@ -35,7 +35,8 @@ export type MapId = 'school' | 'field' | 'field2' | 'crossroad' | 'guard_a' | 'g
   | 'school_hall' | 'school_hallway' | 'classroom_sword' | 'classroom_magic' | 'classroom_bow' | 'my_workshop' | 'road'
   | 'dungeon1' | 'dungeon2' | 'dungeon3' | 'training' | 'town' | 'honey_field' | 'gather_test'
   | 'auditorium' | 'training_wing' | 'training_room' | 'training_joint' | 'training_joint2'
-  | 'swamp' | 'mine_entry' | 'mine_mid' | 'refinery';
+  | 'swamp' | 'mine_entry' | 'mine_mid' | 'refinery'
+  | 'hideout_gate' | 'hideout' | 'hideout_back';
 
 export interface MapDef {
   name: string;
@@ -85,6 +86,11 @@ export interface MapDef {
   clearReward?: { gold: number; exp: number };
   /** 들어오면 컷신 (위에서부터 처음 맞는 것 하나). 컷신 안 효과로 조건이 바뀌게 해서 한 번만 나오게 */
   enterScene?: { when: Cond; cutscene: string }[];
+  /**
+   * 변장 검사 (2026-12-01 까마귀단 아지트): when 이 안 맞으면(변장을 벗으면) 가장 가까운 NPC 가 say 를 외치고 to·toX 로 쫓아냄.
+   * 컷신 중에는 안 함
+   */
+  dress?: { when: Cond; to: MapId; toX: number; say: string; /** 외치는 NPC 후보 (없으면 아무나) */ by?: string[] };
   /** 동급생 둘(내 직업이 아닌 두 직업)이 같이 싸움 (무적, 수치 allies.ts) */
   allies?: boolean;
   platforms: Platform[];
@@ -189,6 +195,10 @@ const STOLEN: [string, number, number | undefined, string][] = [
 ];
 /** 1장 광산 뒷갱도 중층: 마나폰이 나타나는 빈 발판 (가운데, 발 높이) */
 const MID_PHONE = { x: 860, y: 340 };
+/** 까마귀단 아지트 생활구역: 폭, 외곽 입구에서 들어오는 자리 (오른쪽 끝) */
+const HIDEOUT = { width: 2000, gate: 1840 };
+/** 아지트 변장: 까마귀단 후드·유니폼 둘 다 치장 칸에 낌 */
+export const CROW_DRESS: Cond = { all: [{ wear: 'crow_hood' }, { wear: 'crow_uniform' }] };
 /** 원소 슬라임 서식지 왼쪽 위 발판 (꿀 슬라임 서식지 포탈) */
 const FIELD2_HONEY = { x: 40, y: 240, w: 170, portal: 110 };
 /** 학교 복도 그림 속 강의실 문 자리 (왼쪽부터 검술과 · 마법학과 · 궁술과 · 나중 직업 2개) */
@@ -497,11 +507,15 @@ export const MAPS: Record<MapId, MapDef> = {
     platforms: [{ x: 560, y: 360, w: 200 }, { x: 900, y: 300, w: 180 }],
     portals: [
       { x: 70, to: 'swamp', toX: 1560, label: '안개 늪지대' },
+      // 1장 중부: 출입구 바로 뒤 숲 = 까마귀단 아지트 (Q11 뒤)
+      { x: 330, to: 'hideout_gate', toX: 1260, label: '까마귀단 아지트', when: { quest: 'c1q11', state: 'done' } },
       { x: 1430, to: 'mine_mid', toX: 140, label: '광산 뒷갱도 중층', when: { quest: 'c1q5', state: 'done' } },
     ],
     npcs: [
       { id: 'liam', x: 240, when: { all: [{ quest: 'c1q4', state: 'done' }, { not: { quest: 'c1q5', state: 'done' } }] } },
       { id: 'mine_lever', x: 1300 },
+      // Q11: 바위에 걸터앉아 기다리는 녹스
+      { id: 'nox', x: 220, when: { any: [{ quest: 'c1q11', state: 'active' }, { quest: 'c1q11', state: 'ready' }] } },
     ],
     signs: [],
     spawns: [
@@ -537,6 +551,52 @@ export const MAPS: Record<MapId, MapDef> = {
     npcs: [{ id: 'garon', x: 300 }, { id: 'selena', x: 380 }, { id: 'refinery_phone', x: 450 }, { id: 'suna', x: 520 }],
     signs: [],
     spawns: [],
+  },
+  // ---- 메인스토리 1장 중부 「까마귀단 아지트」 (2026-12-01). 배경 그림 없음 → 색만 ----
+  // 외곽 입구: 위장 천막·낡은 목책. 오른쪽 = 광산 출입구 쪽, 왼쪽 = 생활구역 (변장을 마친 뒤)
+  hideout_gate: {
+    name: '까마귀단 아지트 외곽 입구', width: 1400, safe: true, bgColor: 0x1e2a1e,
+    platforms: [],
+    portals: [
+      { x: 1330, to: 'mine_entry', toX: 400, label: '광산 뒷갱도 초입' },
+      { x: 70, to: 'hideout', toX: HIDEOUT.gate, label: '아지트 생활구역', when: { quest: 'c1q12a', state: 'done' } },
+    ],
+    npcs: [{ id: 'nox', x: 300, when: { any: [{ quest: 'c1q12a', state: 'active' }, { quest: 'c1q12a', state: 'ready' }] } }],
+    signs: [],
+    spawns: [],
+    enterScene: [{ when: { all: [{ quest: 'c1q11', state: 'done' }, { quest: 'c1q12a', state: 'none' }] }, cutscene: 'c1_gate' }],
+  },
+  // 생활구역: 서브 마을처럼 돌아다니는 곳. 변장(후드·유니폼)을 벗으면 단원이 입구로 쫓아냄. 왼쪽 끝 = 뒷길 (열쇠를 얻은 뒤)
+  hideout: {
+    name: '까마귀단 아지트', width: HIDEOUT.width, safe: true, bgColor: 0x2a2620,
+    platforms: [{ x: 760, y: 360, w: 220 }],
+    portals: [
+      { x: HIDEOUT.gate + 60, to: 'hideout_gate', toX: 140, label: '외곽 입구' },
+      { x: 90, to: 'hideout_back', toX: 140, label: '아지트 뒷길', when: { quest: 'c1q12b', state: 'done' } },
+    ],
+    npcs: [
+      { id: 'crow_guard', x: HIDEOUT.gate - 80 },
+      { id: 'crow_supplier', x: 1500 },
+      { id: 'crow_folded', x: 1250 },
+      { id: 'crow_grumble', x: 1060 },
+      { id: 'crow_old', x: 640 },
+      { id: 'crow_young', x: 420 },
+      { id: 'bram', x: 860, y: 360 },
+      { id: 'nox', x: 1700, when: { any: [{ quest: 'c1q12b', state: 'active' }, { quest: 'c1q12b', state: 'ready' }] } },
+    ],
+    signs: [],
+    spawns: [],
+    dress: { when: CROW_DRESS, to: 'hideout_gate', toX: 160, say: '넌 뭐야?!', by: ['crow_guard', 'crow_folded', 'crow_grumble', 'crow_old', 'crow_young'] },
+  },
+  // 뒷길: 나무뿌리·덤불 샛길, 끝은 무너진 목책으로 막힘 (못 지나감). Q13 컷신에서 화살이 개구멍을 알려 줌
+  hideout_back: {
+    name: '까마귀단 아지트 뒷길', width: 1300, walk: [0, 1180], safe: true, bgColor: 0x16201a,
+    platforms: [],
+    portals: [{ x: 70, to: 'hideout', toX: 160, label: '아지트 생활구역' }],
+    npcs: [{ id: 'nox', x: 260, when: { quest: 'c1q13', state: 'active' } }],
+    signs: [],
+    spawns: [],
+    enterScene: [{ when: { all: [{ quest: 'c1q13', state: 'active' }, { flag: 'c1_hole', lt: 1 }] }, cutscene: 'c1_back' }],
   },
   gather_test: {
     name: '채집 공간', width: GATHER_MAP.width, safe: true, top: -150, bgColor: 0x24302a,

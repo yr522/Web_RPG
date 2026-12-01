@@ -354,6 +354,44 @@ describe('메인스토리 1장 상부: 습격 → Q1 ~ Q5', () => {
       expect(questState(s, 'c1q10')).toBe('ready');
       talk(s, 'bed');
       expect(questState(s, 'c1q10')).toBe('done');
+      // ---- 1장 중부 (2026-12-01) ----
+      // Q11: 다음 날 광산 출입구의 녹스 → 물건 반환 → 아지트 길이 열림
+      expect(questState(s, 'c1q11')).toBe('active');
+      s.map = 'mine_entry'; questsOnVisit(s, 'mine_entry');
+      expect(visible(s, 'mine_entry', 'nox')).toBe(true);
+      talk(s, 'nox');
+      expect(questState(s, 'c1q11')).toBe('done');
+      expect(s.flags.c1_stolen).toBe(2);
+      expect(visible(s, 'mine_entry', 'nox')).toBe(false);
+      expect(mapPortals(s, 'mine_entry').some(pt => pt.to === 'hideout_gate')).toBe(true);
+      // Q12-1: 외곽 입구 컷신에서 후드·유니폼 → 둘 다 치장 칸에 끼고 녹스 → Q12-2
+      enterScenes(s, 'hideout_gate');
+      expect(questState(s, 'c1q12a')).toBe('active');
+      expect(countItem(s, 'crow_hood')).toBe(1);
+      expect(mapPortals(s, 'hideout_gate').some(pt => pt.to === 'hideout')).toBe(false);
+      talk(s, 'nox');
+      expect(questState(s, 'c1q12a')).toBe('active');
+      const wear = (id: string) => applyAction(s, { type: 'equip', index: s.bag.findIndex(e => e?.id === id) }, 0);
+      wear('crow_hood');
+      expect(checkCond(s, MAPS.hideout.dress!.when)).toBe(false);
+      wear('crow_uniform');
+      expect(checkCond(s, MAPS.hideout.dress!.when)).toBe(true);
+      talk(s, 'nox');
+      expect(questState(s, 'c1q12a')).toBe('done');
+      expect(questState(s, 'c1q12b')).toBe('ready');
+      expect(mapPortals(s, 'hideout_gate').some(pt => pt.to === 'hideout')).toBe(true);
+      // Q12-2: 브람 야바위 → 열쇠 → Q13
+      expect(visible(s, 'hideout', 'nox')).toBe(true);
+      talk(s, 'bram');
+      expect(questState(s, 'c1q12b')).toBe('done');
+      expect(countItem(s, 'storage_key')).toBe(1);
+      expect(questState(s, 'c1q13')).toBe('active');
+      // Q13: 뒷길에 들어가면 화살 컷신
+      enterScenes(s, 'hideout_back');
+      expect(questState(s, 'c1q13')).toBe('done');
+      // 치장을 낀 채로는 못 버림
+      expect(applyAction(s, { type: 'unlook', slot: 'hat' }, 0).ok).toBe(true);
+      expect(checkCond(s, MAPS.hideout.dress!.when)).toBe(false);
     });
   }
   it('직업마다 자기 소중한 물건 대사만 나옴', () => {

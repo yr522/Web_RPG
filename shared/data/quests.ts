@@ -260,7 +260,28 @@ export const QUESTS: QuestDef[] = [
   },
   {
     id: 'c1q10', name: '저마다의 밤', main: true, desc: '기숙사 방으로 돌아가서 쉬자.', giver: 'self', where: 'dorm',
-    goals: [{ kind: 'talk', npc: 'bed' }], reward: { exp: 200 },
+    goals: [{ kind: 'talk', npc: 'bed' }], reward: { exp: 200 }, next: 'c1q11',
+  },
+
+  // ---- 메인스토리 1장 중부 「까마귀단 아지트」 (2026-12-01, 유저 시나리오 document/scenario/메인스토리 1장 중후반부 초안). 목표 Lv 12 → 14 ----
+  // 사냥이 거의 없어서 레벨은 보상 EXP 로 (보상 임시). 장면 대화는 c1_scene, 녹스 대사는 npcs.ts nox
+  {
+    id: 'c1q11', name: '불청객의 거래 제안', main: true, desc: '탈출 때 한 약속대로, 안개 늪지대 끝 샛길을 지나 광산 출입구에서 기다리는 녹스를 만나자.', giver: 'nox', where: 'mine_entry',
+    goals: [{ kind: 'visit', map: 'mine_entry' }, { kind: 'talk', npc: 'nox' }], reward: { exp: 800, gold: 1000 },
+  },
+  {
+    // 받을 때 후드·유니폼을 줌 (아지트 외곽 입구 컷신 c1_gate)
+    id: 'c1q12a', name: '신입 단원 위장 잠입 대작전', main: true, desc: '녹스가 준 까마귀단 후드와 유니폼을 치장 칸에 끼고 녹스에게 말을 걸자.', giver: 'nox', where: 'hideout_gate',
+    start: { items: [{ id: 'crow_hood', n: 1 }, { id: 'crow_uniform', n: 1 }] },
+    goals: [{ kind: 'flags', flags: ['c1_disguise'], label: '까마귀단 후드·유니폼 착용 (치장) 후 녹스에게 말 걸기' }], reward: { exp: 600 },
+  },
+  {
+    id: 'c1q12b', name: '브람의 야바위', main: true, desc: '안쪽 창고 열쇠를 가진 브람의 정신을 팔아 주자. 아지트 안에서는 변장을 벗지 말 것.', giver: 'nox', where: 'hideout',
+    goals: [{ kind: 'talk', npc: 'bram' }], reward: { exp: 1000, gold: 1500 },
+  },
+  {
+    id: 'c1q13', name: '아지트 뒷길', main: true, desc: '녹스가 아는 아지트 뒷길로 돌아서 안쪽 창고 진입로까지 가자.', giver: 'nox', where: 'hideout_back',
+    goals: [{ kind: 'flags', flags: ['c1_hole'], label: '안쪽 창고 진입로 도달' }], reward: { exp: 600 },
   },
 
   // ---- 교수님 일일 퀘스트 (2026-11-21, 예전 반복 퀘스트 q1·q2 대신. 범용 하나: 아무 몬스터나. 마릿수·보상 임시) ----

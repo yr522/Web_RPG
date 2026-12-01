@@ -2,7 +2,7 @@
 //
 // 가방은 BAG_SIZE 칸짜리 고정 배열. 빈 칸은 null 로 남는다 (자동 정렬은 정렬 버튼을 눌렀을 때만).
 // 장비는 껴도 가방에서 사라지지 않고 자리를 차지한다. 장비창은 "어느 장비(uid)를 끼고 있는지"만 기억한다.
-import { BAG_SIZE, STORAGE_SIZE, BONUS_NAMES, EQUIP_SLOTS, ITEMS, canWear, isGear, itemDef, sellPrice, type BonusId, type EquipSlot, type ItemKind } from '../data/items';
+import { BAG_SIZE, STORAGE_SIZE, BONUS_NAMES, EQUIP_SLOTS, ITEMS, canWear, isGear, itemDef, lookFits, sellPrice, type BonusId, type EquipSlot, type ItemKind } from '../data/items';
 import type { StatId } from '../data/classes';
 import type { OptionId } from '../data/gear';
 import { itemBonus } from './gear';
@@ -34,7 +34,7 @@ export const emptyStorage = (): Bag => Array.from({ length: STORAGE_SIZE }, () =
 export function depositItem(s: SaveData, box: Bag, index: number): { ok: boolean; msg?: string } {
   const e = s.bag[index];
   if (!e) return { ok: false };
-  if (e.uid !== undefined && equippedSlot(s, e.uid)) return { ok: false, msg: '끼고 있는 장비는 못 맡겨' };
+  if (e.uid !== undefined && isWorn(s, e.uid)) return { ok: false, msg: '끼고 있는 장비는 못 맡겨' };
   const same = stackable(e.id) ? box.find(x => x?.id === e.id) : undefined;
   if (same) same.n += e.n;
   else {
@@ -121,6 +121,42 @@ export function equippedEntry(s: SaveData, slot: EquipSlot): BagEntry | null {
 function unequipUid(s: SaveData, uid: number) {
   const slot = equippedSlot(s, uid);
   if (slot) delete s.equip[slot];
+  const ls = lookSlot(s, uid);
+  if (ls) delete s.looks[ls];
+}
+
+/** 이 치장을 끼고 있는 치장 칸 (안 끼고 있으면 null) */
+export function lookSlot(s: SaveData, uid: number | undefined): EquipSlot | null {
+  if (uid === undefined) return null;
+  for (const slot of Object.keys(EQUIP_SLOTS) as EquipSlot[]) if (s.looks?.[slot] === uid) return slot;
+  return null;
+}
+/** 장비나 치장으로 끼고 있는지 (버리기·팔기·맡기기 막음) */
+export const isWorn = (s: SaveData, uid: number | undefined) => !!equippedSlot(s, uid) || !!lookSlot(s, uid);
+/** 치장 칸에 낀 가방 물건 */
+export function lookEntry(s: SaveData, slot: EquipSlot): BagEntry | null {
+  const uid = s.looks?.[slot];
+  return uid === undefined ? null : s.bag.find(e => e?.uid === uid) ?? null;
+}
+/** 이 치장 물건(id)을 끼고 있는지 */
+export const wearingLook = (s: SaveData, id: string) => (Object.keys(EQUIP_SLOTS) as EquipSlot[]).some(slot => lookEntry(s, slot)?.id === id);
+
+/** 가방 index 칸의 치장을 치장 칸 slot 에 (끌어다 놓기·두 번 누르기). slot 이 없으면 그 부위 칸. 부위가 안 맞으면 '' */
+export function lookTo(s: SaveData, index: number, slot?: EquipSlot): string | null {
+  const e = Number.isInteger(index) ? s.bag[index] : null, d = e && itemDef(e.id);
+  if (!e || !d?.look || e.uid === undefined) return '';
+  const want = slot ?? (d.look === 'ring' ? (s.looks.ring1 === undefined ? 'ring1' : 'ring2') : d.look);
+  if (!lookFits(d.look, want)) return '';
+  const cur = lookSlot(s, e.uid);
+  if (cur) delete s.looks[cur];
+  s.looks[want] = e.uid;
+  return null;
+}
+
+export function unlook(s: SaveData, slot: EquipSlot): string | null {
+  if (s.looks[slot] === undefined) return '빈 칸이야';
+  delete s.looks[slot];
+  return null;
 }
 
 export const CANT_WEAR = '이 직업은 착용할 수 없는 장비야';
@@ -140,6 +176,12 @@ export function heldTool(s: SaveData): BagEntry | null {
 /** 가방 index 칸의 장비: 안 끼고 있으면 끼고, 끼고 있으면 벗는다. 그 부위에 있던 장비는 벗겨진다 */
 export function toggleEquip(s: SaveData, index: number): string | null {
   const e = s.bag[index], d = e && itemDef(e.id);
+  // 치장: 끼고 있으면 벗고, 아니면 그 부위 치장 칸에
+  if (e && d?.look && e.uid !== undefined) {
+    const ls = lookSlot(s, e.uid);
+    if (ls) { delete s.looks[ls]; return null; }
+    return lookTo(s, index) || null;
+  }
   if (!e || !d?.part || e.uid === undefined) return '장착할 수 없는 물건이야';
   if (equippedSlot(s, e.uid)) { unequipUid(s, e.uid); return null; }
   if (!canWear(d, s.cls)) return CANT_WEAR;
@@ -176,7 +218,7 @@ export function equipTo(s: SaveData, index: number, slot: EquipSlot): string | n
 /** 가방 index 칸에서 n 개 꺼낸다 (바닥에 버리기, 없으면 전부). 끼고 있는 장비는 못 꺼냄 (null) */
 export function takeBagEntry(s: SaveData, index: number, n?: number): BagEntry | null {
   const e = Number.isInteger(index) ? s.bag[index] : null;
-  if (!e || equippedSlot(s, e.uid)) return null;
+  if (!e || isWorn(s, e.uid)) return null;
   const k = n === undefined ? e.n : Math.floor(n);
   if (!(k >= 1)) return null;
   if (k < e.n) { e.n -= k; return { id: e.id, n: k }; }
@@ -205,7 +247,7 @@ export function sellItem(s: SaveData, index: number, n: number): { gold: number 
   if (!e) return '없는 물건이야';
   const price = sellPrice(e.id);
   if (price <= 0) return '팔 수 없는 물건이야';
-  if (equippedSlot(s, e.uid)) return '착용 중인 장비야';
+  if (isWorn(s, e.uid)) return '착용 중인 장비야';
   const k = Math.max(1, Math.min(e.n, Math.floor(n) || 1));
   e.n -= k;
   if (e.n <= 0) s.bag[index] = null;

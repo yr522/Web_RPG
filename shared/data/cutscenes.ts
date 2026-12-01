@@ -32,6 +32,10 @@
 // 2026-11-30 메인스토리 1장에서 추가:
 //   { spawn: { mob, x, y, tag } }          그 자리에 진짜 몬스터 (y = 발 높이, 없으면 땅). 컷신이 끝나면 싸움 시작. tag = 이름표
 //   { go: { map, x } }                     플레이어를 다른 맵으로 옮김 (장면 전환: 다른 곳 비추기 → 다시 돌아오기). 앞뒤로 fade 를 같이 씀
+//
+// 2026-12-01 메인스토리 1장 중부에서 추가:
+//   { game: { kind: 'shell', flag } }      미니게임 (shell = 야바위, minigames.ts). 끝나면 플래그 = 1 (이김) / 2 (짐)
+//   fx kind: rift 차원 균열 · wave 검은 파동 · shot 위(at)에서 날아와 땅(to)에 꽂히는 화살
 
 import type { Element } from './elements';
 import { GROUND_Y, type MapId } from './maps';
@@ -40,7 +44,7 @@ import type { ClassId } from './classes';
 import type { EliteAffix, MonsterId } from './monsters';
 
 export type Who = 'player' | `npc:${string}` | `mob:${string}` | `cls:${ClassId}`;
-export type FxKind = 'boom' | 'smoke' | 'pulse' | 'paper' | 'flag' | 'arrow';
+export type FxKind = 'boom' | 'smoke' | 'pulse' | 'paper' | 'flag' | 'arrow' | 'rift' | 'wave' | 'shot';
 export type CutX = number | Who;
 export type Motion = 'idle' | 'crouch' | 'jump' | 'attack';
 
@@ -63,6 +67,7 @@ export type CutStep = (
   | { fight: { who: Who; tag?: string } }
   | { spawn: { mob: MonsterId; x: number; y?: number; tag?: string } }
   | { go: { map: MapId; x: number } }
+  | { game: { kind: 'shell'; flag: string } }
   | { wait: number }
   | { do: Effect }
 ) & { wait?: number | false; cls?: ClassId[] };
@@ -319,6 +324,63 @@ const C1: Record<string, CutStep[]> = {
     { wait: 0.8 },
     { cam: 'follow', time: 0.1 },
     { fade: 'in', time: 0.8 },
+  ],
+  // ---- 1장 중부 (2026-12-01) ----
+  // Q11: 광산 출입구에서 기다리던 녹스에게 말을 걸면 (긴 대화 + 질문 선택지)
+  c1_deal: [
+    { do: { flag: 'c1_dl', set: 0 } },
+    { lock: true },
+    { ui: false },
+    { cam: { x: 'npc:nox', zoom: 1.3, time: 0.7 } },
+    { talk: 'c1_scene' },
+  ],
+  // Q12-1: 아지트 외곽 입구에 처음 들어오면 녹스가 멈춰 세우고 후드·유니폼을 줌 (hideout_gate enterScene, Q12-1 받기)
+  c1_gate: [
+    { do: { flag: 'c1_gt', set: 0 } },
+    { lock: true },
+    { ui: false },
+    { place: { who: 'npc:nox', x: 860, face: 1 } },
+    { walk: { who: 'player', to: 960 } },
+    { face: { who: 'player', dir: -1 } },
+    { cam: { x: 910, zoom: 1.3, time: 0.7 } },
+    { talk: 'c1_scene' },
+  ],
+  // Q12-2: 브람에게 말을 걸면 → 신고식 야바위 → (틀리면 손목) → 그 사이 녹스가 등 뒤로 열쇠를 슬쩍
+  c1_bram: [
+    { do: { flag: 'c1_br', set: 0 } },
+    { lock: true },
+    { ui: false },
+    { place: { who: 'npc:nox', x: 640, face: 1 } },
+    { walk: { who: 'player', to: 760 } },
+    { face: { who: 'player', dir: 1 } },
+    { cam: { x: 820, zoom: 1.35, time: 0.7 } },
+    { talk: 'c1_scene' },
+    { game: { kind: 'shell', flag: 'c1_shell' } },
+    { talk: 'c1_scene' },
+    // 녹스가 브람 등 뒤를 스쳐 지나감
+    { walk: { who: 'npc:nox', to: 1000, speed: 200 } },
+    { talk: 'c1_scene' },
+    { say: { who: 'npc:nox', text: '……', life: 1.2 }, wait: 1 },
+    { talk: 'c1_scene' },
+  ],
+  // Q13: 뒷길 끝이 막혀 있음 → 어디선가 날아온 화살이 덤불 앞 땅에 꽂혀 개구멍을 알려 줌 (쏜 사람은 안 보여 줌)
+  c1_back: [
+    { do: { flag: 'c1_bk', set: 0 } },
+    { lock: true },
+    { ui: false },
+    { walk: { who: 'npc:nox', to: 1080, speed: 260 }, wait: false },
+    { walk: { who: 'player', to: 1000 } },
+    { face: { who: 'player', dir: 1 } },
+    { cam: { x: 1040, zoom: 1.3, time: 0.7 } },
+    { talk: 'c1_scene' },
+    { wait: 0.4 },
+    { fx: { kind: 'shot', at: 760, to: 1140 } },
+    { wait: 0.5 },
+    { face: { who: 'npc:nox', dir: 1 } },
+    { cam: { x: 1110, zoom: 1.5, time: 0.6 } },
+    { wait: 0.6 },
+    { cam: { x: 1040, zoom: 1.3, time: 0.5 } },
+    { talk: 'c1_scene' },
   ],
   // Q3: 안개 늪지대에 처음 들어오면 리암이 멈춰 세움 (swamp enterScene)
   c1_swamp: [

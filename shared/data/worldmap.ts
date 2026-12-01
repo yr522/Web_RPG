@@ -1,4 +1,4 @@
-// 지도 창(M) 데이터: 지역 4곳, 지역마다 맵 자리(도형 지도). 그림이 생기면 배경만 바꾸면 됨.
+// 지도 창(M) 데이터: 지역 5곳, 지역마다 맵 자리(도형 지도). 그림이 생기면 배경만 바꾸면 됨.
 // 좌표는 지역 지도 1000 × 640 칸 기준 (왼쪽 위가 0, 0). 연결선은 포탈 정보(maps.ts)에서 자동으로 만든다.
 import { MAPS, type MapId } from './maps';
 
@@ -72,6 +72,15 @@ export const MAP_REGIONS: MapRegion[] = [
       { id: 'mine_entry', x: 150, y: 320, kind: 'indoor' },
       { id: 'mine_mid', x: 450, y: 320, kind: 'indoor' },
       { id: 'refinery', x: 750, y: 320, kind: 'indoor' },
+    ],
+  },
+  {
+    // 5. 숲속 까마귀단 아지트 (1장 중부, 2026-12-01)
+    id: 'hideout', name: '까마귀단 아지트',
+    nodes: [
+      { id: 'hideout_gate', x: 800, y: 320, kind: 'field' },
+      { id: 'hideout', x: 500, y: 320, kind: 'town' },
+      { id: 'hideout_back', x: 200, y: 320, kind: 'field' },
     ],
   },
 ];

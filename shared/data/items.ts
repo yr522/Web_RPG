@@ -75,6 +75,10 @@ export interface ItemDef {
   /** 채집 도구 (kind 'tool'): 캘 수 있는 종류 · 최대 내구도 (한 번 캘 때마다 1, 0 이면 파괴) */
   tool?: GatherKind;
   dur?: number;
+  /** 치장 (Looks 탭, 2026-12-01): 이 부위 치장 칸에 낌. 능력치 없음, 끼면 그 부위 모습만 바뀜 */
+  look?: EquipPart;
+  /** 치장 그림이 없는 동안 코드로 덧그리는 색 (PlayerAvatar) */
+  lookColor?: string;
 }
 
 /** 칸마다 하나씩(uid) 있는 물건: 장비 · 도구 */
@@ -82,6 +86,8 @@ export const isGear = (d: ItemDef | undefined) => d?.kind === 'equip' || d?.kind
 
 /** 이 직업이 낄 수 있는 장비인지 (장비가 아니면 false) */
 export const canWear = (d: ItemDef | undefined, cls: ClassId) => !!d?.part && (!d.cls || d.cls.includes(cls));
+/** 이 부위(part) 물건이 칸(slot)에 맞는지 (반지는 반지1·반지2) */
+export const lookFits = (part: EquipPart, slot: EquipSlot) => (part === 'ring' ? slot === 'ring1' || slot === 'ring2' : part === slot);
 
 const ARMOR_IMG = 'equipment/armor/test_armor_icon';
 const testEquip = (name: string, part: EquipPart): ItemDef => {
@@ -156,6 +162,12 @@ const ITEM_LIST = {
   plain_stone: { name: '평범한 돌', kind: 'etc', icon: '🪨', desc: '', sell: 1 },
   // 무색 원석: 마력이 빠져나간 원석. 퀘스트 전용 아님, 나중에도 쓰는 재료
   colorless_ore: { name: '무색 원석', kind: 'etc', icon: '💎', desc: '', sell: 20 },
+  // ---- 메인스토리 1장 중부 (2026-12-01, 아이콘 그림 없음 → 이모지) ----
+  // 까마귀단 변장 (Q12-1, 녹스가 줌). 치장 모자·상의, 1장이 끝나도 남는 기념 치장
+  crow_hood: { name: '까마귀단 후드', kind: 'equip', icon: '🧥', desc: '치장 (모자)', look: 'hat', lookColor: '#2b2733' },
+  crow_uniform: { name: '까마귀단 유니폼', kind: 'equip', icon: '🥋', desc: '치장 (상의)', look: 'top', lookColor: '#3b3442' },
+  // 브람에게서 녹스가 슬쩍한 열쇠 (Q12-2)
+  storage_key: { name: '안쪽 창고 열쇠', kind: 'etc', icon: '🗝️', desc: '' },
   // 튜토리얼 벌청소 (학교 홀·마법 학교에 떨어진 것을 주움, 2026-11-25)
   trash: { name: '쓰레기', kind: 'etc', icon: '🗑️', desc: '' },
   // 우클릭으로 사용: 서 있는 자리에 설치 → 3초 뒤 발사 (FIREWORK)
@@ -231,7 +243,11 @@ export const COIN_SHOP: { item: ItemId; coin: ItemId; price: number }[] = [
 export const dropChance = (base: number, bonusPct: number) => Math.min(1, base * (1 + bonusPct / 100));
 
 /** 대화 NPC 상점 (골드로 사기, 대사의 { open: 'npcShop' }) */
-export const NPC_SHOPS: Record<string, ItemId[]> = { gatherer: ['sickle', 'pickaxe'], firework_master: ['firework'] };
+export const NPC_SHOPS: Record<string, ItemId[]> = {
+  gatherer: ['sickle', 'pickaxe'], firework_master: ['firework'],
+  // 까마귀단 조달자 (1장 아지트, 2026-12-01 임의): 중형·대형 포션
+  crow_supplier: ['hp_m', 'mp_m', 'hp_l', 'mp_l'],
+};
 
 /** 매점 모리가 파는 물건 (보이는 순서) */
 export const SHOP_ITEMS: ItemId[] = [

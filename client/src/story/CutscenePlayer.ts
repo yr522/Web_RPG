@@ -33,6 +33,8 @@ export interface Stage {
   notice(text: string): Promise<void>;
   /** 화면 색 (null = 원래대로) */
   setTint(t: 'sunset' | null): void;
+  /** 미니게임 (끝날 때까지). 이겼으면 true */
+  minigame(kind: 'shell'): Promise<boolean>;
   /** 임시 연출 */
   cutFx(kind: FxKind, x: number, toX: number | null, y: number | null): void;
   mobRemove(id: string): void;
@@ -96,6 +98,7 @@ export class CutscenePlayer {
         if (step.cls && !step.cls.includes(cls)) continue;
         // 이야기 효과 (플래그 등): 세션이 데이터에서 직접 찾아 적용
         if ('do' in step) { this.session.act({ type: 'cutDo', cut: id, step: i }); continue; }
+        if ('game' in step) { const win = await this.stage.minigame(step.game.kind); this.session.act({ type: 'cutGame', cut: id, step: i, win }); continue; }
         const done = this.run(step);
         if (step.wait !== false) await done;
         if (typeof step.wait === 'number') await this.sleep(step.wait);
