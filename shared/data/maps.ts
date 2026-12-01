@@ -943,5 +943,9 @@ export const MAP_BGM: Partial<Record<MapId, string>> = {
   // 골렘 보스
   golem_room: 'GelimerLab', golem_scene: 'GelimerLab',
   // 메인스토리 1장 상부 (2026-11-30, 임시)
-  swamp: 'MoonlightShadow', mine_entry: 'LowGradeOre', mine_mid: 'LowGradeOre', refinery: 'LowGradeOre',
+  swamp: 'MoonlightShadow',
+  // 광산 안 전부 (2026-12-01 유저)
+  mine_entry: 'powerstation', mine_mid: 'powerstation', refinery: 'powerstation',
+  // 코르버스 전투: 아지트 안쪽 창고 · 지하 배수 저수조 (2026-12-01 유저)
+  hideout_store: 'FinalFight', reservoir: 'FinalFight',
 };
