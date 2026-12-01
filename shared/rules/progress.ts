@@ -97,6 +97,8 @@ export interface ActionResult {
   statsChanged?: boolean;
   /** 레벨업해서 HP·MP 가득 */
   fullHeal?: boolean;
+  /** 시스템 로그(화면 오른쪽 아래)에 남길 줄: 퀘스트 보상·NPC 에게 받은 물건 (2026-12-01) */
+  logs?: { text: string; color?: string }[];
 }
 
 const fail = (msg: string): ActionResult => ({ ok: false, msg });

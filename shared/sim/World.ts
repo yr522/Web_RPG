@@ -153,6 +153,7 @@ export class World implements SkillWorld {
       for (const r of autoReport(p.data)) {
         if (r.banner) this.events.push({ type: 'banner', playerId: p.id, text: r.banner, color: '#9ef0a0' });
         if (r.statsChanged) this.refreshStats(p, r.fullHeal);
+        for (const l of r.logs ?? []) this.log(p, l.text, l.color);
       }
       return;
     }
