@@ -41,6 +41,7 @@ const MENU = [
   { id: 'skill', label: '스킬', key: 'K', icon: icoSkill },
   { id: 'quest', label: '퀘스트', key: '', icon: icoSpell },
   { id: 'boss', label: '보스', key: '', icon: icoBattle },
+  { id: 'map', label: '지도', key: 'M', icon: '' },
   { id: 'notice', label: '🔔', key: '', icon: '' },
   { id: 'menu', label: '메뉴', key: 'Esc', icon: icoPicto },
   { id: 'home', label: '귀환', key: '', icon: '' },
