@@ -1323,14 +1323,17 @@ export class GameScene extends Phaser.Scene implements Stage {
     for (const pl of world.pillars) {
       const k = pl.t - TRUE_CORVUS.pillarWarn;
       if (k < 0) continue;
-      const a = 1 - k / 0.45, w = TRUE_CORVUS.pillarW, h = Math.min(1, k / 0.08) * 380;
+      // 솟았다가 pillarStay 초 서 있고 마지막 0.4초에 사라짐
+      const a = Math.min(1, (TRUE_CORVUS.pillarStay - k) / 0.4), w = TRUE_CORVUS.pillarW, h = Math.min(1, k / 0.08) * 380;
       g.fillStyle(0x2a0a3a, 0.85 * a).fillRect(pl.x - w / 2, GROUND_Y - h, w, h);
       g.fillStyle(0x9040ff, 0.5 * a).fillRect(pl.x - w / 4, GROUND_Y - h, w / 2, h);
     }
     // 전설행동 바닥 파동: 붉은 땅 파도
     for (const w of world.shockwaves) {
-      g.fillStyle(0xff3030, 0.8).fillTriangle(w.x, GROUND_Y - 44, w.x - w.dir * 50, GROUND_Y, w.x + w.dir * 16, GROUND_Y);
-      g.lineStyle(3, 0xffd0a0).lineBetween(w.x, GROUND_Y - 44, w.x + w.dir * 16, GROUND_Y);
+      g.fillStyle(0xc01818, 0.55).fillTriangle(w.x, GROUND_Y - 150, w.x - w.dir * 190, GROUND_Y, w.x + w.dir * 36, GROUND_Y);
+      g.fillStyle(0xff3030, 0.85).fillTriangle(w.x, GROUND_Y - 118, w.x - w.dir * 110, GROUND_Y, w.x + w.dir * 26, GROUND_Y);
+      g.fillStyle(0xffa060, 0.9).fillTriangle(w.x, GROUND_Y - 70, w.x - w.dir * 50, GROUND_Y, w.x + w.dir * 14, GROUND_Y);
+      g.lineStyle(4, 0xffd0a0).lineBetween(w.x, GROUND_Y - 118, w.x + w.dir * 26, GROUND_Y);
     }
     // 그레이븐 깃털: 작은 검보라 깃털 (날아가는 방향으로 길쭉)
     for (const f of world.feathers) {
@@ -1642,7 +1645,7 @@ export class GameScene extends Phaser.Scene implements Stage {
       else { st.mode = 'slashHit'; st.p = 0.6 + 0.4 * left(A.lungeRecover); }
     } else if (e.onGround && Math.abs(e.vx) > 1) st.mode = 'walk';
     const sc = e.h / CORVUS_ART_H;
-    rig.c.setVisible(!e.hidden).setPosition(e.x + e.w / 2, e.y + e.h + 1).setScale(sc * (e.dir > 0 ? -1 : 1), sc);
+    rig.c.setVisible(!e.hidden).setPosition(e.x + e.w / 2, e.y + e.h + 1 - (e.lift ?? 0)).setScale(sc * (e.dir > 0 ? -1 : 1), sc);
     const draws = corvusPose(st, blade);
     // 끌어당기기: 뻗은 손끝에 마기가 모임
     if (st.mode === 'pull') {

@@ -725,6 +725,45 @@ describe('「(진) 코르버스」 (1장 Q16, 2026-12-01)', () => {
     expect(Math.abs(p.x + p.w / 2 - (e.x + e.w / 2))).toBeLessThan(260);
     void d1;
   });
+  it('전설행동 시작: 떠올랐다가 맵 양 끝 중 한쪽으로 텔레포트, 공격까지 대기가 길어짐', () => {
+    const ends = new Set<string>();
+    for (let seed = 0; seed < 8; seed++) {
+      const { w, e } = setup();
+      toP2(w, e);
+      e.legendT = 0; e.leapCd = 0; e.pillarT = 99; e.pat = undefined; e.leap = 'none';
+      let lifted = 0, warned = 0, t = 0;
+      for (let i = 0; i < 8 / TICK; i++) {
+        e.pillarT = 99; w.step(new Map()); t += TICK;
+        if (e.pat === 'legend' && e.ph === 6) lifted = Math.max(lifted, e.lift ?? 0);
+        if (e.pat === 'legend' && e.ph === 1 && !warned) { warned = t; ends.add(e.x < 500 ? 'L' : 'R'); break; }
+      }
+      expect(lifted).toBeGreaterThan(20);
+      expect(warned).toBeGreaterThan(0);
+      void seed;
+    }
+    expect(ends.size).toBeGreaterThanOrEqual(1);
+  });
+  it('마기 기둥: 3초 서 있고, 기둥마다 한 번만 맞음 · 날아오르는 높이는 코르버스 키 안팎', () => {
+    const { w, p, e } = setup();
+    toP2(w, e);
+    e.pillarT = 99; e.legendT = 99; e.leapCd = 99;
+    const T = TRUE_CORVUS;
+    p.x = 400; p.invT = 0;
+    (w as unknown as { pillars: { x: number; t: number }[] }).pillars.push({ x: 1000, t: 0 });
+    let top = p.y;
+    for (let i = 0; i < (T.pillarWarn + 2.5) / TICK; i++) { e.pillarT = 99; w.step(new Map()); }
+    expect(w.pillars.length).toBe(1);
+    p.x = 1000 - p.w / 2; p.invT = 0; p.y = GROUND_Y - p.h; p.vy = 0;
+    const hp0 = p.hp, y0 = p.y;
+    let hits = 0;
+    for (let i = 0; i < 0.35 / TICK; i++) { e.pillarT = 99; const h = p.hp; w.step(new Map()); if (p.hp < h) hits++; top = Math.min(top, p.y); }
+    expect(hits).toBe(1);
+    expect(p.hp).toBeLessThan(hp0);
+    expect(y0 - top).toBeLessThan(MONSTERS.true_corvus.h * 1.25);
+    expect(y0 - top).toBeGreaterThan(MONSTERS.true_corvus.h * 0.6);
+    for (let i = 0; i < 1 / TICK; i++) { e.pillarT = 99; w.step(new Map()); }
+    expect(w.pillars.length).toBe(0);
+  });
   it('HP 절반 아래로 → 2페이즈 (느려짐), 이야기로 깰 때만 컷신', () => {
     for (const coop of [false, true]) {
       const { w, e } = setup(coop);

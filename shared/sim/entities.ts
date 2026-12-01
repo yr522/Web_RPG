@@ -152,6 +152,8 @@ export interface Enemy extends Body {
   shield?: number;
   aura?: number;
   boomT?: number;
+  /** 전설행동 시작 때 떠오른 높이 (px, 그림만) */
+  lift?: number;
   /** 2페이즈 전환 연출 중 지킬 HP (무적) */
   lockHp?: number;
   rooted?: number;
