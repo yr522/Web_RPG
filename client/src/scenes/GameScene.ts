@@ -70,7 +70,7 @@ const COIN_URLS = { bronze: coinBronze, iron: coinIron, silver: coinSilver, gold
 /** 화면 높이 (월드 좌표). 땅(470)이 화면 76% 높이에 오도록 해서 아래쪽 HUD에 캐릭터가 가리지 않게 한다. 폭은 화면 비율에 따라 720~1280 */
 /** 맵 밖으로 더 그리는 땅 폭 (화면이 맵보다 넓을 때용) */
 const EDGE = 400;
-import { VIEW_H, VIEW_MAX_W } from '../ui/stage';
+import { VIEW_H, VIEW_MAX_W, canvasRect } from '../ui/stage';
 export { VIEW_H };
 /** 세로로 긴 맵에서 카메라가 안 따라가는 범위: 발이 화면 위에서 이 비율 사이에 있으면 그대로 (벗어나면 따라감) */
 const CAM_BAND = { top: 0.42, bottom: 0.8 };
@@ -1135,6 +1135,7 @@ export class GameScene extends Phaser.Scene implements Stage {
     const g = this.combat, world = this.deps.session.world;
     g.clear();
     const alive = new Set<string>(), liveFx = new Set<string>();
+    let vigTarget = 0;
     for (const e of world.enemies) {
       const fl = Math.max(0, (this.flash.get(e.id) ?? 0) - dt);
       this.flash.set(e.id, fl);
@@ -1176,6 +1177,16 @@ export class GameScene extends Phaser.Scene implements Stage {
         .setFlipX(honey ? e.dir < 0 : e.dir > 0);
       // (진) 코르버스: 몸에 마기 빛, 전설행동 중엔 붉은 오라
       if (e.mob === 'true_corvus' && !e.dead) {
+        // 마기 오라: 원형, 단계가 낮을수록 옅음 (탈진 중엔 꺼짐). 안에 있으면 시야가 어두워짐 (비네팅)
+        const lv = e.aura ?? 0, R = TRUE_CORVUS.auraR, ox = e.x + e.w / 2, oy = e.y + e.h / 2;
+        this.auraK += (lv - this.auraK) * Math.min(1, dt * 4);
+        if (this.auraK > 0.02) {
+          const k = this.auraK / 3, wob = 1 + 0.015 * Math.sin(this.time.now / 260);
+          g.fillStyle(0x4a1a78, 0.07 + 0.17 * k).fillCircle(ox, oy, R * wob);
+          g.lineStyle(3, 0xb060ff, 0.18 + 0.42 * k).strokeCircle(ox, oy, R * wob);
+          const me = this.deps.session.me();
+          if (lv > 0 && Math.hypot(me.x + me.w / 2 - ox, me.y + me.h / 2 - oy) <= R) vigTarget = lv;
+        }
         const pulse = 0.25 + 0.15 * Math.sin(this.time.now / 90);
         g.fillStyle(e.pat === 'legend' ? 0xff2020 : 0x7a2ab0, e.pat === 'legend' ? pulse + 0.2 : pulse).fillEllipse(e.x + e.w / 2, e.y + e.h / 2, e.w + 40, e.h + 30);
       }
@@ -1316,6 +1327,7 @@ export class GameScene extends Phaser.Scene implements Stage {
     for (const [id, t] of this.enemyLabels) if (!alive.has(id)) t.setVisible(false);
     for (const [id, t] of this.dpsLabels) if (!alive.has(id)) t.setVisible(false);
     for (const [id, sp] of this.enemySprites) if (!alive.has(id)) sp.setVisible(false);
+    this.updateVignette(dt, vigTarget);
     for (const [id, r] of this.corvusRigs) if (!alive.has(id) || !world.enemies.some(e => e.id === id && !e.dead)) r.c.setVisible(false);
     for (const [id, r] of this.golemRigs) if (!alive.has(id) || !world.enemies.some(e => e.id === id)) r.c.setVisible(false);
     for (const [k, sp] of this.eliteFx) if (!liveFx.has(k)) { sp.destroy(); this.eliteFx.delete(k); }
@@ -1539,6 +1551,28 @@ export class GameScene extends Phaser.Scene implements Stage {
         g.lineBetween(ox + Math.cos(ang) * d, oy + Math.sin(ang) * d, ox + Math.cos(ang) * e, oy + Math.sin(ang) * e);
       }
     }
+  }
+
+  /** 마기 오라 안 시야 디버프: 플레이어 둘레만 보이는 어두운 보라 비네팅 (단계 0~3, 낮을수록 약함) */
+  private auraK = 0;
+  private vigLv = 0;
+  private vigEl: HTMLDivElement | null = null;
+  private updateVignette(dt: number, target: number) {
+    this.vigLv += (target - this.vigLv) * Math.min(1, dt * 5);
+    if (this.vigLv < 0.02) { if (this.vigEl) this.vigEl.style.display = 'none'; return; }
+    if (!this.vigEl) {
+      this.vigEl = document.createElement('div');
+      this.vigEl.style.cssText = 'position:fixed;pointer-events:none;z-index:4;';
+      document.body.appendChild(this.vigEl);
+    }
+    const lerp = (t: readonly number[]) => { const i = Math.min(2, Math.floor(this.vigLv)), f = this.vigLv - i; return t[i] + (t[i + 1] - t[i]) * f; };
+    const alpha = lerp([0, 0.3, 0.45, 0.6]), clear = lerp([640, 260, 215, 175]), edge = lerp([900, 580, 490, 420]);
+    const cam = this.cameras.main, rc = canvasRect(), me = this.deps.session.me();
+    const sc = (rc.h / VIEW_H) * cam.zoom;
+    const x = (me.x + me.w / 2 - cam.worldView.x) * sc, y = (me.y + me.h / 2 - cam.worldView.y) * sc;
+    const st = this.vigEl.style;
+    st.display = 'block'; st.left = `${rc.x}px`; st.top = `${rc.y}px`; st.width = `${rc.w}px`; st.height = `${rc.h}px`;
+    st.background = `radial-gradient(circle at ${x.toFixed(0)}px ${y.toFixed(0)}px, rgba(20,4,36,0) ${(clear * sc).toFixed(0)}px, rgba(14,2,28,${alpha.toFixed(2)}) ${(edge * sc).toFixed(0)}px)`;
   }
 
   /** 코르버스: 파츠 그림을 상태에 맞춰 움직임 (corvusRig.ts, 프로토타입) */

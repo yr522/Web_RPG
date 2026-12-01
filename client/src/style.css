@@ -822,6 +822,13 @@ div.qw-label { display: block; margin-top: calc(4 * var(--s)); }
 }
 .bb-bar i { position: absolute; left: 0; top: 0; bottom: 0; }
 .bb-under { width: 100%; }
+/* 마기 실드: HP 바 밑 얇은 줄, 3단계 눈금 */
+.bb-sh { display: none; position: relative; height: max(4px, 6 * var(--u)); margin: 0 2px; background: rgba(10, 8, 16, .82); border: 1px solid rgba(190, 140, 255, .8); border-radius: 2px; overflow: hidden; }
+.bb-sh.on { display: block; }
+.bb-sh i { position: absolute; left: 0; top: 0; bottom: 0; background: linear-gradient(180deg, #d8a8ff, #8a3ad0); transition: width .12s; }
+.bb-sh::before, .bb-sh::after { content: ''; position: absolute; top: 0; bottom: 0; width: 1px; background: rgba(255, 255, 255, .55); z-index: 1; }
+.bb-sh::before { left: 33.33%; }
+.bb-sh::after { left: 66.66%; }
 .bb-trail { background: rgba(255, 255, 255, .85); }
 .bb-fill { box-shadow: inset 0 3px 0 rgba(255, 255, 255, .28), inset 0 -3px 0 rgba(0, 0, 0, .25); }
 
