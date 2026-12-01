@@ -107,6 +107,9 @@ export interface Enemy extends Body {
   id: EntityId;
   /** 몬스터 종류 (monsters.ts) */
   mob: MonsterId;
+  /** 맵에 적힌 원래 몬스터 + 가끔 대신 나오는 몬스터 (maps.ts Spawn.rare) */
+  base?: MonsterId;
+  rare?: import('../data/maps').Spawn['rare'];
   elem: Element | null;
   elemental: boolean;
   hp: number;

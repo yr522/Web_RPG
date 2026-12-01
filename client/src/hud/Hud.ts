@@ -63,6 +63,9 @@ function questCard(id: string, name: string, main: boolean, pin: boolean, lines:
     + `<div class="q-head"><b class="q-name">${escHtml(name)}</b><button class="q-pin${pin ? ' on' : ''}" data-id="${id}">${PIN_SVG}</button></div>${goals}</div>`;
 }
 
+/** 시스템 로그: 최대 줄 수, 한 줄이 떠 있는 시간(초) */
+const LOG = { max: 6, life: 6 };
+
 export class Hud {
   readonly root = h('div');
   readonly minimap = new Minimap();
@@ -121,6 +124,8 @@ export class Hud {
     this.els.combo = r.appendChild(h('div', 'hcombo', '<b class="hc-n"></b><span class="hc-l">Combo</span>'));
     this.els.banner = r.appendChild(h('div', 'banner'));
     this.els.toast = r.appendChild(h('div', 'toast'));
+    // 오른쪽 아래 시스템 로그 (경험치·골드·아이템 획득 등)
+    this.els.syslog = r.appendChild(h('div', 'syslog'));
 
     // 쓰러짐 창: 닫을 수 없음. [부활하기]로 바로, 안 누르면 시간이 다 되면 저절로
     const down = h('div', 'down', '<div class="down-title">너의 죽음!</div><button class="down-btn">부활하기</button><div class="down-time"></div><div class="down-gauge"><i></i></div>');
@@ -257,6 +262,33 @@ export class Hud {
     b.classList.add('show');
     clearTimeout(this.bannerTimer);
     this.bannerTimer = window.setTimeout(() => b.classList.remove('show'), 1600);
+  }
+
+  /**
+   * 시스템 로그 한 줄 (오른쪽 아래). 아래로 쌓이고 LOG.max 줄까지, LOG.life 초 뒤 사라짐.
+   * 바로 전 줄과 글이 같으면 새 줄 대신 ×n
+   */
+  log(text: string, color = '#fff8ea') {
+    const box = this.els.syslog, last = box.lastElementChild as HTMLElement | null;
+    if (last && last.dataset.text === text) {
+      const n = Number(last.dataset.n ?? 1) + 1;
+      last.dataset.n = String(n);
+      last.textContent = `${text} ×${n}`;
+      this.restartLogLine(last);
+      return;
+    }
+    const line = h('div', 'log-line');
+    line.textContent = text;
+    line.dataset.text = text;
+    line.style.color = color;
+    box.appendChild(line);
+    this.restartLogLine(line);
+    while (box.children.length > LOG.max) box.firstElementChild!.remove();
+  }
+  private restartLogLine(line: HTMLElement) {
+    clearTimeout(Number(line.dataset.timer));
+    line.classList.remove('show'); void line.offsetWidth; line.classList.add('show');
+    line.dataset.timer = String(window.setTimeout(() => line.remove(), LOG.life * 1000));
   }
 
   /** 아래쪽 작은 알림 */

@@ -29,6 +29,7 @@ export const MAP_REGIONS: MapRegion[] = [
       { id: 'field', x: 270, y: 500, kind: 'field' },
       { id: 'field2', x: 150, y: 420, kind: 'field' },
       { id: 'honey_field', x: 80, y: 540, kind: 'field' },
+      { id: 'bee_farm', x: 190, y: 610, kind: 'field' },
       { id: 'crossroad', x: 150, y: 290, kind: 'field' },
       { id: 'guard_a', x: 310, y: 210, kind: 'field', also: ['guard_a_quiet'] },
       { id: 'guard_b', x: 470, y: 150, kind: 'field' },

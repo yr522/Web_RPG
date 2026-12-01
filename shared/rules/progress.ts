@@ -1,5 +1,6 @@
 // 메뉴에서 하는 행동들 (상점, 퀘스트, 수업, 스킬 배우기, 능력치).
 // 화면은 SaveData 를 직접 고치지 않고 이 행동을 요청한다 → 나중에 서버가 같은 함수로 검사·처리.
+import { ADVANCE } from '../data/advance';
 import { CLASSES, SKILLS, SLOT_KEYS, MAX_SKILL_LEVEL, classActiveIds, classSkillIds, unlockLevel, expNeed, MAX_LEVEL, type SlotKey, type StatId } from '../data/classes';
 import type { Element } from '../data/elements';
 import { COIN_SHOP, NPC_SHOPS, EQUIP_SLOTS, ITEMS, SHOP_ITEMS, itemDef, type EquipSlot, type ItemDef, type ItemId } from '../data/items';
@@ -19,6 +20,7 @@ import type { SaveData } from '../sim/save';
 import { isEyeColor, isFace } from '../data/looks';
 import type { SubStatId } from '../data/substats';
 import { subUp } from './substats';
+import { growUp } from './growth';
 import { MOUNTS, MOUNT_SHOP } from '../data/mounts';
 
 export type MenuAction =
@@ -34,6 +36,8 @@ export type MenuAction =
   | { type: 'stat'; stat: StatId }
   /** 부스탯 1단계 올리기 */
   | { type: 'subStat'; stat: SubStatId }
+  /** 전직 뒤 노력형 스펙업: 노력치를 써서 한 단계 올리기 */
+  | { type: 'grow' }
   /** 레이싱 걸에게 탈것 사기 (한 번만) */
   | { type: 'mountBuy'; mount: string }
   | { type: 'useReset' }
@@ -81,7 +85,7 @@ export type MenuAction =
   | { type: 'smithRepair'; uid: number }
   | { type: 'smithReroll'; uid: number }
   | { type: 'smithOptUp'; uid: number; slot: number }
-  | { type: 'debug'; what: 'nextPhase' | 'levelUp' | 'gold' | 'resetStory' | 'devRing' | 'skipBirthdayStart' | 'skipBirthdayDone' };
+  | { type: 'debug'; what: 'nextPhase' | 'levelUp' | 'gold' | 'resetStory' | 'devRing' | 'skipBirthdayStart' | 'skipBirthdayDone' | 'growthPts' | 'advLine' };
 
 export interface ActionResult {
   ok: boolean;
@@ -311,6 +315,10 @@ export function applyAction(s: SaveData, a: MenuAction, nowMs: number, rng: () =
       const why = subUp(s, a.stat);
       return why ? fail(why) : { ok: true, statsChanged: true };
     }
+    case 'grow': {
+      const why = growUp(s);
+      return why ? fail(why) : { ok: true, statsChanged: true };
+    }
     case 'mountBuy': {
       const m = MOUNT_SHOP.includes(a.mount) ? MOUNTS[a.mount] : undefined;
       if (!m) return fail('살 수 없는 탈것이야');
@@ -414,6 +422,8 @@ export function applyAction(s: SaveData, a: MenuAction, nowMs: number, rng: () =
       if (a.what === 'nextPhase') { s.timeOffset += timeInfo(nowMs).remain + 50; return { ok: true }; }
       if (a.what === 'devRing') return addItem(s, 'dev_ring') ? { ok: true, msg: '개발자의 반지' } : fail(BAG_FULL);
       if (a.what === 'gold') { s.gold += 1000; return { ok: true, msg: '+1000 G' }; }
+      if (a.what === 'advLine') { s.flags[ADVANCE.flag] = (s.flags[ADVANCE.flag] ?? 0) % 3 + 1; return { ok: true, msg: `전직 갈래 ${s.flags[ADVANCE.flag]}` }; }
+      if (a.what === 'growthPts') { s.growth.pts += 1000; return { ok: true, msg: '노력치 +1000' }; }
       if (s.level >= MAX_LEVEL) return fail(`최대 레벨 (Lv ${MAX_LEVEL})`);
       return gainExp(s, expNeed(s.level) - s.exp);
     }
