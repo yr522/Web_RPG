@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { BAG_SIZE } from '../shared/data/items';
 import { expNeed, MAX_LEVEL } from '../shared/data/classes';
 import { expGapMult } from '../shared/data/monsters';
-import { addItem, canAdd, countItem, equippedSlot, moveItem, removeItem, sortBag, toggleEquip } from '../shared/rules/inventory';
+import { CANT_WEAR, addItem, canAdd, countItem, lookTo, equippedSlot, moveItem, removeItem, sortBag, toggleEquip } from '../shared/rules/inventory';
 import { acceptQuest, questState, questsOnKill, reportQuest, togglePin } from '../shared/rules/quests';
 import { applyAction, gainExp } from '../shared/rules/progress';
 import { createSave, deriveStats, newSave, normalizeSave } from '../shared/sim/save';
@@ -54,10 +54,19 @@ describe('가방', () => {
     const uid = s.equip.top;
     expect(moveItem(s, top, 40)).toBeNull();
     sortBag(s);
-    expect(s.bag[0]?.id).toBe('test_top');
-    expect(s.bag[0]?.uid).toBe(uid);
+    expect(s.bag.find(e => e?.id === 'test_top')?.uid).toBe(uid);
     expect(countItem(s, 'slime_gel')).toBe(4);
     expect(s.equip.top).toBe(uid);
+  });
+  it('검사는 처음 치장(상의·하의)을 가지고 낌, 다른 직업은 못 낌', () => {
+    const s = newSave('a', 'warrior', 'M');
+    const top = s.bag.findIndex(e => e?.id === 'swordsman_top'), bottom = s.bag.findIndex(e => e?.id === 'swordsman_bottom');
+    expect(s.looks.top).toBe(s.bag[top]!.uid);
+    expect(s.looks.bottom).toBe(s.bag[bottom]!.uid);
+    const m = newSave('b', 'mage', 'F');
+    expect(m.bag.some(e => e?.id === 'swordsman_top')).toBe(false);
+    addItem(m, 'swordsman_top');
+    expect(lookTo(m, m.bag.findIndex(e => e?.id === 'swordsman_top'))).toBe(CANT_WEAR);
   });
 });
 
