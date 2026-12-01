@@ -29,3 +29,11 @@ export const ALLY_AI = {
   /** 맞은 몬스터 밀림 */
   kb: 90,
 };
+
+/**
+ * 같이 싸우는 이야기 NPC (2026-12-01, 맵의 allyNpcs). 그림은 그 NPC 의 임시 뼈대 그림, 근접 공격.
+ * 녹스: 1장 Q14 코르버스(미완성)전부터 (유저 결정), 수치 임시
+ */
+export const NPC_ALLY: Record<string, AllyStat & { color: string }> = {
+  nox: { range: 60, dmg: 26, every: 0.9, speed: 230, color: '#d8c8ff' },
+};

@@ -6,6 +6,7 @@ import { CUTSCENES } from '../shared/data/cutscenes';
 import { MAPS, type MapId } from '../shared/data/maps';
 import { expNeed, type ClassId } from '../shared/data/classes';
 import { questDef } from '../shared/data/quests';
+import { bossDef } from '../shared/data/bosses';
 import { applyEffect, checkCond, mapNpcs, mapPickups, mapPortals, npcMark, pickTalk } from '../shared/rules/story';
 import { World } from '../shared/sim/World';
 import { GROUND_Y } from '../shared/data/maps';
@@ -354,6 +355,124 @@ describe('메인스토리 1장 상부: 습격 → Q1 ~ Q5', () => {
       expect(questState(s, 'c1q10')).toBe('ready');
       talk(s, 'bed');
       expect(questState(s, 'c1q10')).toBe('done');
+      // ---- 1장 중부 (2026-12-01) ----
+      // Q11: 다음 날 광산 출입구의 녹스 → 물건 반환 → 아지트 길이 열림
+      expect(questState(s, 'c1q11')).toBe('active');
+      s.map = 'mine_entry'; questsOnVisit(s, 'mine_entry');
+      expect(visible(s, 'mine_entry', 'nox')).toBe(true);
+      talk(s, 'nox');
+      expect(questState(s, 'c1q11')).toBe('done');
+      expect(s.flags.c1_stolen).toBe(2);
+      expect(visible(s, 'mine_entry', 'nox')).toBe(false);
+      expect(mapPortals(s, 'mine_entry').some(pt => pt.to === 'hideout_gate')).toBe(true);
+      // Q12-1: 외곽 입구 컷신에서 후드·유니폼 → 둘 다 치장 칸에 끼고 녹스 → Q12-2
+      enterScenes(s, 'hideout_gate');
+      expect(questState(s, 'c1q12a')).toBe('active');
+      expect(countItem(s, 'crow_hood')).toBe(1);
+      expect(mapPortals(s, 'hideout_gate').some(pt => pt.to === 'hideout')).toBe(false);
+      talk(s, 'nox');
+      expect(questState(s, 'c1q12a')).toBe('active');
+      const wear = (id: string) => applyAction(s, { type: 'equip', index: s.bag.findIndex(e => e?.id === id) }, 0);
+      wear('crow_hood');
+      expect(checkCond(s, MAPS.hideout.dress!.when)).toBe(false);
+      wear('crow_uniform');
+      expect(checkCond(s, MAPS.hideout.dress!.when)).toBe(true);
+      talk(s, 'nox');
+      expect(questState(s, 'c1q12a')).toBe('done');
+      expect(questState(s, 'c1q12b')).toBe('ready');
+      expect(mapPortals(s, 'hideout_gate').some(pt => pt.to === 'hideout')).toBe(true);
+      // Q12-2: 브람 야바위 → 열쇠 → Q13
+      expect(visible(s, 'hideout', 'nox')).toBe(true);
+      talk(s, 'bram');
+      expect(questState(s, 'c1q12b')).toBe('done');
+      expect(countItem(s, 'storage_key')).toBe(1);
+      expect(questState(s, 'c1q13')).toBe('active');
+      // Q13: 뒷길에 들어가면 화살 컷신
+      enterScenes(s, 'hideout_back');
+      expect(questState(s, 'c1q13')).toBe('done');
+      // Q14: 개구멍 → 안쪽 창고 컷신 → 코르버스(이름표) → 베일·균열 컷신
+      expect(questState(s, 'c1q14')).toBe('active');
+      expect(mapPortals(s, 'hideout_back').some(pt => pt.to === 'hideout_store')).toBe(true);
+      expect(visible(s, 'hideout_store', 'corvus')).toBe(true);
+      enterScenes(s, 'hideout_store');
+      expect(s.flags.c1_cv).toBe(1);
+      expect(visible(s, 'hideout_store', 'corvus')).toBe(false);
+      expect(visible(s, 'hideout_store', 'nox')).toBe(false);
+      expect(checkCond(s, MAPS.hideout_store.allyNpcs![0].when!)).toBe(true);
+      questsOnKill(s, 'corvus_x', 'c1_corvus');
+      expect(questState(s, 'c1q14')).toBe('ready');
+      expect(visible(s, 'hideout_store', 'corvus')).toBe(true);
+      expect(checkCond(s, MAPS.hideout_store.allyNpcs![0].when!)).toBe(false);
+      playCut(s, questDef('c1q14')!.readyScene!.cutscene);
+      expect(questState(s, 'c1q14')).toBe('done');
+      expect(visible(s, 'hideout_store', 'corvus')).toBe(false);
+      expect(visible(s, 'hideout_store', 'veil')).toBe(false);
+      // Q15: 협곡 지름길 → 까마귀 20 + 감시초소 그레이븐 → 장면 → 보스 메뉴 열림
+      expect(questState(s, 'c1q15')).toBe('active');
+      expect(mapPortals(s, 'hideout_store').some(pt => pt.to === 'canyon')).toBe(true);
+      enterScenes(s, 'canyon');
+      expect(s.flags.c1_cy).toBe(1);
+      expect(checkCond(s, MAPS.canyon.allyNpcs![0].when!)).toBe(true);
+      enterScenes(s, 'outpost');
+      expect(s.flags.c1_gv).toBe(1);
+      for (let i = 0; i < 20; i++) questsOnKill(s, 'canyon_crow');
+      questsOnKill(s, 'graven');
+      expect(questState(s, 'c1q15')).toBe('ready');
+      expect(visible(s, 'outpost_scene', 'nox')).toBe(true);
+      playCut(s, questDef('c1q15')!.readyScene!.cutscene);
+      expect(questState(s, 'c1q15')).toBe('done');
+      expect(checkCond(s, bossDef('graven')!.unlock)).toBe(true);
+      expect(checkCond(s, MAPS.outpost.allyNpcs![0].when!)).toBe(false);
+      // Q16: 수문 관리소 1구역(정예 + 레버) → 2구역(도난품 3개) → 저수조 → 2페이즈 컷신 → 이긴 뒤 장면
+      expect(questState(s, 'c1q16')).toBe('active');
+      expect(mapPortals(s, 'canyon').some(pt => pt.to === 'sluice1')).toBe(true);
+      enterScenes(s, 'sluice1');
+      expect(mapPortals(s, 'sluice1').some(pt => pt.to === 'sluice2')).toBe(false);
+      talk(s, 'sluice_lever');
+      expect(mapPortals(s, 'sluice1').some(pt => pt.to === 'sluice2')).toBe(true);
+      for (let i = 0; i < 6; i++) questsOnKill(s, 'crow_elite');
+      enterScenes(s, 'sluice2');
+      expect(mapPortals(s, 'sluice2').some(pt => pt.to === 'reservoir')).toBe(false);
+      const w2 = new World('sluice2', 1);
+      const p2 = w2.addPlayer('p', s, 300);
+      for (const o of mapPickups(s, 'sluice2')) {
+        p2.x = o.x - p2.w / 2; p2.y = GROUND_Y - p2.h; p2.onGround = true;
+        (w2 as unknown as { takePickup(p: unknown, o: unknown): void }).takePickup(p2, o);
+      }
+      expect(countItem(s, 'mini_statue') + countItem(s, 'mori_book') + countItem(s, 'elem_fire')).toBe(3);
+      expect(mapPortals(s, 'sluice2').some(pt => pt.to === 'reservoir')).toBe(true);
+      enterScenes(s, 'reservoir');
+      expect(s.flags.c1_tc).toBe(1);
+      playCut(s, 'c1_true_p2');
+      expect(s.flags.c1_p2).toBeGreaterThanOrEqual(1);
+      expect(visible(s, 'reservoir', 'bram')).toBe(true);
+      questsOnKill(s, 'true_corvus');
+      expect(questState(s, 'c1q16')).toBe('ready');
+      playCut(s, questDef('c1q16')!.readyScene!.cutscene);
+      expect(questState(s, 'c1q16')).toBe('done');
+      expect(checkCond(s, bossDef('true_corvus')!.unlock)).toBe(true);
+      // Q17: 되찾은 물건 돌려주기 → 파말 → 학교 홀 → 증표 → 엔딩 잔치 → 빈 아지트
+      expect(questState(s, 'c1q17')).toBe('active');
+      expect(visible(s, 'town', 'smith')).toBe(true);
+      expect(visible(s, 'town', 'mori')).toBe(true);
+      for (const npc of ['smith', 'firework_master', 'mori']) { expect(npcMark(s, npc)).toBe('?'); talk(s, npc); }
+      expect(countItem(s, 'mini_statue') + countItem(s, 'mori_book') + countItem(s, 'elem_fire')).toBe(0);
+      expect(questState(s, 'c1q17')).toBe('ready');
+      talk(s, 'pamal');
+      expect(questState(s, 'c1q17')).toBe('done');
+      s.map = 'school_hall'; questsOnVisit(s, 'school_hall');
+      expect(questState(s, 'c1q17b')).toBe('ready');
+      expect(visible(s, 'school_hall', 'howell')).toBe(true);
+      playCut(s, questDef('c1q17b')!.readyScene!.cutscene);
+      expect(questState(s, 'c1q17b')).toBe('done');
+      expect(countItem(s, 'ross_badge')).toBe(1);
+      expect(s.flags.c1_party).toBe(2);
+      expect(visible(s, 'town', 'nox')).toBe(false);
+      expect(checkCond(s, MAPS.hideout.becomes!.when)).toBe(true);
+      expect(visible(s, 'hideout_store', 'bram')).toBe(false);
+      // 치장을 낀 채로는 못 버림
+      expect(applyAction(s, { type: 'unlook', slot: 'hat' }, 0).ok).toBe(true);
+      expect(checkCond(s, MAPS.hideout.dress!.when)).toBe(false);
     });
   }
   it('직업마다 자기 소중한 물건 대사만 나옴', () => {

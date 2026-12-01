@@ -5,7 +5,7 @@ import { ELEMENTS, type Element } from '@shared/data/elements';
 import { COIN_SHOP, GRADES, ITEMS, NPC_SHOPS, SHOP_ITEMS, itemGrade, sellPrice } from '@shared/data/items';
 import { GATHER } from '@shared/data/gather';
 import { MOUNTS, MOUNT_SHOP } from '@shared/data/mounts';
-import { countItem, equippedSlot } from '@shared/rules/inventory';
+import { countItem, isWorn } from '@shared/rules/inventory';
 import { questTitle } from '@shared/data/quests';
 import { settings, setSettings } from '../settings';
 import { CRAFT, RECIPES, REPAIR_INGOT, SMITH_SHOP, enhanceIngot, recipeDef } from '@shared/data/craft';
@@ -41,6 +41,8 @@ import liamPortrait from '../../../assets/img/portrait/liam.png';
 import crowMalePortrait from '../../../assets/img/portrait/crow_male.png';
 import crowFemalePortrait from '../../../assets/img/portrait/crow_female.png';
 import selenaPortrait from '../../../assets/img/portrait/selena.png';
+import sunaPortrait from '../../../assets/img/portrait/suna.png';
+import veilPortrait from '../../../assets/img/portrait/veil.png';
 import garonPortrait from '../../../assets/img/portrait/garon.png';
 import standSwordsman from '../../../assets/img/standing/swordsman/swordsman_male_neutral.png';
 import standMagician from '../../../assets/img/standing/magician/magician_female_neutral.png';
@@ -60,7 +62,9 @@ const NPC_PORTRAIT: Record<string, string> = {
   shop: moriPortrait, smith: smithPortrait, smith_daughter: smithDaughterPortrait, masha: mashaPortrait, choir_kid: choirKidPortrait, gatherer: gathererPortrait, sebastian: sebastianPortrait,
   // 메인스토리 1장 (2026-11-30). 모리(습격 컷신용)는 매점 모리 그림
   lord: fumbletonPortrait, pamal: pamalPortrait, nox: noxPortrait, liam: liamPortrait, mori: moriPortrait,
-  crow1: crowMalePortrait, crow2: crowFemalePortrait, crow3: crowMalePortrait, crow4: crowFemalePortrait, selena: selenaPortrait, garon: garonPortrait };
+  crow1: crowMalePortrait, crow2: crowFemalePortrait, crow3: crowMalePortrait, crow4: crowFemalePortrait, selena: selenaPortrait, garon: garonPortrait, suna: sunaPortrait,
+  // 1장 중부 아지트 (2026-12-01): 단원들은 까마귀단 공용 그림 (브람은 그림 없음)
+  crow_guard: crowMalePortrait, crow_folded: crowFemalePortrait, crow_grumble: crowMalePortrait, crow_old: crowMalePortrait, crow_young: crowMalePortrait, crow_supplier: crowMalePortrait, veil: veilPortrait };
 
 /** 교수님 메뉴에 나오는 퀘스트 */
 
@@ -389,7 +393,7 @@ export class NpcDialog {
       else picEl.appendChild(el('div', 'npc-portrait-ph', `<span>${ic}</span><small>그림 준비 중</small>`));
     };
     // 대사 하나 + 데이터 안 위치 (효과를 보낼 때 씀)
-    type Item = { step: DialogueStep; path: number[] };
+    type Item = { step: DialogueStep; path: number[]; /** 다 묻기 선택지에서 이미 고른 것 */ hide?: number[] };
     let queue: Item[] = pick.steps.map((step, i) => ({ step, path: [i] }));
     let line: string | null = null;
     let waitingChoice = false;
@@ -402,9 +406,12 @@ export class NpcDialog {
       if (next && 'choices' in next.step) {
         waitingChoice = true;
         const opts = el('div', 'opts');
-        next.step.choices.forEach((c, ci) => {
+        const ch = next.step;
+        ch.choices.forEach((c, ci) => {
+          if (next.hide?.includes(ci)) return;
           opts.appendChild(el('button', 'opt', esc(c.label), () => {
-            queue = [...c.reply.map((step, j) => ({ step, path: [...next.path, ci, j] })), ...queue.slice(1)];
+            const again: Item[] = ch.loop && !c.end ? [{ ...next, hide: [...(next.hide ?? []), ci] }] : [];
+            queue = [...c.reply.map((step, j) => ({ step, path: [...next.path, ci, j] })), ...again, ...queue.slice(1)];
             waitingChoice = false;
             advance();
           }));
@@ -420,7 +427,11 @@ export class NpcDialog {
         const it = queue[0];
         if (!it) { this.host.close(); return; }
         const step = it.step;
-        if ('choices' in step) { render(); return; }
+        if ('choices' in step) {
+          // 다 묻기: 끝내기 말고 남은 게 없으면 넘어감
+          if (step.loop && step.choices.every((c, ci) => c.end || it.hide?.includes(ci))) { queue.shift(); continue; }
+          render(); return;
+        }
         queue.shift();
         // 효과: 화면에 안 보이고 바로 처리 (퀘스트 받기·보고 알림은 뜸). 실패하면(가방 가득 등) 대화를 거기서 끝냄
         if ('do' in step) {
@@ -737,7 +748,7 @@ export class NpcDialog {
     let any = false;
     s.bag.forEach((e, index) => {
       const price = e ? sellPrice(e.id) : 0;
-      if (!e || price <= 0 || equippedSlot(s, e.uid)) return;
+      if (!e || price <= 0 || isWorn(s, e.uid)) return;
       any = true;
       const d = itemDef(e.id)!, g = itemGrade(d), card = el('div', 'card shop');
       const icon = el('div', 'inv-cell has sell-ico');

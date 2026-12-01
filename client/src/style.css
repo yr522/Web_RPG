@@ -1116,3 +1116,13 @@ div.qw-label { display: block; margin-top: calc(4 * var(--s)); }
 .mw-item.on, .mw-item.on:hover { background: var(--c-mint); }
 .mw-iname { flex: 1; }
 .mw-cd { flex: none; min-width: calc(18 * var(--s)); text-align: center; border-radius: 999px; background: var(--c-brown); color: var(--c-cream); font-size: .85em; padding: 0 calc(4 * var(--s)); }
+
+/* 야바위 (1장 Q12-2, 그림 없는 임시: 컵·돌멩이 CSS) */
+.shell-game .npc-panel { padding: 18px; }
+.shell-table { position: relative; width: min(520px, 80vw); height: 180px; background: var(--c-latte); border: 3px solid var(--c-brown); border-radius: 10px; }
+.shell-stone { position: absolute; bottom: 30px; width: 26px; height: 20px; margin-left: -13px; background: #8a8a8a; border: 2px solid #3a3a3a; border-radius: 50%; }
+.shell-cup { position: absolute; bottom: 24px; width: 84px; height: 96px; margin-left: -42px; background: linear-gradient(90deg, #7a4a2a, #a86a3c 45%, #6a3e22); border: 3px solid #3a2414; border-radius: 30px 30px 8px 8px; transition-property: left, bottom; transition-timing-function: ease-in-out; z-index: 1; }
+.shell-cup.front { z-index: 2; }
+.shell-cup.up { bottom: 74px; }
+.shell-table.pick .shell-cup { cursor: pointer; }
+.shell-table.pick .shell-cup:hover { filter: brightness(1.2); }

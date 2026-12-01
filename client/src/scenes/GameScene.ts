@@ -31,7 +31,7 @@ import { VFX, createVfxAnims, preloadVfx, vfxKey } from './vfx';
 import { AVATAR_HEAD, AVATAR_SCALE, ClassAvatar, PlayerAvatar, makeStaticAvatar, poseStaticAvatar, preloadAvatar } from './PlayerAvatar';
 import { CutscenePlayer, type Stage } from '../story/CutscenePlayer';
 import type { FxKind, Motion } from '@shared/data/cutscenes';
-import type { ClassId } from '@shared/data/classes';
+import { ALLY_AI } from '@shared/data/allies';
 import type { EliteAffix } from '@shared/data/monsters';
 import { QUESTS } from '@shared/data/quests';
 import { companionNpc, npcPlace, questTarget } from '@shared/rules/quests';
@@ -41,7 +41,7 @@ import { SpeechBubble } from './SpeechBubble';
 import { NPC_BUBBLE_RANGE, TALK_NPCS } from '@shared/data/npcs';
 import slimeUrl from '../../../assets/img/sprites/enemies/01_slime/slime.png';
 import honeySlimeUrl from '../../../assets/img/sprites/enemies/03_honeySlime/Honey_slime.png';
-import { BOSS_ORB, ELITE, GOLEM_AI, GOLEM_NORMAL, COIN, COIN_ANIM, COIN_KINDS, MONSTERS, coinKind, type MonsterId } from '@shared/data/monsters';
+import { BOSS_ORB, CORVUS_AI, GRAVEN_AI, TRUE_CORVUS, ELITE, GOLEM_AI, GOLEM_NORMAL, COIN, COIN_ANIM, COIN_KINDS, MONSTERS, coinKind, type MonsterId } from '@shared/data/monsters';
 import { GOLEM_ART_H, GOLEM_DEATH_BOOM, GOLEM_DEATH_CRACK, GOLEM_DEATH_TIME, GOLEM_PARTS, golemPose, type GolemState } from './golemRig';
 import coinBronze from '../../../assets/img/icon/coin/bronze_coin.png';
 import coinIron from '../../../assets/img/icon/coin/iron_coin.png';
@@ -87,6 +87,8 @@ export interface SceneDeps {
   talk: (npc: string) => Promise<void>;
   /** 안내 팝업 (닫힐 때까지) — 컷신의 notice 단계 */
   notice: (text: string) => Promise<void>;
+  /** 컷신의 미니게임 (이겼으면 true) */
+  minigame: (kind: 'shell') => Promise<boolean>;
 }
 
 /**
@@ -117,10 +119,12 @@ interface Actor {
 /** 컷신 임시 연출 (fx 단계): 종류, 자리, 지난 시간 */
 interface CutFx { kind: FxKind; x: number; to: number | null; y: number | null; t: number; life: number }
 /** 컷신 fx 길이 (초) */
-const CUT_FX_LIFE: Record<FxKind, number> = { boom: 0.7, smoke: 2.2, pulse: 1.2, paper: 1.0, flag: 0.9, arrow: 0.35 };
+const CUT_FX_LIFE: Record<FxKind, number> = { boom: 0.7, smoke: 2.2, pulse: 1.2, paper: 1.0, flag: 0.9, arrow: 0.35, rift: 6, wave: 0.6, shot: 3, firework: 1.6 };
 /** 컷신 점프: 높이(px), 시간(초) / 연출용 몬스터 머리 높이 (말풍선 위치) */
 const ACTOR_JUMP = { h: 50, time: 0.5 };
 const MOB_HEAD = 46;
+/** 변장을 벗으면 이 시간(초) 뒤 쫓겨남 (외치는 말풍선을 볼 틈) */
+const DRESS_KICK = 1.2;
 /** 길 안내 화살표: 플레이어 머리 위, 가야 할 쪽 */
 const GUIDE = { hideWithin: 50, color: 0xffd84a };
 
@@ -215,11 +219,12 @@ export class GameScene extends Phaser.Scene implements Stage {
   private fade = 1;
   /** 컷신 화면 어둡기 (fade 단계): 지금 값, 목표, 초당 변화 */
   private cutFade = { v: 0, to: 0, speed: 1 };
-  private cutTint: 'sunset' | null = null;
+  private cutTint: 'sunset' | 'night' | null = null;
   private cutFxs: CutFx[] = [];
   private cutG!: Phaser.GameObjects.Graphics;
+  private skyG!: Phaser.GameObjects.Graphics;
   /** 같이 싸우는 동급생 그림 (ally id → 그림·이름표) */
-  private allyViews = new Map<string, { av: ClassAvatar; label: Phaser.GameObjects.Text; swung: boolean }>();
+  private allyViews = new Map<string, { av: ClassAvatar | null; root: Phaser.GameObjects.Container; label: Phaser.GameObjects.Text; swung: boolean; walkT: number }>();
   /** 세로로 긴 맵의 카메라 위쪽 y (맵에 들어오면 다시 맞춤) */
   private camYNow: number | null = null;
   private mapSig = '';
@@ -264,6 +269,8 @@ export class GameScene extends Phaser.Scene implements Stage {
     this.cart = this.makeCart();
     this.guideG = this.add.graphics().setDepth(7.2);
     this.cutG = this.add.graphics().setDepth(6.8);
+    // 하늘 불꽃은 밤 화면(오버레이)보다 위에
+    this.skyG = this.add.graphics().setDepth(10.5);
     this.cut = new CutscenePlayer(this, this.deps.session, this.deps.input, this.deps.talk);
     this.nameTag = this.text('', 11, '#fff').setOrigin(0.5, 0).setDepth(6);
     this.titleTag = this.text('', 10, '#ffe066').setOrigin(0.5, 0).setDepth(6).setVisible(false);
@@ -407,6 +414,8 @@ export class GameScene extends Phaser.Scene implements Stage {
       this.mapLayer.add(this.text(pt.label, 12, '#e8dcff').setOrigin(0.5, 1).setPosition(pt.x, (pt.y ?? GROUND_Y) - 98));
     }
     this.npcMarks.clear();
+    // 컷신 중에 NPC 가 나타나거나 사라져서 다시 그릴 때: 남는 NPC 의 자리·방향·자세를 그대로 (컷신이 옮겨 둔 것 유지)
+    const keep = soft && this.cut?.running ? new Map([...this.actors].filter(([, a]) => a.kind === 'npc').map(([k, a]) => [k, { x: a.x, face: a.face, pose: a.pose, to: a.to, speed: a.speed, t: a.t }])) : null;
     for (const a of this.actors.values()) if (a.kind === 'mob') { a.root.destroy(); a.label.destroy(); }
     this.actors.clear();
     for (const n of mapNpcs(save, world.mapId)) {
@@ -522,6 +531,7 @@ export class GameScene extends Phaser.Scene implements Stage {
       }
     }
 
+    if (keep) for (const [k, v] of keep) { const a = this.actors.get(k); if (a) Object.assign(a, v); }
     this.nameTag.setText(save.name);
     if (soft) return;
     const me = this.deps.session.me();
@@ -529,7 +539,7 @@ export class GameScene extends Phaser.Scene implements Stage {
     this.camYNow = null;
     this.fade = 1;
     this.placeCompanion();
-    for (const v of this.allyViews.values()) { v.av.root.destroy(); v.label.destroy(); }
+    for (const v of this.allyViews.values()) { v.root.destroy(); v.label.destroy(); }
     this.allyViews.clear();
     // 들어오면 나오는 컷신 (맵 enterScene)
     const sc = (map.enterScene ?? []).find(e => checkCond(save, e.when));
@@ -691,6 +701,7 @@ export class GameScene extends Phaser.Scene implements Stage {
       this.nameTag.setPosition(px + me.w / 2, py + me.h + 6);
     }
 
+    this.checkDress(dt, px + me.w / 2);
     // 퀘스트 진행으로 NPC 자리·포탈이 바뀌면 다시 그림
     if (this.visibleSig() !== this.mapSig) this.buildMap(true);
     this.updateCompanion(dt, px + me.w / 2);
@@ -727,6 +738,7 @@ export class GameScene extends Phaser.Scene implements Stage {
     this.overlay.clear();
     if (pal.phase === 2 && !session.world.map.indoor) this.overlay.fillStyle(0x0a0a32, 0.18).fillRect(0, 0, this.viewW, VIEW_H);
     if (this.cutTint === 'sunset') this.overlay.fillStyle(0xff8a3a, 0.2).fillRect(0, 0, this.viewW, VIEW_H);
+    if (this.cutTint === 'night') this.overlay.fillStyle(0x0a1030, 0.5).fillRect(0, 0, this.viewW, VIEW_H);
     const cf = this.cutFade;
     if (cf.v !== cf.to) cf.v = cf.to > cf.v ? Math.min(cf.to, cf.v + cf.speed * dt) : Math.max(cf.to, cf.v - cf.speed * dt);
     const dark = Math.max(this.fade, cf.v);
@@ -826,8 +838,13 @@ export class GameScene extends Phaser.Scene implements Stage {
   }
   fadeTo(v: number, time: number) { this.cutFade.to = v; this.cutFade.speed = time > 0 ? Math.abs(v - this.cutFade.v) / time : 99; }
   notice(text: string) { return this.deps.notice(text); }
-  setTint(t: 'sunset' | null) { this.cutTint = t; }
+  minigame(kind: 'shell') { return this.deps.minigame(kind); }
+  setTint(t: 'sunset' | 'night' | null) { this.cutTint = t; }
+  /** 하늘 불꽃 색 차례 (불 → 물 → 바람) */
+  private skyN = 0;
   cutFx(kind: FxKind, x: number, toX: number | null, y: number | null) {
+    // 하늘 불꽃: to 자리에 색 번호
+    if (kind === 'firework') toX = this.skyN++ % 3;
     this.cutFxs.push({ kind, x, to: toX, y, t: 0, life: CUT_FX_LIFE[kind] });
     if (kind === 'boom') this.shake = Math.max(this.shake, 9);
   }
@@ -836,6 +853,7 @@ export class GameScene extends Phaser.Scene implements Stage {
   private drawCutFx(dt: number) {
     const g = this.cutG;
     g.clear();
+    this.skyG.clear();
     this.cutFxs = this.cutFxs.filter(f => (f.t += dt) < f.life);
     for (const f of this.cutFxs) {
       const k = f.t / f.life, y = f.y ?? GROUND_Y - 40;
@@ -870,6 +888,43 @@ export class GameScene extends Phaser.Scene implements Stage {
         const py = 40 + (y - 40) * k * k;
         g.fillStyle(0x7a2a3a).fillRect(f.x - 14, py - 34, 28, 34);
         g.fillStyle(0xffb030, 0.9).fillTriangle(f.x - 12, py - 34, f.x + 12, py - 34, f.x + Math.sin(f.t * 30) * 4, py - 52);
+      } else if (f.kind === 'rift') {
+        // 차원 균열: 세로로 찢어진 보랏빛 틈이 벌어졌다가 닫힘
+        const open = Math.min(1, k * 4) * Math.min(1, (1 - k) * 5), h = 150, w = 46 * open, cy = y - 40;
+        g.fillStyle(0x7a3ad8, 0.35 * open).fillEllipse(f.x, cy, w * 2.6, h * 1.2);
+        const pts: { x: number; y: number }[] = [];
+        for (let i = 0; i <= 10; i++) pts.push({ x: f.x + (i % 2 ? 1 : -1) * 6 * open + Math.sin(f.t * 20 + i) * 3 * open + w * Math.sin(Math.PI * i / 10), y: cy - h / 2 + h * i / 10 });
+        for (let i = 10; i >= 0; i--) pts.push({ x: f.x - w * Math.sin(Math.PI * i / 10) + Math.sin(f.t * 17 + i) * 3 * open, y: cy - h / 2 + h * i / 10 });
+        g.fillStyle(0x12061e, 0.95 * open).fillPoints(pts, true);
+        g.lineStyle(3, 0xd8a8ff, open).strokePoints(pts, true);
+      } else if (f.kind === 'wave') {
+        // 검은 파동: to 쪽으로 퍼지는 검보라 반원
+        const dir = Math.sign((f.to ?? f.x + 1) - f.x) || 1, r = 20 + 140 * k;
+        g.lineStyle(10 * (1 - k) + 2, 0x2a0a3a, 0.9 * (1 - k)).beginPath().arc(f.x, y, r, dir > 0 ? -Math.PI / 2 : Math.PI / 2, dir > 0 ? Math.PI / 2 : Math.PI * 1.5).strokePath();
+        g.lineStyle(3, 0x9a5ad8, 0.7 * (1 - k)).beginPath().arc(f.x, y, r * 0.85, dir > 0 ? -Math.PI / 2 : Math.PI / 2, dir > 0 ? Math.PI / 2 : Math.PI * 1.5).strokePath();
+      } else if (f.kind === 'firework') {
+        // 하늘의 원소 불꽃: 올라간 뒤 사방으로 퍼지는 불똥 (자리마다 불·물·바람 색)
+        const fg = this.skyG, col = [0xff6a3a, 0x4aa8ff, 0x6ae08a][(f.to ?? 0) % 3], top = f.y ?? 120, up = 0.3;
+        if (f.t < up) { const yy = GROUND_Y - (GROUND_Y - top) * (f.t / up); fg.fillStyle(0xfff0c0).fillCircle(f.x, yy, 3); }
+        else {
+          const kk = (f.t - up) / (f.life - up), r = 20 + 110 * Math.sqrt(kk);
+          for (let i = 0; i < 18; i++) {
+            const a = (i / 18) * Math.PI * 2, px = f.x + Math.cos(a) * r, py = top + Math.sin(a) * r + 30 * kk * kk;
+            fg.fillStyle(col, 0.35 * (1 - kk)).fillCircle(px, py, 8);
+            fg.fillStyle(col, 1 - kk).fillCircle(px, py, 4);
+            fg.fillStyle(0xffffff, 0.9 * (1 - kk)).fillCircle(px, py, 1.8);
+          }
+        }
+      } else if (f.kind === 'shot') {
+        // 위에서 날아와 땅(to)에 꽂힌 화살: 처음 0.25초 동안 날아오고 그 뒤로는 꽂힌 채 (덤불 앞 개구멍 표시)
+        const fly = Math.min(1, f.t / 0.25), to = f.to ?? f.x + 300;
+        const sx = f.x, sy = GROUND_Y - 260, ex = to, ey = GROUND_Y - 4;
+        const px = sx + (ex - sx) * fly, py = sy + (ey - sy) * fly, ang = Math.atan2(ey - sy, ex - sx);
+        const tx = px - Math.cos(ang) * 34, ty = py - Math.sin(ang) * 34;
+        const fade = f.t > f.life - 0.4 ? (f.life - f.t) / 0.4 : 1;
+        g.lineStyle(3, 0xe8e0c0, fade).lineBetween(tx, ty, px, py);
+        g.fillStyle(0x5aa860, fade).fillTriangle(tx, ty, tx - Math.cos(ang - 0.5) * 9, ty - Math.sin(ang - 0.5) * 9, tx - Math.cos(ang + 0.5) * 9, ty - Math.sin(ang + 0.5) * 9);
+        if (fly >= 1) g.lineStyle(2, 0xffffff, 0.5 * fade).strokeCircle(ex + 40, GROUND_Y - 22, 22 + Math.sin(f.t * 6) * 2);
       } else if (f.kind === 'arrow') {
         const to = f.to ?? f.x + 300, px = f.x + (to - f.x) * k, py = y - 50 * k;
         g.lineStyle(3, 0xe8e0c0).lineBetween(px - 18 * Math.sign(to - f.x || 1), py + 4, px, py);
@@ -886,16 +941,29 @@ export class GameScene extends Phaser.Scene implements Stage {
       live.add(a.id);
       let v = this.allyViews.get(a.id);
       if (!v) {
-        v = { av: new ClassAvatar(this, a.cls as ClassId), label: this.text(TALK_NPCS[a.npc]?.name ?? a.npc, 12, '#fff').setOrigin(0.5, 0).setDepth(4.9), swung: false };
-        v.av.root.setDepth(4.9);
+        const talk = TALK_NPCS[a.npc];
+        // 동급생 = 그 직업 플레이어 그림, 이야기 NPC(녹스 등) = 그 NPC 의 임시 뼈대 그림
+        const av = a.cls ? new ClassAvatar(this, a.cls) : null;
+        const root = av ? av.root : makeStaticAvatar(this, a.x, GROUND_Y, 1);
+        if (!av && talk?.tint !== undefined) for (const sp of root.list as Phaser.GameObjects.Sprite[]) sp.setTint(talk.tint);
+        v = { av, root, label: this.text(talk?.name ?? a.npc, 12, '#fff').setOrigin(0.5, 0).setDepth(4.9), swung: false, walkT: 0 };
+        root.setDepth(4.9);
         this.allyViews.set(a.id, v);
       }
-      if (a.swing > 0 && !v.swung) v.av.attack();
+      if (v.av) {
+        if (a.swing > 0 && !v.swung) v.av.attack();
+        v.av.update(dt, a.x, GROUND_Y, a.face, a.walking ? 'walk' : 'idle');
+      } else {
+        // 공격: 앞으로 살짝 찌르기
+        v.walkT = a.walking ? v.walkT + dt : 0;
+        poseStaticAvatar(v.root, a.walking ? v.walkT : null, true);
+        const lunge = a.swing > 0 ? Math.sin((a.swing / ALLY_AI.swing) * Math.PI) * 10 * a.face : 0;
+        v.root.setPosition(a.x + lunge, GROUND_Y).setScale(AVATAR_SCALE * a.face, AVATAR_SCALE);
+      }
       v.swung = a.swing > 0;
-      v.av.update(dt, a.x, GROUND_Y, a.face, a.walking ? 'walk' : 'idle');
       v.label.setPosition(a.x, GROUND_Y + 6);
     }
-    for (const [id, v] of this.allyViews) if (!live.has(id)) { v.av.root.destroy(); v.label.destroy(); this.allyViews.delete(id); }
+    for (const [id, v] of this.allyViews) if (!live.has(id)) { v.root.destroy(); v.label.destroy(); this.allyViews.delete(id); }
   }
   mobRemove(id: string) {
     const a = this.actors.get(`mob:${id}`);
@@ -1003,6 +1071,21 @@ export class GameScene extends Phaser.Scene implements Stage {
       .moveTo(x + dir * 9, y).lineTo(x - dir * 5, y - 8).lineTo(x - dir * 5, y + 8).closePath().fillPath().strokePath();
   }
 
+  /** 변장 검사 (맵 dress): 벗고 있으면 kickT 초 뒤 가장 가까운 NPC 가 외치고 쫓아냄 */
+  private kickT: number | null = null;
+  private checkDress(dt: number, meX: number) {
+    const { session } = this.deps, dress = session.world.map.dress;
+    if (!dress || this.cut.running || checkCond(session.save, dress.when)) { this.kickT = null; return; }
+    if (this.kickT === null) {
+      this.kickT = 0;
+      const near = mapNpcs(session.save, session.world.mapId).filter(n => !dress.by || dress.by.includes(n.id)).sort((a, b) => Math.abs(a.x - meX) - Math.abs(b.x - meX))[0];
+      if (near) this.say(`npc:${near.id}`, dress.say, 1.6);
+      else this.say('player', dress.say, 1.6);
+    }
+    this.kickT += dt;
+    if (this.kickT >= DRESS_KICK) { this.kickT = null; session.takePortal(dress.to, dress.toX); }
+  }
+
   /** 머리 위 말풍선 띄우기. who = 'player' 또는 'npc:<NPC id>' */
   say(who: string, text: string, life = 3) {
     let b = this.bubbles.get(who);
@@ -1077,10 +1160,18 @@ export class GameScene extends Phaser.Scene implements Stage {
       // 슬라임은 1.45배, 임시 그림 몬스터는 몸 높이에 맞춤 (정예는 몸이 커진 만큼)
       const slime = e.mob === 'slime' || e.mob === 'slime_elem' || honey;
       sp.setScale(slime ? SLIME_DRAW * e.h : e.h / sp.frame.height);
-      sp.setFrame(frame).setVisible(!rigged).setAlpha(alpha)
+      // 그레이븐: 하늘에 떠 있으면 날개 편 그림(2), 사라졌으면 안 보임
+      if (e.air) frame = 2;
+      sp.setFrame(frame).setVisible(!rigged && !e.hidden).setAlpha(alpha)
         .setPosition(e.x + e.w / 2 + (honey ? 0 : shiver), e.y + e.h + 1)
         .setFlipX(honey ? e.dir < 0 : e.dir > 0);
+      // (진) 코르버스: 몸에 마기 빛, 전설행동 중엔 붉은 오라
+      if (e.mob === 'true_corvus' && !e.dead) {
+        const pulse = 0.25 + 0.15 * Math.sin(this.time.now / 90);
+        g.fillStyle(e.pat === 'legend' ? 0xff2020 : 0x7a2ab0, e.pat === 'legend' ? pulse + 0.2 : pulse).fillEllipse(e.x + e.w / 2, e.y + e.h / 2, e.w + 40, e.h + 30);
+      }
       if (fl > 0) sp.setTintFill(0xffffff);
+      else if (e.mob === 'true_corvus') sp.setTint(e.phase === 2 ? 0xd0a0ff : 0xe0c8ff);
       else if (e.elem) sp.setTint(hex(ELEMENTS[e.elem].color));
       else if (e.groggy && e.groggy > 0) sp.setTint(0x8090b0);
       else sp.clearTint();
@@ -1109,7 +1200,7 @@ export class GameScene extends Phaser.Scene implements Stage {
         g.lineStyle(2, hex(ELITE.color), 0.5 + pulse).strokeEllipse(e.x + e.w / 2, e.y + e.h, e.w + 22, 14);
         if (e.raged) g.fillStyle(0xff3020, 0.15 + 0.1 * Math.sin(this.time.now / 60)).fillEllipse(e.x + e.w / 2, e.y + e.h / 2, e.w + 26, e.h + 20);
       }
-      label.setVisible(true).setAlpha(alpha * 0.85).setPosition(e.x + e.w / 2, e.y + e.h + 3);
+      label.setVisible(!e.hidden).setAlpha(alpha * 0.85).setPosition(e.x + e.w / 2, e.y + e.h + 3);
       // 허수아비: HP 바 대신 머리 위에 초당 피해 (측정 중이면 노랑, 끝나면 흰색으로 남음)
       if (e.meter) {
         let t = this.dpsLabels.get(e.id);
@@ -1171,6 +1262,43 @@ export class GameScene extends Phaser.Scene implements Stage {
       g.fillStyle(0x2a3a5a).fillRect(o.x - 26, o.y - 40, 52, 14);
       g.fillStyle(0x6ec8ff, o.dir ? 1 : 0.75).fillCircle(o.x, o.y, 16);
       g.lineStyle(2, 0xe0f6ff).strokeCircle(o.x, o.y, 16);
+    }
+    // 코르버스 칼날 부메랑: 도는 칼날 (임시 그림)
+    for (const b of world.blades) {
+      const r = CORVUS_AI.boomSize, y = GROUND_Y - (CORVUS_AI.boomTop + CORVUS_AI.boomBottom) / 2, a = this.time.now / 45;
+      g.fillStyle(0x8a40c8, 0.35).fillCircle(b.x, y, r + 4);
+      for (let i = 0; i < 4; i++) {
+        const t = a + (i * Math.PI) / 2, t2 = t + 0.5;
+        g.fillStyle(0xd8d8e8).fillTriangle(b.x, y, b.x + Math.cos(t) * r, y + Math.sin(t) * r, b.x + Math.cos(t2) * r * 0.5, y + Math.sin(t2) * r * 0.5);
+      }
+      g.fillStyle(0x2a0a3a).fillCircle(b.x, y, 4);
+    }
+    // (진) 코르버스 마기 기둥: 솟은 뒤 잠깐 남는 검보라 기둥
+    for (const pl of world.pillars) {
+      const k = pl.t - TRUE_CORVUS.pillarWarn;
+      if (k < 0) continue;
+      const a = 1 - k / 0.45, w = TRUE_CORVUS.pillarW, h = Math.min(1, k / 0.08) * 380;
+      g.fillStyle(0x2a0a3a, 0.85 * a).fillRect(pl.x - w / 2, GROUND_Y - h, w, h);
+      g.fillStyle(0x9040ff, 0.5 * a).fillRect(pl.x - w / 4, GROUND_Y - h, w / 2, h);
+    }
+    // 전설행동 바닥 파동: 붉은 땅 파도
+    for (const w of world.shockwaves) {
+      g.fillStyle(0xff3030, 0.8).fillTriangle(w.x, GROUND_Y - 44, w.x - w.dir * 50, GROUND_Y, w.x + w.dir * 16, GROUND_Y);
+      g.lineStyle(3, 0xffd0a0).lineBetween(w.x, GROUND_Y - 44, w.x + w.dir * 16, GROUND_Y);
+    }
+    // 그레이븐 깃털: 작은 검보라 깃털 (날아가는 방향으로 길쭉)
+    for (const f of world.feathers) {
+      const a = Math.atan2(f.vy, f.vx), r = GRAVEN_AI.featherR, ux = Math.cos(a), uy = Math.sin(a);
+      g.fillStyle(0x3a1a4a).fillTriangle(f.x + ux * r * 1.6, f.y + uy * r * 1.6, f.x - ux * r * 1.4 - uy * r * 0.6, f.y - uy * r * 1.4 + ux * r * 0.6, f.x - ux * r * 1.4 + uy * r * 0.6, f.y - uy * r * 1.4 - ux * r * 0.6);
+      g.lineStyle(1, 0xb070e0).lineBetween(f.x - ux * r * 1.4, f.y - uy * r * 1.4, f.x + ux * r * 1.6, f.y + uy * r * 1.6);
+    }
+    // 그레이븐 폭풍 날갯짓: 그레이븐에게서 양옆으로 흐르는 바람 줄
+    if (world.gust) {
+      const gx = world.gust.x, t = this.time.now / 1000;
+      for (let i = 0; i < 14; i++) {
+        const side = i % 2 ? 1 : -1, k = (t * 1.6 + i * 0.13) % 1, x = gx + side * (60 + k * 520), y = GROUND_Y - 20 - ((i * 37) % 110);
+        g.lineStyle(2, 0xd8f0ff, 0.55 * (1 - k)).lineBetween(x, y, x + side * 46, y);
+      }
     }
     for (const s of world.orbShots) {
       g.fillStyle(0x6ec8ff).fillCircle(s.x, s.y, BOSS_ORB.r);
@@ -1626,6 +1754,45 @@ export class GameScene extends Phaser.Scene implements Stage {
       r(5 + sw * 2, 2, 16, 14, ol); r(6 + sw * 2, 3, 14, 12, mouth);
       r(8 + sw * 2, 7, 10, f === 2 ? 6 : 3, '#2a0a14');
       r(9 + sw * 2, 7, 2, 2, '#f0e8d0'); r(15 + sw * 2, 7, 2, 2, '#f0e8d0');
+    });
+    // 코르버스 (1장, 2026-12-01): 검은 코트의 도적 두목, 어깨에 검은 기운, 오른손에 칼. 2 = 준비 자세 (낮추고 칼을 뒤로)
+    // 몬스터 그림은 왼쪽을 봄 → 오른쪽 보고 그린 좌표를 뒤집어서
+    make('corvus_x', 30, 50, (r0, f) => {
+      const r = (x: number, y: number, w: number, h: number, c: string) => r0(30 - x - w, y, w, h, c);
+      const ol = '#100a14', coat = '#3a2a3e', coat2 = '#2a1e2e', skin = '#d8b090', hair = '#5a4a4a', aura = '#7a3ab0', blade = '#c8c8d8';
+      const d = f === 2 ? 4 : 0, st = f === 1 ? 1 : 0;
+      // 검은 기운 (어깨 위)
+      r(3, 10 + d, 6, 4, aura); r(20, 9 + d, 6, 5, aura); r(5, 7 + d, 3, 3, aura); r(22, 6 + d, 3, 3, aura);
+      // 머리
+      r(10, 2 + d, 11, 11, ol); r(11, 3 + d, 9, 9, skin); r(11, 3 + d, 9, 3, hair); r(11, 9 + d, 9, 3, hair);
+      r(17, 6 + d, 2, 2, f === 2 ? '#ff3a6a' : '#2a0a2a');
+      // 몸 (코트)
+      r(8, 13 + d, 15, 20 - d, ol); r(9, 14 + d, 13, 18 - d, coat); r(9, 14 + d, 4, 18 - d, coat2);
+      // 다리
+      r(9 + st, 33, 5, 17, ol); r(17 - st, 33, 5, 17, ol); r(10 + st, 33, 3, 16, coat2); r(18 - st, 33, 3, 16, coat2);
+      // 칼 (오른쪽 = 앞)
+      if (f === 2) { r(1, 14, 10, 3, ol); r(1, 15, 9, 1, blade); }
+      else { r(21, 20, 3, 5, ol); r(23, 8, 3, 16, ol); r(24, 9, 1, 14, blade); }
+    });
+    // 협곡 까마귀 (1장 하부): 검은 까마귀, 붉은 눈, 날갯짓 (몬스터 그림은 왼쪽을 봄)
+    make('canyon_crow', 30, 22, (r, f) => {
+      const ol = '#0a0810', body = '#2a2230', wing = '#3a2e44', beak = '#c8a040';
+      r(9, 8, 14, 10, ol); r(10, 9, 12, 8, body);
+      r(3, 5, 8, 7, ol); r(4, 6, 6, 5, body); r(0, 8, 4, 2, beak); r(5, 7, 2, 2, '#ff4040');
+      if (f === 1) { r(12, 1, 10, 8, ol); r(13, 2, 8, 6, wing); } else { r(12, 14, 12, 6, ol); r(13, 15, 10, 4, wing); }
+      r(22, 10, 7, 4, ol); r(23, 11, 5, 2, body);
+      r(13, 18, 2, 4, beak); r(18, 18, 2, 4, beak);
+    });
+    // 폭풍부리 그레이븐 (1장 중간 보스): 큰 변이 까마귀, 검은 기운. 2 = 날개 편 자세 (예고·하늘)
+    make('graven', 60, 50, (r, f) => {
+      const ol = '#08060c', body = '#241c2c', wing = '#34283e', aura = '#6a2a9a', beak = '#d8b048';
+      if (f === 2) { r(16, 2, 40, 18, ol); r(17, 3, 38, 16, wing); r(20, 5, 30, 3, aura); }
+      r(18, 16, 30, 24, ol); r(19, 17, 28, 22, body); r(24, 20, 18, 4, aura);
+      r(6, 10, 18, 16, ol); r(7, 11, 16, 14, body); r(0, 16, 8, 4, ol); r(1, 17, 6, 2, beak); r(9, 14, 4, 3, '#ff3050');
+      if (f !== 2) { r(30, 14, 22, 12, ol); r(31, 15, 20, 10, wing); }
+      r(46, 22, 14, 8, ol); r(47, 23, 12, 6, body);
+      const k = f === 1 ? 2 : 0;
+      r(24 + k, 40, 3, 10, beak); r(36 - k, 40, 3, 10, beak); r(21 + k, 48, 8, 2, beak); r(33 - k, 48, 8, 2, beak);
     });
     // 광산 두더지: 둥근 몸 + 큰 앞발톱 + 헬멧 램프
     make('mine_mole', 34, 26, (r, f) => {

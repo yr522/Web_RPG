@@ -3,7 +3,7 @@ import { TALK_NPCS, type Cond, type DialogueStep, type Effect } from '../data/np
 import type { SaveData } from '../sim/save';
 import { acceptQuest, profQuests, questState, reportQuest } from './quests';
 import { QUESTS, type QuestDef } from '../data/quests';
-import { BAG_FULL, addItem, countItem, removeItem } from './inventory';
+import { BAG_FULL, addItem, countItem, removeItem, wearingLook } from './inventory';
 import { itemDef } from '../data/items';
 import { MAPS, type MapId } from '../data/maps';
 import { timeInfo } from '../sim/clock';
@@ -27,6 +27,7 @@ export function checkCond(s: SaveData, c: Cond, nowMs?: number): boolean {
   if ('level' in c) return (c.level.gte === undefined || s.level >= c.level.gte) && (c.level.lt === undefined || s.level < c.level.lt);
   if ('has' in c) return countItem(s, c.has) >= (c.n ?? 1);
   if ('cls' in c) return s.cls === c.cls;
+  if ('wear' in c) return wearingLook(s, c.wear);
   const v = s.flags[c.flag] ?? 0;
   return (c.eq === undefined || v === c.eq) && (c.gte === undefined || v >= c.gte) && (c.lt === undefined || v < c.lt);
 }

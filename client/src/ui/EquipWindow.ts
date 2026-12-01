@@ -2,7 +2,7 @@
 // 캐릭터 그림 위에 장비 칸. PC: 마우스를 올리면 설명, 우클릭으로 해제. 모바일: 터치 = 설명, 두 번 터치 = 해제.
 // 인벤토리 칸을 끌어다 장비 칸에 놓으면 장착 (부위가 안 맞으면 아무 일도 없음) — 놓는 처리는 InventoryWindow.
 import { EQUIP_SLOTS, type EquipSlot } from '@shared/data/items';
-import { equippedEntry, type BagEntry } from '@shared/rules/inventory';
+import { equippedEntry, lookEntry, type BagEntry } from '@shared/rules/inventory';
 import { compareGear } from '@shared/rules/gear';
 import type { ActionResult } from '@shared/rules/progress';
 import type { Session } from '../session/LocalSession';
@@ -103,11 +103,11 @@ export class EquipWindow {
   toggle() { if (this.isOpen) this.close(); else this.open(); }
 
   /** 포인터 아래의 장비 칸 */
-  slotAt(x: number, y: number): { cell: HTMLElement; slot: EquipSlot } | null {
+  slotAt(x: number, y: number): { cell: HTMLElement; slot: EquipSlot; look: boolean } | null {
     if (!this.isOpen) return null;
     const hit = document.elementFromPoint(x, y) as HTMLElement | null;
     const cell = hit?.closest<HTMLElement>('.eqwin .inv-cell[data-slot]');
-    return cell ? { cell, slot: cell.dataset.slot as EquipSlot } : null;
+    return cell ? { cell, slot: cell.dataset.slot as EquipSlot, look: cell.dataset.look === '1' } : null;
   }
 
   /** 끌기 중 놓을 칸 표시 */
@@ -120,7 +120,7 @@ export class EquipWindow {
   update() {
     if (!this.isOpen) return;
     const s = this.session.save;
-    const sig = JSON.stringify([s.bag, s.equip, this.tab, s.cls, this.iconVer, s.face, s.eyeColor]);
+    const sig = JSON.stringify([s.bag, s.equip, s.looks, this.tab, s.cls, this.iconVer, s.face, s.eyeColor]);
     if (sig === this.sig) return;
     this.sig = sig;
     this.render();
@@ -156,7 +156,7 @@ export class EquipWindow {
 
   /**
    * Looks(치장) 탭: 장비 칸마다 치장 칸 (끼면 그 장비 외형을 대신함) + 헤어·얼굴.
-   * 치장 아이템은 아직 없어서 장비 칸은 빈 칸, 헤어·얼굴은 지금 모습
+   * 치장 칸: 낀 치장 (인벤토리에서 끌어다 놓거나 두 번 누름), 헤어·얼굴은 지금 모습
    */
   private renderLooks() {
     const cls = this.session.save.cls;
@@ -172,8 +172,17 @@ export class EquipWindow {
           img.draggable = false;
           cell.appendChild(img);
         }
+      } else if (lookEntry(this.session.save, slot)) {
+        // 낀 치장: 우클릭(두 번 터치)으로 벗기
+        const e = lookEntry(this.session.save, slot)!;
+        cell.dataset.slot = slot;
+        cell.dataset.look = '1';
+        cell.appendChild(itemIcon(e.id));
+        this.bindCell(cell, `look:${slot}:${e.uid}`, e, () => this.result(this.session.act({ type: 'unlook', slot })));
       } else {
         cell.classList.add('empty');
+        cell.dataset.slot = slot;
+        cell.dataset.look = '1';
         const img = el('img', 'inv-slot-ico') as HTMLImageElement;
         img.src = SLOT_ICONS[slot];
         img.alt = img.title = EQUIP_SLOTS[slot];

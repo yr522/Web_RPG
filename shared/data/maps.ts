@@ -35,7 +35,10 @@ export type MapId = 'school' | 'field' | 'field2' | 'crossroad' | 'guard_a' | 'g
   | 'school_hall' | 'school_hallway' | 'classroom_sword' | 'classroom_magic' | 'classroom_bow' | 'my_workshop' | 'road'
   | 'dungeon1' | 'dungeon2' | 'dungeon3' | 'training' | 'town' | 'honey_field' | 'gather_test'
   | 'auditorium' | 'training_wing' | 'training_room' | 'training_joint' | 'training_joint2'
-  | 'swamp' | 'mine_entry' | 'mine_mid' | 'refinery';
+  | 'swamp' | 'mine_entry' | 'mine_mid' | 'refinery'
+  | 'hideout_gate' | 'hideout' | 'hideout_back' | 'hideout_store'
+  | 'canyon' | 'outpost' | 'outpost_scene'
+  | 'sluice1' | 'sluice2' | 'reservoir' | 'reservoir_scene' | 'hideout_empty';
 
 export interface MapDef {
   name: string;
@@ -85,6 +88,13 @@ export interface MapDef {
   clearReward?: { gold: number; exp: number };
   /** 들어오면 컷신 (위에서부터 처음 맞는 것 하나). 컷신 안 효과로 조건이 바뀌게 해서 한 번만 나오게 */
   enterScene?: { when: Cond; cutscene: string }[];
+  /**
+   * 변장 검사 (2026-12-01 까마귀단 아지트): when 이 안 맞으면(변장을 벗으면) 가장 가까운 NPC 가 say 를 외치고 to·toX 로 쫓아냄.
+   * 컷신 중에는 안 함
+   */
+  dress?: { when: Cond; to: MapId; toX: number; say: string; /** 외치는 NPC 후보 (없으면 아무나) */ by?: string[] };
+  /** 같이 싸우는 이야기 NPC (allies.ts NPC_ALLY): when 이 맞는 동안 (맞게 되면 그 NPC 자리·플레이어 뒤에 나타남, 무적) */
+  allyNpcs?: { npc: string; when?: Cond }[];
   /** 동급생 둘(내 직업이 아닌 두 직업)이 같이 싸움 (무적, 수치 allies.ts) */
   allies?: boolean;
   platforms: Platform[];
@@ -189,6 +199,14 @@ const STOLEN: [string, number, number | undefined, string][] = [
 ];
 /** 1장 광산 뒷갱도 중층: 마나폰이 나타나는 빈 발판 (가운데, 발 높이) */
 const MID_PHONE = { x: 860, y: 340 };
+/** 붉은 바람 협곡: 폭 (1080 높이 2화면 = 3840 그림 기준 1.5배쯤), 오른쪽 끝 감시초소 포탈 자리 */
+const CANYON = { width: 2400, gate: 2320, sluice: 2150 };
+/** Q16 하는 중 */
+const Q16: Cond = { quest: 'c1q16', state: 'active' };
+/** 까마귀단 아지트 생활구역: 폭, 외곽 입구에서 들어오는 자리 (오른쪽 끝) */
+const HIDEOUT = { width: 2000, gate: 1840 };
+/** 아지트 변장: 까마귀단 후드·유니폼 둘 다 치장 칸에 낌 */
+export const CROW_DRESS: Cond = { all: [{ wear: 'crow_hood' }, { wear: 'crow_uniform' }] };
 /** 원소 슬라임 서식지 왼쪽 위 발판 (꿀 슬라임 서식지 포탈) */
 const FIELD2_HONEY = { x: 40, y: 240, w: 170, portal: 110 };
 /** 학교 복도 그림 속 강의실 문 자리 (왼쪽부터 검술과 · 마법학과 · 궁술과 · 나중 직업 2개) */
@@ -272,6 +290,10 @@ export const MAPS: Record<MapId, MapDef> = {
       // 광장 단상의 영주님, 로스 경비대 파말 (잔치 당일부터)
       { id: 'lord', x: 720, when: { any: [C1_RAID_PENDING, C1_RAID_DONE] } },
       { id: 'pamal', x: 960, when: { any: [C1_RAID_PENDING, C1_RAID_DONE] } },
+      // 1장 Q17: 되찾은 물건을 받을 대 장장이·모리, 엔딩 잔치 (c1_party 1) 의 녹스
+      { id: 'smith', x: 1250, when: { any: [{ quest: 'c1q17', state: 'active' }, { quest: 'c1q17', state: 'ready' }, { flag: 'c1_party', eq: 1 }] } },
+      { id: 'mori', x: 820, when: { any: [{ quest: 'c1q17', state: 'active' }, { quest: 'c1q17', state: 'ready' }, { flag: 'c1_party', eq: 1 }] } },
+      { id: 'nox', x: 300, when: { flag: 'c1_party', eq: 1 } },
       // 녹스: Q1 컷신에서 왼쪽 끝에 나타나 걸어 들어옴 (c1_s 토막 1부터)
       { id: 'nox', x: 40, when: { all: [{ quest: 'c1q1', state: 'ready' }, { flag: 'c1_s', gte: 1 }] } },
     ],
@@ -415,6 +437,8 @@ export const MAPS: Record<MapId, MapDef> = {
     // 동급생 검사 (마법사만): 평소엔 여기, 밤에 깨우러 옴(mgm5). 이야기를 끝내면 다시 여기 (튜토리얼을 끝낸 뒤)
     npcs: [
       { id: 'storage', x: 250 }, { id: 'warrior_friend', x: 1000, when: wfriend({ all: [TUT_DONE, { any: [{ quest: 'mg5', state: 'none' }, { quest: 'mg12', state: 'done' }] }] }) },
+      // 1장 Q17-2: 하웰·루시안·녹스·파말 (학교 홀 장면 동안)
+      ...([['pamal', 800], ['howell', 900], ['lucian', 970], ['nox', 1050]] as const).map(([id, x]) => ({ id, x, when: { quest: 'c1q17b', state: 'ready' } as Cond })),
       // 튜토리얼: 훈련교관 레온 (기숙사 문 옆)
       { id: 'leon', x: 1180 },
       // 튜토리얼 장면 1 (첫 충돌): 검사는 복도 쪽에서 걸어옴, 궁수는 기둥, 마법사는 부딪힌 자리 (창고지기와 안 겹치게 홀 가운데)
@@ -497,11 +521,15 @@ export const MAPS: Record<MapId, MapDef> = {
     platforms: [{ x: 560, y: 360, w: 200 }, { x: 900, y: 300, w: 180 }],
     portals: [
       { x: 70, to: 'swamp', toX: 1560, label: '안개 늪지대' },
+      // 1장 중부: 출입구 바로 뒤 숲 = 까마귀단 아지트 (Q11 뒤)
+      { x: 330, to: 'hideout_gate', toX: 1260, label: '까마귀단 아지트', when: { quest: 'c1q11', state: 'done' } },
       { x: 1430, to: 'mine_mid', toX: 140, label: '광산 뒷갱도 중층', when: { quest: 'c1q5', state: 'done' } },
     ],
     npcs: [
       { id: 'liam', x: 240, when: { all: [{ quest: 'c1q4', state: 'done' }, { not: { quest: 'c1q5', state: 'done' } }] } },
       { id: 'mine_lever', x: 1300 },
+      // Q11: 바위에 걸터앉아 기다리는 녹스
+      { id: 'nox', x: 220, when: { any: [{ quest: 'c1q11', state: 'active' }, { quest: 'c1q11', state: 'ready' }] } },
     ],
     signs: [],
     spawns: [
@@ -535,6 +563,211 @@ export const MAPS: Record<MapId, MapDef> = {
     platforms: [],
     portals: [{ x: 1340, to: 'mine_mid', toX: MID_PHONE.x - 40, label: '광산 뒷갱도 중층' }],
     npcs: [{ id: 'garon', x: 300 }, { id: 'selena', x: 380 }, { id: 'refinery_phone', x: 450 }, { id: 'suna', x: 520 }],
+    signs: [],
+    spawns: [],
+  },
+  // ---- 메인스토리 1장 중부 「까마귀단 아지트」 (2026-12-01). 배경 그림 없음 → 색만 ----
+  // 외곽 입구: 위장 천막·낡은 목책. 오른쪽 = 광산 출입구 쪽, 왼쪽 = 생활구역 (변장을 마친 뒤)
+  hideout_gate: {
+    name: '까마귀단 아지트 외곽 입구', width: 1400, safe: true, bgColor: 0x1e2a1e,
+    platforms: [],
+    portals: [
+      { x: 1330, to: 'mine_entry', toX: 400, label: '광산 뒷갱도 초입' },
+      { x: 70, to: 'hideout', toX: HIDEOUT.gate, label: '아지트 생활구역', when: { quest: 'c1q12a', state: 'done' } },
+    ],
+    npcs: [{ id: 'nox', x: 300, when: { any: [{ quest: 'c1q12a', state: 'active' }, { quest: 'c1q12a', state: 'ready' }] } }],
+    signs: [],
+    spawns: [],
+    enterScene: [{ when: { all: [{ quest: 'c1q11', state: 'done' }, { quest: 'c1q12a', state: 'none' }] }, cutscene: 'c1_gate' }],
+  },
+  // 생활구역: 서브 마을처럼 돌아다니는 곳. 변장(후드·유니폼)을 벗으면 단원이 입구로 쫓아냄. 왼쪽 끝 = 뒷길 (열쇠를 얻은 뒤)
+  hideout: {
+    name: '까마귀단 아지트', width: HIDEOUT.width, safe: true, bgColor: 0x2a2620,
+    platforms: [{ x: 760, y: 360, w: 220 }],
+    portals: [
+      { x: HIDEOUT.gate + 60, to: 'hideout_gate', toX: 140, label: '외곽 입구' },
+      { x: 90, to: 'hideout_back', toX: 140, label: '아지트 뒷길', when: { quest: 'c1q12b', state: 'done' } },
+    ],
+    npcs: [
+      { id: 'crow_guard', x: HIDEOUT.gate - 80 },
+      { id: 'crow_supplier', x: 1500 },
+      { id: 'crow_folded', x: 1250 },
+      { id: 'crow_grumble', x: 1060 },
+      { id: 'crow_old', x: 640 },
+      { id: 'crow_young', x: 420 },
+      { id: 'bram', x: 860, y: 360 },
+      { id: 'nox', x: 1700, when: { any: [{ quest: 'c1q12b', state: 'active' }, { quest: 'c1q12b', state: 'ready' }] } },
+    ],
+    signs: [],
+    spawns: [],
+    dress: { when: CROW_DRESS, to: 'hideout_gate', toX: 160, say: '넌 뭐야?!', by: ['crow_guard', 'crow_folded', 'crow_grumble', 'crow_old', 'crow_young'] },
+    // 1장을 끝내면 단원들이 자수해 떠난 빈 아지트로
+    becomes: { when: { quest: 'c1q17b', state: 'done' }, to: 'hideout_empty' },
+  },
+  // 빈 아지트 (1장 끝 뒤): 빈 천막·뒤집힌 상자·카드 패 그대로, 사람 대신 까마귀만. 조달자 자리는 까마귀가 같은 상점 (변장 필요 없음)
+  hideout_empty: {
+    name: '까마귀단 아지트', width: HIDEOUT.width, safe: true, bgColor: 0x2a2620,
+    platforms: [{ x: 760, y: 360, w: 220 }],
+    portals: [
+      { x: HIDEOUT.gate + 60, to: 'hideout_gate', toX: 140, label: '외곽 입구' },
+      { x: 90, to: 'hideout_back', toX: 140, label: '아지트 뒷길' },
+    ],
+    npcs: [
+      { id: 'crow_shop', x: 1500 },
+      ...[420, 640, 1060, 1250].map(x => ({ id: 'hideout_crow', x })),
+      { id: 'hideout_crow', x: 860, y: 360 },
+    ],
+    signs: [],
+    spawns: [],
+  },
+  // 뒷길: 나무뿌리·덤불 샛길, 끝은 무너진 목책으로 막힘 (못 지나감). Q13 컷신에서 화살이 개구멍을 알려 줌
+  hideout_back: {
+    name: '까마귀단 아지트 뒷길', width: 1300, walk: [0, 1180], safe: true, bgColor: 0x16201a,
+    platforms: [],
+    portals: [
+      { x: 70, to: 'hideout', toX: 160, label: '아지트 생활구역' },
+      // 화살이 알려 준 덤불 뒤 개구멍 → 안쪽 창고
+      { x: 1140, to: 'hideout_store', toX: 140, label: '개구멍', when: { quest: 'c1q13', state: 'done' } },
+    ],
+    npcs: [{ id: 'nox', x: 260, when: { quest: 'c1q13', state: 'active' } }],
+    signs: [],
+    spawns: [],
+    enterScene: [{ when: { all: [{ quest: 'c1q13', state: 'active' }, { flag: 'c1_hole', lt: 1 }] }, cutscene: 'c1_back' }],
+  },
+  // 안쪽 창고: 붉은 마법진. Q14 코르버스(미완성 각성) 스토리 보스전 (1회성, 녹스가 같이 싸움) → 베일·차원 균열
+  hideout_store: {
+    name: '까마귀단 아지트 안쪽 창고', width: 1300, indoor: true, bgColor: 0x2a1418,
+    platforms: [],
+    portals: [
+      { x: 70, to: 'hideout_back', toX: 1080, label: '개구멍' },
+      // 브람이 알려 준 협곡 지름길 (Q14 뒤)
+      { x: 1230, to: 'canyon', toX: 140, label: '붉은 바람 협곡', when: { quest: 'c1q14', state: 'done' } },
+    ],
+    npcs: [
+      { id: 'nox', x: 380, when: { any: [{ all: [{ quest: 'c1q14', state: 'active' }, { flag: 'c1_cv', lt: 1 }] }, { quest: 'c1q14', state: 'ready' }, { all: [{ quest: 'c1q14', state: 'done' }, { quest: 'c1q15', state: 'active' }] }] } },
+      { id: 'corvus', x: 900, when: { any: [{ all: [{ quest: 'c1q14', state: 'active' }, { flag: 'c1_cv', lt: 1 }] }, { all: [{ quest: 'c1q14', state: 'ready' }, { flag: 'c1_gone', lt: 1 }] }] } },
+      { id: 'veil', x: 1200, when: { all: [{ quest: 'c1q14', state: 'ready' }, { flag: 'c1_veil', gte: 1 }, { flag: 'c1_gone', lt: 1 }] } },
+      // 전투 뒤 계단에서 뛰어 내려오는 브람과 단원들 (왼쪽 끝에서 들어옴)
+      ...(['bram', 'crow_old', 'crow_folded', 'crow_young'] as const).map((id, i) => ({ id, x: 20 + i * 30, when: { all: [{ any: [{ quest: 'c1q14', state: 'ready' }, { quest: 'c1q14', state: 'done' }] }, { not: { quest: 'c1q17b', state: 'done' } }] } as Cond })),
+    ],
+    signs: [],
+    spawns: [],
+    allyNpcs: [{ npc: 'nox', when: { all: [{ quest: 'c1q14', state: 'active' }, { flag: 'c1_cv', gte: 1 }] } }],
+    respawn: { map: 'hideout_back', x: 1000 },
+    enterScene: [
+      { when: { all: [{ quest: 'c1q14', state: 'active' }, { flag: 'c1_cv', lt: 1 }] }, cutscene: 'c1_store' },
+      // 졌다가 다시 들어오면 바로 싸움
+      { when: { all: [{ quest: 'c1q14', state: 'active' }, { flag: 'c1_cv', gte: 1 }] }, cutscene: 'c1_store_fight' },
+    ],
+  },
+  // ---- 메인스토리 1장 하부 (2026-12-01). 배경 그림 없음 → 색만 ----
+  // 붉은 바람 협곡: 옆으로 걷는 사냥터, 협곡 까마귀(날아다님). 녹스가 같이 싸움. 오른쪽 끝 = 폐허 감시초소 (그레이븐 보스 방)
+  canyon: {
+    name: '붉은 바람 협곡', width: CANYON.width, bgColor: 0x5a2c22, top: -150,
+    platforms: [{ x: 520, y: 360, w: 220 }, { x: 980, y: 300, w: 200 }, { x: 1460, y: 360, w: 220 }, { x: 1880, y: 300, w: 200 }],
+    portals: [
+      { x: 70, to: 'hideout_store', toX: 1150, label: '까마귀단 아지트' },
+      // 그레이븐 뒤: 저기 아래 수문 관리소 (던전)
+      { x: CANYON.sluice, to: 'sluice1', toX: 140, label: '버려진 옛 수문 관리소', when: { quest: 'c1q15', state: 'done' } },
+      { x: CANYON.gate, to: 'outpost', toX: 200, label: '폐허 감시초소', confirm: '강력한 기운이 느껴집니다. 이동하시겠습니까?', boss: 'graven' },
+    ],
+    npcs: [],
+    signs: [],
+    spawns: [380, 640, 860, 1100, 1320, 1560, 1760, 1980, 2160].map((x, i) => ({ x, mob: 'canyon_crow' as const, y: GROUND_Y - 120 - (i % 3) * 60 })),
+    allyNpcs: [{ npc: 'nox', when: { quest: 'c1q15', state: 'active' } }],
+    enterScene: [{ when: { all: [{ quest: 'c1q15', state: 'active' }, { flag: 'c1_cy', lt: 1 }] }, cutscene: 'c1_canyon' }],
+  },
+  // 폐허 감시초소 (보스 방): 무너진 망루. 폭풍부리 그레이븐이 한 번 나옴 (보스 메뉴 난이도). 이야기로 처음 깰 때만 녹스가 같이 싸움
+  outpost: {
+    name: '폐허 감시초소', width: 1300, bgColor: 0x3a2622,
+    platforms: [],
+    portals: [{ x: 70, to: 'canyon', toX: CANYON.gate - 80, label: '붉은 바람 협곡' }],
+    npcs: [{ id: 'nox', x: 320, when: { all: [{ quest: 'c1q15', state: 'active' }, { flag: 'c1_gv', lt: 1 }] } }],
+    signs: [],
+    spawns: [{ x: 900, mob: 'graven', once: true }],
+    allyNpcs: [{ npc: 'nox', when: { all: [{ quest: 'c1q15', state: 'active' }, { flag: 'c1_gv', gte: 1 }] } }],
+    respawn: { map: 'canyon', x: CANYON.gate - 120 },
+    enterScene: [{ when: { all: [{ quest: 'c1q15', state: 'active' }, { flag: 'c1_gv', lt: 1 }] }, cutscene: 'c1_graven' }],
+  },
+  // 폐허 감시초소 (장면 전용, 그레이븐을 쓰러뜨린 뒤 컷신): 보스 방과 같은 모습, 몬스터 없음
+  outpost_scene: {
+    name: '폐허 감시초소', width: 1300, bgColor: 0x3a2622, safe: true,
+    platforms: [],
+    portals: [{ x: 70, to: 'canyon', toX: CANYON.gate - 80, label: '붉은 바람 협곡' }],
+    npcs: [{ id: 'nox', x: 420, when: { quest: 'c1q15', state: 'ready' } }],
+    signs: [],
+    spawns: [],
+  },
+  // ---- 던전 「버려진 옛 수문 관리소」 (1장 Q16, 2026-12-01) ----
+  // 1구역 수문 통제실: 까마귀단 정예 + 안쪽 수문 레버 → 지하 통로
+  sluice1: {
+    name: '수문 통제실', width: 1600, indoor: true, bgColor: 0x1c2630,
+    platforms: [{ x: 520, y: 360, w: 200 }, { x: 900, y: 300, w: 200 }],
+    portals: [
+      { x: 70, to: 'canyon', toX: CANYON.sluice - 60, label: '붉은 바람 협곡' },
+      { x: 1530, to: 'sluice2', toX: 140, label: '지하 통로', when: { flag: 'c1_sluice', gte: 1 } },
+    ],
+    npcs: [{ id: 'sluice_lever', x: 1420 }],
+    signs: [],
+    spawns: [
+      ...[420, 700, 980, 1200].map(x => ({ x, mob: 'crow_elite' as const })),
+      { x: 600, mob: 'crow_elite', y: 360 }, { x: 1000, mob: 'crow_elite', y: 300, elite: ['iron'] },
+    ],
+    allyNpcs: [{ npc: 'nox', when: Q16 }],
+    enterScene: [{ when: { all: [Q16, { flag: 'c1_s1f', lt: 1 }] }, cutscene: 'c1_sluice1' }],
+  },
+  // 2구역 임시 장물 보관실: 나무 상자 속 마을 사람들의 마력 물건 → 3구역 저수조 (보스 방)
+  sluice2: {
+    name: '임시 장물 보관실', width: 1300, indoor: true, safe: true, bgColor: 0x2a2218,
+    platforms: [],
+    portals: [
+      { x: 70, to: 'sluice1', toX: 1450, label: '수문 통제실' },
+      { x: 1230, to: 'reservoir', toX: 200, label: '지하 배수 저수조', confirm: '강력한 기운이 느껴집니다. 이동하시겠습니까?', boss: 'true_corvus', when: { any: [{ all: ['c1_statue', 'c1_book', 'c1_fire'].map(id => ({ flag: `got_${id}`, gte: 1 }) as Cond) }, { quest: 'c1q16', state: 'done' }] } },
+    ],
+    npcs: [],
+    signs: [],
+    spawns: [],
+    pickups: [
+      { id: 'c1_statue', x: 560, item: 'mini_statue', when: Q16 },
+      { id: 'c1_book', x: 780, item: 'mori_book', when: Q16 },
+      { id: 'c1_fire', x: 1000, item: 'elem_fire', when: Q16 },
+    ],
+    enterScene: [{ when: { all: [Q16, { flag: 'c1_s2f', lt: 1 }] }, cutscene: 'c1_sluice2' }],
+  },
+  // 3구역 지하 배수 저수조 (보스 방): 「(진) 코르버스」. 이야기로 처음 깰 때만 녹스가 같이 싸우고, 2페이즈에 경비대·브람 협력
+  reservoir: {
+    name: '지하 배수 저수조', width: 1500, indoor: true, bgColor: 0x141c22,
+    platforms: [],
+    portals: [{ x: 70, to: 'sluice2', toX: 1150, label: '임시 장물 보관실' }],
+    npcs: [
+      { id: 'nox', x: 420, when: { all: [Q16, { flag: 'c1_tc', lt: 1 }] } },
+      // 2페이즈 협력: 입구 쪽 파말·로스 경비대·브람
+      ...([['pamal', 90], ['guard_a1', 140], ['guard_a2', 180], ['bram', 230]] as const).map(([id, x]) => ({ id, x, when: { all: [Q16, { flag: 'c1_p2', gte: 1 }] } as Cond })),
+    ],
+    signs: [],
+    spawns: [{ x: 1050, mob: 'true_corvus', once: true }],
+    allyNpcs: [{ npc: 'nox', when: { all: [Q16, { flag: 'c1_tc', gte: 1 }] } }],
+    respawn: { map: 'sluice2', x: 1100 },
+    enterScene: [
+      { when: { all: [Q16, { flag: 'c1_tc', lt: 1 }] }, cutscene: 'c1_true' },
+      // 졌다가 다시 들어오면: 협력 연출도 처음부터
+      { when: { all: [Q16, { flag: 'c1_p2', gte: 1 }] }, cutscene: 'c1_true_again' },
+    ],
+  },
+  // 저수조 (장면 전용, 이긴 뒤): 코르버스 · 씨앗 · 베일 환영 · 하웰·루시안·교수진
+  reservoir_scene: {
+    name: '지하 배수 저수조', width: 1500, indoor: true, safe: true, bgColor: 0x141c22,
+    platforms: [{ x: 1180, y: 250, w: 200 }],
+    portals: [{ x: 70, to: 'sluice2', toX: 1150, label: '임시 장물 보관실' }],
+    npcs: [
+      { id: 'nox', x: 800, when: { quest: 'c1q16', state: 'ready' } },
+      { id: 'corvus', x: 1000, when: { quest: 'c1q16', state: 'ready' } },
+      { id: 'veil', x: 1300, when: { all: [{ quest: 'c1q16', state: 'ready' }, { flag: 'c1_vl', eq: 1 }] } },
+      // 저수조 상층 환기구 너머 (검사로 할 때만, 잠깐)
+      { id: 'twin', x: 1280, y: 250, when: { all: [{ quest: 'c1q16', state: 'ready' }, { flag: 'c1_twin', eq: 1 }] } },
+      ...([['howell', 20], ['lucian', 50], ['prof_sword', 80], ['prof_magic', 110], ['prof_bow', 140], ['guard_a1', 0], ['guard_a2', 30]] as const)
+        .map(([id, x]) => ({ id, x, when: { all: [{ quest: 'c1q16', state: 'ready' }, { flag: 'c1_kg', gte: 1 }] } as Cond })),
+    ],
     signs: [],
     spawns: [],
   },

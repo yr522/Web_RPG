@@ -55,6 +55,13 @@ const STEPS: Step[] = [
   { label: '1장 Q6~Q7 광부들·돌게 (~25)', quests: ['c1q6', 'c1q7'], kills: [['stone_crab', 25]] },
   { label: '1장 Q8 마나폰', quests: ['c1q8'], kills: [['manaphone', 1]] },
   { label: '1장 Q9~Q10 파말 보고·저마다의 밤', quests: ['c1q9', 'c1q10'], want: [11.8, 12.5] },
+  // ---- 1장 중부 「까마귀단 아지트」 (12~14, 2026-12-01 유저: 중부 목표를 낮추고 나머지는 하부에서). 사냥 없음 → 보상 EXP ----
+  { label: '1장 Q11~Q13 녹스의 거래·위장 잠입·브람·뒷길', quests: ['c1q11', 'c1q12a', 'c1q12b', 'c1q13'] },
+  { label: '1장 Q14 코르버스 (미완성 각성)', quests: ['c1q14'], kills: [['corvus_x', 1]], want: [13.7, 14.3] },
+  // ---- 1장 하부 (14~20, 2026-12-01 유저: Q15 끝 16) ----
+  { label: '1장 Q15 붉은 바람 협곡 (협곡 까마귀 20 · 그레이븐)', quests: ['c1q15'], kills: [['canyon_crow', 20 * AROUND], ['graven', 1]], want: [15.7, 16.3] },
+  { label: '1장 Q16 수문 관리소 (정예 6 · 「(진) 코르버스」)', quests: ['c1q16'], kills: [['crow_elite', 6 * AROUND], ['true_corvus', 1]], want: [18.6, 19.4] },
+  { label: '1장 Q17 영지의 일상 복귀 (1장 끝)', quests: ['c1q17', 'c1q17b'], want: [19.8, 20] },
 ];
 
 /** 레벨을 소수로 (12.5 = Lv 12 에서 다음 레벨 경험치 절반) */

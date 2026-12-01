@@ -32,6 +32,11 @@
 // 2026-11-30 메인스토리 1장에서 추가:
 //   { spawn: { mob, x, y, tag } }          그 자리에 진짜 몬스터 (y = 발 높이, 없으면 땅). 컷신이 끝나면 싸움 시작. tag = 이름표
 //   { go: { map, x } }                     플레이어를 다른 맵으로 옮김 (장면 전환: 다른 곳 비추기 → 다시 돌아오기). 앞뒤로 fade 를 같이 씀
+//
+// 2026-12-01 메인스토리 1장 중부에서 추가:
+//   { game: { kind: 'shell', flag } }      미니게임 (shell = 야바위, minigames.ts). 끝나면 플래그 = 1 (이김) / 2 (짐)
+//   fx kind: rift 차원 균열 · wave 검은 파동 · shot 위(at)에서 날아와 땅(to)에 꽂히는 화살 · firework 하늘의 불꽃 (y = 터지는 높이, 색은 자리마다 불·물·바람)
+//   { tint: 'night' }                    화면을 밤처럼 어둡게 (엔딩 잔치)
 
 import type { Element } from './elements';
 import { GROUND_Y, type MapId } from './maps';
@@ -40,7 +45,7 @@ import type { ClassId } from './classes';
 import type { EliteAffix, MonsterId } from './monsters';
 
 export type Who = 'player' | `npc:${string}` | `mob:${string}` | `cls:${ClassId}`;
-export type FxKind = 'boom' | 'smoke' | 'pulse' | 'paper' | 'flag' | 'arrow';
+export type FxKind = 'boom' | 'smoke' | 'pulse' | 'paper' | 'flag' | 'arrow' | 'rift' | 'wave' | 'shot' | 'firework';
 export type CutX = number | Who;
 export type Motion = 'idle' | 'crouch' | 'jump' | 'attack';
 
@@ -57,12 +62,13 @@ export type CutStep = (
   | { place: { who: Who; x: CutX; face?: 1 | -1 } }
   | { fade: 'out' | 'in'; time?: number }
   | { notice: string }
-  | { tint: 'sunset' | null }
+  | { tint: 'sunset' | 'night' | null }
   | { fx: { kind: FxKind; at: CutX; to?: CutX; y?: number } }
   | { remove: Who }
   | { fight: { who: Who; tag?: string } }
   | { spawn: { mob: MonsterId; x: number; y?: number; tag?: string } }
   | { go: { map: MapId; x: number } }
+  | { game: { kind: 'shell'; flag: string } }
   | { wait: number }
   | { do: Effect }
 ) & { wait?: number | false; cls?: ClassId[] };
@@ -319,6 +325,353 @@ const C1: Record<string, CutStep[]> = {
     { wait: 0.8 },
     { cam: 'follow', time: 0.1 },
     { fade: 'in', time: 0.8 },
+  ],
+  // ---- 1장 중부 (2026-12-01) ----
+  // Q11: 광산 출입구에서 기다리던 녹스에게 말을 걸면 (긴 대화 + 질문 선택지)
+  c1_deal: [
+    { do: { flag: 'c1_dl', set: 0 } },
+    { lock: true },
+    { ui: false },
+    { cam: { x: 'npc:nox', zoom: 1.3, time: 0.7 } },
+    { talk: 'c1_scene' },
+  ],
+  // Q12-1: 아지트 외곽 입구에 처음 들어오면 녹스가 멈춰 세우고 후드·유니폼을 줌 (hideout_gate enterScene, Q12-1 받기)
+  c1_gate: [
+    { do: { flag: 'c1_gt', set: 0 } },
+    { lock: true },
+    { ui: false },
+    { place: { who: 'npc:nox', x: 860, face: 1 } },
+    { walk: { who: 'player', to: 960 } },
+    { face: { who: 'player', dir: -1 } },
+    { cam: { x: 910, zoom: 1.3, time: 0.7 } },
+    { talk: 'c1_scene' },
+  ],
+  // Q12-2: 브람에게 말을 걸면 → 신고식 야바위 → (틀리면 손목) → 그 사이 녹스가 등 뒤로 열쇠를 슬쩍
+  c1_bram: [
+    { do: { flag: 'c1_br', set: 0 } },
+    { lock: true },
+    { ui: false },
+    { place: { who: 'npc:nox', x: 640, face: 1 } },
+    { walk: { who: 'player', to: 760 } },
+    { face: { who: 'player', dir: 1 } },
+    { cam: { x: 820, zoom: 1.35, time: 0.7 } },
+    { talk: 'c1_scene' },
+    { game: { kind: 'shell', flag: 'c1_shell' } },
+    { talk: 'c1_scene' },
+    // 녹스가 브람 등 뒤를 스쳐 지나감
+    { walk: { who: 'npc:nox', to: 1000, speed: 200 } },
+    { talk: 'c1_scene' },
+    { say: { who: 'npc:nox', text: '……', life: 1.2 }, wait: 1 },
+    { talk: 'c1_scene' },
+  ],
+  // Q13: 뒷길 끝이 막혀 있음 → 어디선가 날아온 화살이 덤불 앞 땅에 꽂혀 개구멍을 알려 줌 (쏜 사람은 안 보여 줌)
+  c1_back: [
+    { do: { flag: 'c1_bk', set: 0 } },
+    { lock: true },
+    { ui: false },
+    { walk: { who: 'npc:nox', to: 1080, speed: 260 }, wait: false },
+    { walk: { who: 'player', to: 1000 } },
+    { face: { who: 'player', dir: 1 } },
+    { cam: { x: 1040, zoom: 1.3, time: 0.7 } },
+    { talk: 'c1_scene' },
+    { wait: 0.4 },
+    { fx: { kind: 'shot', at: 760, to: 1140 } },
+    { wait: 0.5 },
+    { face: { who: 'npc:nox', dir: 1 } },
+    { cam: { x: 1110, zoom: 1.5, time: 0.6 } },
+    { wait: 0.6 },
+    { cam: { x: 1040, zoom: 1.3, time: 0.5 } },
+    { talk: 'c1_scene' },
+  ],
+  // Q14: 안쪽 창고에 들어가면 → 코르버스와 녹스 → 그림자 속 목소리 → 폭주 → 싸움 (녹스가 같이 싸움)
+  c1_store: [
+    { do: { flag: 'c1_sc', set: 0 } },
+    { lock: true },
+    { ui: false },
+    { walk: { who: 'player', to: 300 } },
+    { face: { who: 'player', dir: 1 } },
+    { face: { who: 'npc:nox', dir: 1 } },
+    { face: { who: 'npc:corvus', dir: -1 } },
+    { cam: { x: 640, zoom: 1.2, time: 0.8 } },
+    { talk: 'c1_scene' },
+    { walk: { who: 'npc:nox', to: 740, speed: 110 } },
+    { fx: { kind: 'smoke', at: 1220 } },
+    { cam: { x: 820, zoom: 1.3, time: 0.5 } },
+    { talk: 'c1_scene' },
+    { fx: { kind: 'pulse', at: 'npc:corvus', y: 410 } },
+    { wait: 0.4 },
+    { fx: { kind: 'pulse', at: 'npc:corvus', y: 410 } },
+    { talk: 'c1_scene' },
+    { walk: { who: 'npc:nox', to: 480, speed: 320 } },
+    { do: { flag: 'c1_cv', set: 1 } },
+    { spawn: { mob: 'corvus_x', x: 900, tag: 'c1_corvus' } },
+    { wait: 0.5 },
+    { cam: 'follow', time: 0.5 },
+  ],
+  // Q14 중에 졌다가 다시 들어오면: 바로 싸움
+  c1_store_fight: [
+    { lock: true },
+    { ui: false },
+    { cam: { x: 900, zoom: 1.2, time: 0.5 } },
+    { spawn: { mob: 'corvus_x', x: 900, tag: 'c1_corvus' } },
+    { wait: 0.5 },
+    { cam: 'follow', time: 0.5 },
+  ],
+  // Q14: 코르버스를 쓰러뜨림 → 브람·단원들이 말림 → 베일 → 녹스가 튕겨 나감 → 차원 균열로 도주 → 녹스의 부탁
+  c1_store_end: [
+    { do: { flag: 'c1_se', set: 0 } },
+    { lock: true },
+    { ui: false },
+    { place: { who: 'npc:nox', x: 480, face: 1 } },
+    { place: { who: 'npc:corvus', x: 900, face: -1 } },
+    { pose: { who: 'npc:corvus', motion: 'crouch', time: 90 }, wait: false },
+    { walk: { who: 'player', to: 620 } },
+    { face: { who: 'player', dir: 1 } },
+    { cam: { x: 760, zoom: 1.25, time: 0.6 } },
+    { talk: 'c1_scene' },
+    // 계단 위에서 브람과 단원들이 뛰어 내려옴
+    { cam: { x: 520, zoom: 1.1, time: 0.6 }, wait: false },
+    { walk: { who: 'npc:crow_young', to: 300, speed: 300 }, wait: false },
+    { walk: { who: 'npc:crow_folded', to: 350, speed: 300 }, wait: false },
+    { walk: { who: 'npc:crow_old', to: 400, speed: 300 }, wait: false },
+    { walk: { who: 'npc:bram', to: 560, speed: 320 } },
+    { face: { who: 'npc:bram', dir: 1 } },
+    { talk: 'c1_scene' },
+    // 그림자 속에서 베일
+    { do: { flag: 'c1_veil', set: 1 } },
+    { fx: { kind: 'smoke', at: 1200 } },
+    { cam: { x: 1000, zoom: 1.25, time: 0.7 } },
+    { face: { who: 'npc:veil', dir: -1 } },
+    { talk: 'c1_scene' },
+    { walk: { who: 'npc:veil', to: 960, speed: 70 } },
+    { talk: 'c1_scene' },
+    // 녹스가 달려들다 검은 파동에 튕겨 나가 엎어짐
+    { walk: { who: 'npc:nox', to: 880, speed: 420 } },
+    { fx: { kind: 'wave', at: 'npc:veil', to: 'npc:nox', y: 440 } },
+    { place: { who: 'npc:nox', x: 700, face: 1 } },
+    { pose: { who: 'npc:nox', motion: 'crouch', time: 6 }, wait: false },
+    { cam: { x: 820, zoom: 1.2, time: 0.3 } },
+    { talk: 'c1_scene' },
+    // 균열의 조각 → 차원 균열
+    { fx: { kind: 'rift', at: 1100 } },
+    { cam: { x: 1000, zoom: 1.2, time: 0.6 } },
+    { wait: 0.6 },
+    { talk: 'c1_scene' },
+    { pose: { who: 'npc:corvus', motion: 'idle', time: 0.1 } },
+    { walk: { who: 'npc:corvus', to: 1100, speed: 110 } },
+    { talk: 'c1_scene' },
+    { walk: { who: 'npc:veil', to: 1100, speed: 140 } },
+    { do: { flag: 'c1_gone', set: 1 } },
+    { wait: 1.4 },
+    { cam: { x: 600, zoom: 1.2, time: 0.8 } },
+    { talk: 'c1_scene' },
+    { cam: 'follow', time: 0.5 },
+  ],
+  // ---- 1장 하부 (2026-12-01) ----
+  // Q15: 붉은 바람 협곡에 처음 들어오면 (까마귀 떼, 녹스가 같이 싸움)
+  c1_canyon: [
+    { do: { flag: 'c1_cy', set: 0 } },
+    { lock: true },
+    { ui: false },
+    { cam: { x: 700, zoom: 1.1, time: 1 } },
+    { talk: 'c1_scene' },
+    { do: { flag: 'c1_cy', set: 1 } },
+    { cam: 'follow', time: 0.5 },
+  ],
+  // Q15: 폐허 감시초소 가운데에 그레이븐이 내려앉아 길을 막음 → 싸움
+  c1_graven: [
+    { do: { flag: 'c1_gv', set: 0 } },
+    { lock: true },
+    { ui: false },
+    { walk: { who: 'player', to: 420 } },
+    { face: { who: 'player', dir: 1 } },
+    { fx: { kind: 'smoke', at: 900 } },
+    { cam: { x: 760, zoom: 1.2, time: 0.8 } },
+    { talk: 'c1_scene' },
+    { do: { flag: 'c1_gv', set: 1 } },
+    { cam: 'follow', time: 0.5 },
+  ],
+  // Q15: 그레이븐을 쓰러뜨림 → 검은 기운이 빠져나가고 작아진 까마귀가 날아감 (장면 맵 outpost_scene)
+  c1_graven_end: [
+    { do: { flag: 'c1_ge', set: 0 } },
+    { lock: true },
+    { ui: false },
+    { mob: { id: 'small_crow', x: 900, mob: 'canyon_crow', face: -1 } },
+    { cam: { x: 760, zoom: 1.25, time: 0.6 } },
+    { fx: { kind: 'smoke', at: 900 } },
+    { wait: 0.8 },
+    { pose: { who: 'mob:small_crow', motion: 'jump' } },
+    { remove: 'mob:small_crow' },
+    { fx: { kind: 'paper', at: 900 } },
+    { face: { who: 'npc:nox', dir: 1 } },
+    { wait: 0.6 },
+    { talk: 'c1_scene' },
+    { cam: 'follow', time: 0.5 },
+  ],
+  // Q16 수문 관리소 1·2구역에 처음 들어오면
+  c1_sluice1: [
+    { do: { flag: 'c1_s1', set: 0 } },
+    { lock: true },
+    { ui: false },
+    { cam: { x: 1300, zoom: 1.1, time: 1 } },
+    { talk: 'c1_scene' },
+    { cam: 'follow', time: 0.6 },
+  ],
+  c1_sluice2: [
+    { do: { flag: 'c1_s2', set: 0 } },
+    { lock: true },
+    { ui: false },
+    { cam: { x: 780, zoom: 1.2, time: 0.8 } },
+    { talk: 'c1_scene' },
+    { cam: 'follow', time: 0.5 },
+  ],
+  // Q16 저수조: 결전 앞 대화 → 싸움 (녹스가 같이 싸움)
+  c1_true: [
+    { do: { flag: 'c1_tc', set: 0 } },
+    { do: { flag: 'c1_p2', set: 0 } },
+    { lock: true },
+    { ui: false },
+    { walk: { who: 'player', to: 520 } },
+    { face: { who: 'player', dir: 1 } },
+    { face: { who: 'npc:nox', dir: 1 } },
+    { cam: { x: 800, zoom: 1.15, time: 0.8 } },
+    { fx: { kind: 'pulse', at: 1050, y: 400 } },
+    { talk: 'c1_scene' },
+    { do: { flag: 'c1_tc', set: 1 } },
+    { cam: 'follow', time: 0.5 },
+  ],
+  c1_true_again: [
+    { do: { flag: 'c1_p2', set: 0 } },
+  ],
+  // Q16: HP 절반 → 녹스의 외침 → 멈칫 → 폭주 (2페이즈) → 로스 경비대·브람 합류 (협력, 대사 임시)
+  c1_true_p2: [
+    { do: { flag: 'c1_p2', set: 0 } },
+    { lock: true },
+    { ui: false },
+    { cam: { x: 'player', zoom: 1.2, time: 0.5 } },
+    { talk: 'c1_scene' },
+    { fx: { kind: 'pulse', at: 'player', y: 300 } },
+    { do: { flag: 'c1_p2', set: 1 } },
+    // 플래그가 켜져서 NPC 가 맵에 나타난 뒤에 걷게
+    { wait: 0.2 },
+    { cam: { x: 300, zoom: 1.1, time: 0.6 } },
+    { walk: { who: 'npc:guard_a1', to: 240, speed: 260 }, wait: false },
+    { walk: { who: 'npc:guard_a2', to: 290, speed: 260 }, wait: false },
+    { walk: { who: 'npc:pamal', to: 190, speed: 260 }, wait: false },
+    { walk: { who: 'npc:bram', to: 340, speed: 300 } },
+    { talk: 'c1_scene' },
+    { cam: 'follow', time: 0.5 },
+  ],
+  // Q16: 이긴 뒤 (장면 맵 reservoir_scene) → 씨앗 (검사만 흡수) → 베일 환영 → 하웰·루시안·교수진 → 직업별
+  c1_true_end: [
+    { do: { flag: 'c1_te', set: 0 } },
+    { do: { flag: 'c1_tw', set: 0 } },
+    { lock: true },
+    { ui: false },
+    { wait: 0.2 },
+    { place: { who: 'npc:nox', x: 900, face: 1 } },
+    { pose: { who: 'npc:corvus', motion: 'crouch', time: 90 }, wait: false },
+    { walk: { who: 'player', to: 700 } },
+    { face: { who: 'player', dir: 1 } },
+    { cam: { x: 880, zoom: 1.25, time: 0.6 } },
+    { fx: { kind: 'boom', at: 1100, y: 420 } },
+    { wait: 0.6 },
+    { fx: { kind: 'pulse', at: 1000, y: 420 } },
+    { talk: 'c1_scene' },
+    // 검사: 바닥에 떨어진 씨앗이 검사의 손끝으로 → 환기구 너머 쌍둥이
+    { fx: { kind: 'pulse', at: 'player', y: 420 }, cls: ['warrior'] },
+    { wait: 0.8, cls: ['warrior'] },
+    { talk: 'c1_scene', cls: ['warrior'] },
+    { do: { flag: 'c1_twin', set: 1 }, cls: ['warrior'] },
+    { cam: { x: 1280, zoom: 1.4, time: 0.6 }, cls: ['warrior'] },
+    { wait: 1.2, cls: ['warrior'] },
+    { do: { flag: 'c1_twin', set: 0 }, cls: ['warrior'] },
+    // 베일 환영
+    { do: { flag: 'c1_vl', set: 1 } },
+    { wait: 0.2 },
+    { pose: { who: 'npc:corvus', motion: 'crouch', time: 90 }, wait: false },
+    { fx: { kind: 'smoke', at: 1300 } },
+    { cam: { x: 1100, zoom: 1.2, time: 0.6 } },
+    { face: { who: 'npc:veil', dir: -1 } },
+    { talk: 'c1_scene' },
+    { fx: { kind: 'smoke', at: 1300 } },
+    { do: { flag: 'c1_vl', set: 0 } },
+    { wait: 0.6 },
+    // 하웰·루시안·교수진·병사들
+    { do: { flag: 'c1_kg', set: 1 } },
+    { wait: 0.2 },
+    { pose: { who: 'npc:corvus', motion: 'crouch', time: 90 }, wait: false },
+    { cam: { x: 600, zoom: 1.1, time: 0.6 }, wait: false },
+    { walk: { who: 'npc:guard_a1', to: 330, speed: 260 }, wait: false },
+    { walk: { who: 'npc:guard_a2', to: 370, speed: 260 }, wait: false },
+    { walk: { who: 'npc:prof_bow', to: 420, speed: 240 }, wait: false },
+    { walk: { who: 'npc:prof_magic', to: 470, speed: 240 }, wait: false },
+    { walk: { who: 'npc:prof_sword', to: 520, speed: 240 }, wait: false },
+    { walk: { who: 'npc:lucian', to: 570, speed: 240 }, wait: false },
+    { walk: { who: 'npc:howell', to: 620, speed: 260 } },
+    { face: { who: 'player', dir: -1 } },
+    { talk: 'c1_scene' },
+    // 직업별
+    { face: { who: 'npc:lucian', dir: 1 }, cls: ['warrior', 'mage'] },
+    { fx: { kind: 'pulse', at: 'player', y: 420 }, cls: ['mage'] },
+    { talk: 'c1_scene' },
+    { do: { flag: 'c1_kg', set: 2 } },
+    { cam: 'follow', time: 0.5 },
+  ],
+  // Q17-2: 학교 홀 (하웰·루시안·녹스·파말) → 협력자 증표 → 그날 밤 마을 광장 잔치 (1장 엔딩)
+  c1_hall: [
+    { do: { flag: 'c1_hl', set: 0 } },
+    { do: { flag: 'c1_ed', set: 0 } },
+    { lock: true },
+    { ui: false },
+    { walk: { who: 'player', to: 720 } },
+    { face: { who: 'player', dir: 1 } },
+    { cam: { x: 880, zoom: 1.2, time: 0.7 } },
+    { talk: 'c1_scene' },
+    // 하웰과 루시안이 홀을 떠남 (오른쪽)
+    { walk: { who: 'npc:lucian', to: 1420, speed: 160 }, wait: false },
+    { walk: { who: 'npc:howell', to: 1420, speed: 160 } },
+    { face: { who: 'npc:pamal', dir: -1 } },
+    { talk: 'c1_scene' },
+    // ---- 엔딩: 그날 밤 마을 광장, 다시 열린 영주님의 생일잔치 ----
+    { fade: 'out', time: 1 },
+    { do: { flag: 'c1_party', set: 1 } },
+    { go: { map: 'town', x: 900 } },
+    { tint: 'night' },
+    { cam: { x: 900, zoom: 1.15, time: 0.1 } },
+    { fade: 'in', time: 1 },
+    { talk: 'c1_scene' },
+    // 합창단 아이들이 되찾은 악보로 축가
+    { cam: { x: 'npc:choir_kid', zoom: 1.25, time: 0.7 } },
+    { say: { who: 'npc:choir_kid', text: '♪ ~', life: 2.5 }, wait: 2 },
+    { cam: { x: 'npc:mori', zoom: 1.25, time: 0.7 } },
+    { talk: 'c1_scene' },
+    // 광장 구석 기둥에 기대 선 녹스
+    { cam: { x: 'npc:nox', zoom: 1.25, time: 0.8 } },
+    { wait: 0.6 },
+    { talk: 'c1_scene' },
+    { walk: { who: 'npc:nox', to: 840, speed: 120 } },
+    // 원소 불꽃: 불 · 물 · 바람
+    { cam: { x: 900, zoom: 1, time: 0.8 } },
+    { fx: { kind: 'firework', at: 700, y: 140 } },
+    { wait: 0.6 },
+    { fx: { kind: 'firework', at: 1000, y: 110 } },
+    { wait: 0.6 },
+    { fx: { kind: 'firework', at: 850, y: 90 } },
+    { wait: 0.5 },
+    { talk: 'c1_scene' },
+    { fx: { kind: 'firework', at: 760, y: 120 } },
+    { wait: 0.4 },
+    { fx: { kind: 'firework', at: 940, y: 100 } },
+    { wait: 0.4 },
+    { fx: { kind: 'firework', at: 1100, y: 130 } },
+    { wait: 1.6 },
+    { fade: 'out', time: 1.5 },
+    { notice: '메인스토리 1장 「까마귀의 둥지」 완료' },
+    { do: { flag: 'c1_party', set: 2 } },
+    { tint: null },
+    { cam: 'follow', time: 0.1 },
+    { fade: 'in', time: 1 },
   ],
   // Q3: 안개 늪지대에 처음 들어오면 리암이 멈춰 세움 (swamp enterScene)
   c1_swamp: [

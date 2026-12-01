@@ -260,7 +260,65 @@ export const QUESTS: QuestDef[] = [
   },
   {
     id: 'c1q10', name: '저마다의 밤', main: true, desc: '기숙사 방으로 돌아가서 쉬자.', giver: 'self', where: 'dorm',
-    goals: [{ kind: 'talk', npc: 'bed' }], reward: { exp: 200 },
+    goals: [{ kind: 'talk', npc: 'bed' }], reward: { exp: 200 }, next: 'c1q11',
+  },
+
+  // ---- 메인스토리 1장 중부 「까마귀단 아지트」 (2026-12-01, 유저 시나리오 document/scenario/메인스토리 1장 중후반부 초안). 목표 Lv 12 → 14 ----
+  // 사냥이 거의 없어서 레벨은 보상 EXP 로 (보상 임시). 장면 대화는 c1_scene, 녹스 대사는 npcs.ts nox
+  {
+    id: 'c1q11', name: '불청객의 거래 제안', main: true, desc: '탈출 때 한 약속대로, 안개 늪지대 끝 샛길을 지나 광산 출입구에서 기다리는 녹스를 만나자.', giver: 'nox', where: 'mine_entry',
+    goals: [{ kind: 'visit', map: 'mine_entry' }, { kind: 'talk', npc: 'nox' }], reward: { exp: 800, gold: 1000 },
+  },
+  {
+    // 받을 때 후드·유니폼을 줌 (아지트 외곽 입구 컷신 c1_gate)
+    id: 'c1q12a', name: '신입 단원 위장 잠입 대작전', main: true, desc: '녹스가 준 까마귀단 후드와 유니폼을 치장 칸에 끼고 녹스에게 말을 걸자.', giver: 'nox', where: 'hideout_gate',
+    start: { items: [{ id: 'crow_hood', n: 1 }, { id: 'crow_uniform', n: 1 }] },
+    goals: [{ kind: 'flags', flags: ['c1_disguise'], label: '까마귀단 후드·유니폼 착용 (치장) 후 녹스에게 말 걸기' }], reward: { exp: 600 },
+  },
+  {
+    id: 'c1q12b', name: '브람의 야바위', main: true, desc: '안쪽 창고 열쇠를 가진 브람의 정신을 팔아 주자. 아지트 안에서는 변장을 벗지 말 것.', giver: 'nox', where: 'hideout',
+    goals: [{ kind: 'talk', npc: 'bram' }], reward: { exp: 1000, gold: 1500 },
+  },
+  {
+    id: 'c1q13', name: '아지트 뒷길', main: true, desc: '녹스가 아는 아지트 뒷길로 돌아서 안쪽 창고 진입로까지 가자.', giver: 'nox', where: 'hideout_back',
+    goals: [{ kind: 'flags', flags: ['c1_hole'], label: '안쪽 창고 진입로 도달' }], reward: { exp: 600 }, next: 'c1q14',
+  },
+  {
+    // 스토리 전용 1회성 보스 (보스 메뉴 없음). 들어가면 컷신 → 코르버스(이름표 c1_corvus)와 싸움, 녹스가 같이 싸움 → 쓰러뜨리면 베일·균열 컷신
+    id: 'c1q14', name: '아지트 창고의 격돌과 균열', main: true, desc: '덤불 뒤 개구멍으로 안쪽 창고에 들어가 결정체를 쥔 코르버스를 막자.', giver: 'nox', where: 'hideout_store',
+    goals: [{ kind: 'kill', n: 1, tag: 'c1_corvus', text: '코르버스 (미완성 각성) 제압' }], reward: { exp: 2300, gold: 2000 },
+    readyScene: { map: 'hideout_store', x: 560, cutscene: 'c1_store_end' }, next: 'c1q15',
+  },
+
+  // ---- 메인스토리 1장 하부 (2026-12-01). 목표 Lv 14 → 20 (Q15 끝 16) ----
+  {
+    // 협곡 까마귀 20 + 폐허 감시초소의 그레이븐 (보스 메뉴 등록). 다 하면 감시초소에서 컷신 → 자동 보고
+    id: 'c1q15', name: '붉은 바람 협곡 돌파', main: true, desc: '안쪽 창고의 협곡 지름길로 붉은 바람 협곡을 지나, 폐허 감시초소를 가로막는 그레이븐을 쓰러뜨리자.', giver: 'nox', where: 'canyon',
+    goals: [{ kind: 'kill', mob: 'canyon_crow', n: 20 }, { kind: 'kill', mob: 'graven', n: 1 }], reward: { exp: 5000, gold: 3000 },
+    readyScene: { map: 'outpost_scene', x: 560, cutscene: 'c1_graven_end' }, next: 'c1q16',
+  },
+  {
+    // 던전 3구역: 1 수문 통제실(정예 + 레버) → 2 장물 보관실(도난품 3개) → 3 저수조 「(진) 코르버스」 (보스 메뉴 등록) → 장면 맵에서 후일담
+    id: 'c1q16', name: '버려진 옛 수문 관리소', main: true, desc: '수문 관리소 지하 저수조에서 결정체를 삼킨 코르버스를 멈추자. 마을 사람들의 도난품도 되찾을 것.', giver: 'nox', where: 'sluice1',
+    goals: [
+      { kind: 'kill', mob: 'crow_elite', n: 6 },
+      { kind: 'flags', flags: ['c1_sluice'], label: '수문 레버 조작' },
+      { kind: 'flags', flags: ['got_c1_statue', 'got_c1_book', 'got_c1_fire'], label: '도난품 회수 (미니 동상·입문서·원소 불꽃)' },
+      { kind: 'kill', mob: 'true_corvus', n: 1 },
+    ],
+    reward: { exp: 12000, gold: 5000 },
+    readyScene: { map: 'reservoir_scene', x: 560, cutscene: 'c1_true_end' }, next: 'c1q17',
+  },
+  // ---- 1장 후일담 (2026-12-01): 되찾은 물건 돌려주기 → 학교 홀(하웰·루시안·녹스·파말, 협력자 증표) → 엔딩 잔치 (같은 컷신) ----
+  {
+    id: 'c1q17', name: '영지의 일상 복귀', main: true, desc: '평화를 되찾은 영지 마을에서 되찾은 마력 물건을 주인들에게 돌려주고 파말에게 가자.', giver: 'pamal', where: 'town',
+    goals: [{ kind: 'flags', flags: ['c1_rt_smith', 'c1_rt_fire', 'c1_rt_book'], label: '되찾은 물건 돌려주기 (대 장장이·폭죽 장인·모리)' }, { kind: 'talk', npc: 'pamal' }],
+    reward: { exp: 3000, gold: 3000 },
+  },
+  {
+    id: 'c1q17b', name: '영지의 일상 복귀 (2)', main: true, desc: '왕립 경비대장이 학교 홀에서 기다린다.', giver: 'pamal', where: 'school_hall',
+    goals: [{ kind: 'visit', map: 'school_hall' }], reward: { exp: 6500, gold: 5000, items: [{ id: 'ross_badge', n: 1 }] },
+    readyScene: { map: 'school_hall', x: 640, cutscene: 'c1_hall' },
   },
 
   // ---- 교수님 일일 퀘스트 (2026-11-21, 예전 반복 퀘스트 q1·q2 대신. 범용 하나: 아무 몬스터나. 마릿수·보상 임시) ----
