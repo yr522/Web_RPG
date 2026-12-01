@@ -145,6 +145,7 @@ export const wearingLook = (s: SaveData, id: string) => (Object.keys(EQUIP_SLOTS
 export function lookTo(s: SaveData, index: number, slot?: EquipSlot): string | null {
   const e = Number.isInteger(index) ? s.bag[index] : null, d = e && itemDef(e.id);
   if (!e || !d?.look || e.uid === undefined) return '';
+  if (d.cls && !d.cls.includes(s.cls)) return CANT_WEAR;
   const want = slot ?? (d.look === 'ring' ? (s.looks.ring1 === undefined ? 'ring1' : 'ring2') : d.look);
   if (!lookFits(d.look, want)) return '';
   const cur = lookSlot(s, e.uid);

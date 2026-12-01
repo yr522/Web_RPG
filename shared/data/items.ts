@@ -79,6 +79,8 @@ export interface ItemDef {
   look?: EquipPart;
   /** 치장 그림이 없는 동안 코드로 덧그리는 색 (PlayerAvatar) */
   lookColor?: string;
+  /** 치장 그림 이름 (client PlayerAvatar 의 LOOK_ART). 있으면 lookColor 대신 이 그림을 겹쳐 그림 */
+  lookArt?: string;
 }
 
 /** 칸마다 하나씩(uid) 있는 물건: 장비 · 도구 */
@@ -166,6 +168,9 @@ const ITEM_LIST = {
   // 까마귀단 변장 (Q12-1, 녹스가 줌). 치장 모자·상의, 1장이 끝나도 남는 기념 치장
   crow_hood: { name: '까마귀단 후드', kind: 'equip', icon: '🧥', desc: '치장 (모자)', look: 'hat', lookColor: '#2b2733' },
   crow_uniform: { name: '까마귀단 유니폼', kind: 'equip', icon: '🥋', desc: '치장 (상의)', look: 'top', lookColor: '#3b3442' },
+  // 검사 치장 (2026-12-01 유저 그림: looks/upper·legs/001_swordsman_*). 검사는 처음부터 가지고 낌 (START_LOOKS)
+  swordsman_top: { name: '검사 상의', kind: 'equip', icon: '👕', desc: '치장 (상의)', look: 'top', lookArt: 'swordsman_upper', cls: ['warrior'] },
+  swordsman_bottom: { name: '검사 하의', kind: 'equip', icon: '👖', desc: '치장 (하의)', look: 'bottom', lookArt: 'swordsman_legs', cls: ['warrior'] },
   // 브람에게서 녹스가 슬쩍한 열쇠 (Q12-2)
   storage_key: { name: '안쪽 창고 열쇠', kind: 'etc', icon: '🗝️', desc: '' },
   crow_feather: { name: '오염된 까마귀 깃털', kind: 'etc', icon: '🪶', desc: '', sell: 9 },
@@ -269,6 +274,9 @@ export const SHOP_ITEMS: ItemId[] = [
 
 /** 캐릭터를 만들 때 끼워 주는 무기 (2026-11-22) */
 export const START_WEAPON: Record<ClassId, ItemId> = { warrior: 'plain_sword', mage: 'plain_staff', archer: 'plain_bow' };
+
+/** 직업별로 처음부터 가지고 끼는 치장 (2026-12-01). 예전 캐릭터도 불러올 때 한 번 받음 */
+export const START_LOOKS: Partial<Record<ClassId, ItemId[]>> = { warrior: ['swordsman_top', 'swordsman_bottom'] };
 
 /** 처음 시작할 때 가진 물건 */
 export const START_ITEMS: { id: ItemId; n: number }[] = [{ id: 'hp', n: 3 }, { id: 'mp', n: 3 }];
