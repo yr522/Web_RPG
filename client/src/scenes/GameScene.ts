@@ -119,7 +119,7 @@ interface Actor {
 /** 컷신 임시 연출 (fx 단계): 종류, 자리, 지난 시간 */
 interface CutFx { kind: FxKind; x: number; to: number | null; y: number | null; t: number; life: number }
 /** 컷신 fx 길이 (초) */
-const CUT_FX_LIFE: Record<FxKind, number> = { boom: 0.7, smoke: 2.2, pulse: 1.2, paper: 1.0, flag: 0.9, arrow: 0.35, rift: 6, wave: 0.6, shot: 3 };
+const CUT_FX_LIFE: Record<FxKind, number> = { boom: 0.7, smoke: 2.2, pulse: 1.2, paper: 1.0, flag: 0.9, arrow: 0.35, rift: 6, wave: 0.6, shot: 3, firework: 1.6 };
 /** 컷신 점프: 높이(px), 시간(초) / 연출용 몬스터 머리 높이 (말풍선 위치) */
 const ACTOR_JUMP = { h: 50, time: 0.5 };
 const MOB_HEAD = 46;
@@ -219,9 +219,10 @@ export class GameScene extends Phaser.Scene implements Stage {
   private fade = 1;
   /** 컷신 화면 어둡기 (fade 단계): 지금 값, 목표, 초당 변화 */
   private cutFade = { v: 0, to: 0, speed: 1 };
-  private cutTint: 'sunset' | null = null;
+  private cutTint: 'sunset' | 'night' | null = null;
   private cutFxs: CutFx[] = [];
   private cutG!: Phaser.GameObjects.Graphics;
+  private skyG!: Phaser.GameObjects.Graphics;
   /** 같이 싸우는 동급생 그림 (ally id → 그림·이름표) */
   private allyViews = new Map<string, { av: ClassAvatar | null; root: Phaser.GameObjects.Container; label: Phaser.GameObjects.Text; swung: boolean; walkT: number }>();
   /** 세로로 긴 맵의 카메라 위쪽 y (맵에 들어오면 다시 맞춤) */
@@ -268,6 +269,8 @@ export class GameScene extends Phaser.Scene implements Stage {
     this.cart = this.makeCart();
     this.guideG = this.add.graphics().setDepth(7.2);
     this.cutG = this.add.graphics().setDepth(6.8);
+    // 하늘 불꽃은 밤 화면(오버레이)보다 위에
+    this.skyG = this.add.graphics().setDepth(10.5);
     this.cut = new CutscenePlayer(this, this.deps.session, this.deps.input, this.deps.talk);
     this.nameTag = this.text('', 11, '#fff').setOrigin(0.5, 0).setDepth(6);
     this.titleTag = this.text('', 10, '#ffe066').setOrigin(0.5, 0).setDepth(6).setVisible(false);
@@ -735,6 +738,7 @@ export class GameScene extends Phaser.Scene implements Stage {
     this.overlay.clear();
     if (pal.phase === 2 && !session.world.map.indoor) this.overlay.fillStyle(0x0a0a32, 0.18).fillRect(0, 0, this.viewW, VIEW_H);
     if (this.cutTint === 'sunset') this.overlay.fillStyle(0xff8a3a, 0.2).fillRect(0, 0, this.viewW, VIEW_H);
+    if (this.cutTint === 'night') this.overlay.fillStyle(0x0a1030, 0.5).fillRect(0, 0, this.viewW, VIEW_H);
     const cf = this.cutFade;
     if (cf.v !== cf.to) cf.v = cf.to > cf.v ? Math.min(cf.to, cf.v + cf.speed * dt) : Math.max(cf.to, cf.v - cf.speed * dt);
     const dark = Math.max(this.fade, cf.v);
@@ -835,8 +839,12 @@ export class GameScene extends Phaser.Scene implements Stage {
   fadeTo(v: number, time: number) { this.cutFade.to = v; this.cutFade.speed = time > 0 ? Math.abs(v - this.cutFade.v) / time : 99; }
   notice(text: string) { return this.deps.notice(text); }
   minigame(kind: 'shell') { return this.deps.minigame(kind); }
-  setTint(t: 'sunset' | null) { this.cutTint = t; }
+  setTint(t: 'sunset' | 'night' | null) { this.cutTint = t; }
+  /** 하늘 불꽃 색 차례 (불 → 물 → 바람) */
+  private skyN = 0;
   cutFx(kind: FxKind, x: number, toX: number | null, y: number | null) {
+    // 하늘 불꽃: to 자리에 색 번호
+    if (kind === 'firework') toX = this.skyN++ % 3;
     this.cutFxs.push({ kind, x, to: toX, y, t: 0, life: CUT_FX_LIFE[kind] });
     if (kind === 'boom') this.shake = Math.max(this.shake, 9);
   }
@@ -845,6 +853,7 @@ export class GameScene extends Phaser.Scene implements Stage {
   private drawCutFx(dt: number) {
     const g = this.cutG;
     g.clear();
+    this.skyG.clear();
     this.cutFxs = this.cutFxs.filter(f => (f.t += dt) < f.life);
     for (const f of this.cutFxs) {
       const k = f.t / f.life, y = f.y ?? GROUND_Y - 40;
@@ -893,6 +902,19 @@ export class GameScene extends Phaser.Scene implements Stage {
         const dir = Math.sign((f.to ?? f.x + 1) - f.x) || 1, r = 20 + 140 * k;
         g.lineStyle(10 * (1 - k) + 2, 0x2a0a3a, 0.9 * (1 - k)).beginPath().arc(f.x, y, r, dir > 0 ? -Math.PI / 2 : Math.PI / 2, dir > 0 ? Math.PI / 2 : Math.PI * 1.5).strokePath();
         g.lineStyle(3, 0x9a5ad8, 0.7 * (1 - k)).beginPath().arc(f.x, y, r * 0.85, dir > 0 ? -Math.PI / 2 : Math.PI / 2, dir > 0 ? Math.PI / 2 : Math.PI * 1.5).strokePath();
+      } else if (f.kind === 'firework') {
+        // 하늘의 원소 불꽃: 올라간 뒤 사방으로 퍼지는 불똥 (자리마다 불·물·바람 색)
+        const fg = this.skyG, col = [0xff6a3a, 0x4aa8ff, 0x6ae08a][(f.to ?? 0) % 3], top = f.y ?? 120, up = 0.3;
+        if (f.t < up) { const yy = GROUND_Y - (GROUND_Y - top) * (f.t / up); fg.fillStyle(0xfff0c0).fillCircle(f.x, yy, 3); }
+        else {
+          const kk = (f.t - up) / (f.life - up), r = 20 + 110 * Math.sqrt(kk);
+          for (let i = 0; i < 18; i++) {
+            const a = (i / 18) * Math.PI * 2, px = f.x + Math.cos(a) * r, py = top + Math.sin(a) * r + 30 * kk * kk;
+            fg.fillStyle(col, 0.35 * (1 - kk)).fillCircle(px, py, 8);
+            fg.fillStyle(col, 1 - kk).fillCircle(px, py, 4);
+            fg.fillStyle(0xffffff, 0.9 * (1 - kk)).fillCircle(px, py, 1.8);
+          }
+        }
       } else if (f.kind === 'shot') {
         // 위에서 날아와 땅(to)에 꽂힌 화살: 처음 0.25초 동안 날아오고 그 뒤로는 꽂힌 채 (덤불 앞 개구멍 표시)
         const fly = Math.min(1, f.t / 0.25), to = f.to ?? f.x + 300;

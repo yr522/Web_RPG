@@ -79,7 +79,7 @@ export const MAP_REGIONS: MapRegion[] = [
     id: 'hideout', name: '까마귀단 아지트',
     nodes: [
       { id: 'hideout_gate', x: 800, y: 320, kind: 'field' },
-      { id: 'hideout', x: 500, y: 320, kind: 'town' },
+      { id: 'hideout', x: 500, y: 320, kind: 'town', also: ['hideout_empty'] },
       { id: 'hideout_back', x: 200, y: 320, kind: 'field' },
       { id: 'hideout_store', x: 200, y: 150, kind: 'boss' },
     ],

@@ -864,6 +864,11 @@ export const TALK_NPCS: Record<string, TalkNpcDef> = {
     icon: '🎇',
     dialogue: [{ line: '이번 잔치 폭죽은 역대급이 될 거다. 두고 보라고!' }],
     talks: [
+      // 1장 Q17: 되찾은 물건 돌려주기
+      {
+        when: { all: [{ quest: 'c1q17', state: 'active' }, { flag: 'c1_rt_fire', lt: 1 }, { has: 'elem_fire' }] },
+        steps: [{ line: '하하, 원소 불꽃 재료도 무사히 돌아왔으니 영주님 생일잔치를 다시 열 때 밤하늘을 제대로 수놓을 수 있겠어!' }, { do: { item: 'elem_fire', n: -1 } }, { do: { flag: 'c1_rt_fire', set: 1 } }],
+      },
       deliver('firework_master', '초대장? 당연히 가지. 내 폭죽이 없는 잔치는 잔치가 아니니까!'),
       {
         when: { all: [{ flag: 'bd3_firework_master', gte: 1 }, { quest: 'bd_fw', state: 'none' }] },
@@ -911,6 +916,11 @@ export const TALK_NPCS: Record<string, TalkNpcDef> = {
     icon: '🔨',
     dialogue: [],
     talks: [
+      // 1장 Q17: 되찾은 물건 돌려주기
+      {
+        when: { all: [{ quest: 'c1q17', state: 'active' }, { flag: 'c1_rt_smith', lt: 1 }, { has: 'mini_statue' }] },
+        steps: [{ line: '오오, 내 미니 동상들이 흠집 하나 없이 돌아왔구나! 게다가 영지 광산의 독점 계약도 해지돼서 오늘부터 다시 광부들이 일을 시작했네! 정말 고맙다, 꼬마 영웅들!', who: 'smith' }, { do: { item: 'mini_statue', n: -1 } }, { do: { flag: 'c1_rt_smith', set: 1 } }],
+      },
       deliver('smith', '초대장? …동상 만드느라 바빠 죽겠는데. 뭐, 공짜 밥이면 가야지.', 'smith'),
       // 까마귀단 습격 뒤 한 번만 (그다음은 대장간 창)
       { when: { all: [C1_RAID_DONE, { flag: 'c1_smith', lt: 1 }] }, steps: [{ line: '젠장할, 내가 그 동상들을 어떻게 만들었는데...', who: 'smith' }, { do: { flag: 'c1_smith', set: 1 } }] },
@@ -973,6 +983,11 @@ export const TALK_NPCS: Record<string, TalkNpcDef> = {
     icon: '🛡️',
     dialogue: [{ line: '놓쳐버렸군...' }],
     talks: [
+      // 1장 Q17: 물건을 다 돌려준 뒤 → 학교 홀로 (Q17-2)
+      {
+        when: { quest: 'c1q17', state: 'ready' },
+        steps: [{ line: '다들 여기 있었구나! 왕립 경비대장님이 학교 홀에서 너희를 찾으신다. 나도 같이 가마.' }, { do: { quest: 'report', id: 'c1q17' } }, { do: { quest: 'give', id: 'c1q17b' } }],
+      },
       // Q9: 광산의 진상 보고 → Q10 (내 머리 위 !)
       {
         when: { quest: 'c1q9', state: 'ready' },
@@ -1053,6 +1068,9 @@ export const TALK_NPCS: Record<string, TalkNpcDef> = {
   crow_grumble: { name: '까마귀단 단원', icon: '🐦‍⬛', tint: 0x4a4a50, dialogue: [{ line: '상회 놈들이랑 틀어졌다더라. 이제 광산 단물도 끝이지 뭐.' }] },
   crow_old: { name: '까마귀단 늙은 단원', icon: '🐦‍⬛', tint: 0x6a6460, dialogue: [{ line: '……예전 두목은 저런 눈빛이 아니었는데. 몇 달 전 그 순례자 계집이 다녀간 뒤로……. 쉿, 못 들은 걸로 해.' }] },
   crow_young: { name: '까마귀단 젊은 단원', icon: '🐦‍⬛', tint: 0x40485a, dialogue: [{ line: '녹스 도련님이 데려온 신입이라고? 도련님이 사람 데려온 건 처음 보네.' }] },
+  // 1장을 끝낸 뒤 빈 아지트: 단원들이 떠나고 까마귀만 (조달자 자리도 까마귀, 같은 상점)
+  hideout_crow: { name: '까마귀', icon: '🐦‍⬛', look: 'canyon_crow', dialogue: [{ line: '까악.' }] },
+  crow_shop: { name: '까마귀', icon: '🐦‍⬛', look: 'canyon_crow', dialogue: [{ line: '까악.' }, { open: 'npcShop' }] },
   // ---- Q14 안쪽 창고 (컷신에만 말함) ----
   // 까마귀단 두목 코르버스 (녹스의 아버지). 싸울 때는 몬스터 corvus_x
   corvus: { name: '코르버스', icon: '🐦‍⬛', tint: 0x4a3a52, scale: 2, dialogue: [] },
@@ -1078,7 +1096,17 @@ export const TALK_NPCS: Record<string, TalkNpcDef> = {
   crow_supplier: { name: '까마귀단 조달자', icon: '🎒', tint: 0x5a5040, dialogue: [{ line: '필요한 거 있으면 사 가. 출처는 묻지 말고.' }, { open: 'npcShop' }] },
   // 습격 컷신에만 나오는 사람들
   book_merchant: { name: '떠돌이 책 상인', icon: '📚', dialogue: [] },
-  mori: { name: '모리', icon: '🛒', dialogue: [] },
+  mori: {
+    name: '모리', icon: '🛒', dialogue: [],
+    talks: [{
+      when: { all: [{ quest: 'c1q17', state: 'active' }, { flag: 'c1_rt_book', lt: 1 }, { has: 'mori_book' }] },
+      // 서브 퀘스트 「모리의 도강 대작전」은 아직 없음 → 플래그만 (c1_mori_sub)
+      steps: [
+        { line: '으아앙, 내 소중한 마법입문서!! 정말 고마워! ……그런데 막상 펴 보니까 무슨 소리인지 하나도 모르겠네…… 에잇, 이럴 바엔 직접 강의실에 몰래 들어가서 수업을 들을 테야!' },
+        { do: { item: 'mori_book', n: -1 } }, { do: { flag: 'c1_rt_book', set: 1 } }, { do: { flag: 'c1_mori_sub', set: 1 } },
+      ],
+    }],
+  },
   crow1: crowGrunt(), crow2: crowGrunt(), crow3: crowGrunt(), crow4: crowGrunt(),
   // 장면 대화 (컷신 talk 로만 엶, 맵에 없음). 플래그 c1_rs = 습격 컷신 토막, c1_s = 녹스 컷신 토막
   c1_scene: {
@@ -1365,6 +1393,43 @@ export const TALK_NPCS: Record<string, TalkNpcDef> = {
         { line: '……고맙다, 친구. 이 빚은 꼭 갚을게.', who: 'nox', cls: ['archer'] },
         { do: { quest: 'report', id: 'c1q16' } },
       ], { quest: 'c1q16', state: 'ready' }),
+      // ---- 1장 Q17: 학교 홀 (c1_hall 토막 c1_hl) → 엔딩 잔치 (토막 c1_ed) ----
+      chunk('c1_hl', 0, [
+        { line: '두목 코르버스는 마력이 소진된 빈사 상태로 왕립 감옥에 압송했다. 그리고 이 녀석, 녹스는 도적단 소속이었으나 이번 사건 해결에 결정적인 공을 세웠고…… 무엇보다 자네들이 보증을 섰더군.', who: 'howell' },
+        { line: '아지트에 남아 있던 단원들도 고참 브람이라는 자가 직접 데리고 자수해 왔다. 당분간 광산 복구 노역으로 죗값을 치르게 될 거다.', who: 'howell' },
+        { line: '크흠, 당분간 이 학교와 영지 근처에서 보호 관찰 신세로 지내게 됐어. 감시할 일 있으면 언제든 부르라고, 파트너들.', who: 'nox' },
+        { line: '학생 신분으로 큰일을 해냈다. 왕국을 대신해 감사하지.', who: 'howell' },
+        { line: '이번 일은 학회에도 보고가 올라갈 거다. 교단 사제와 직접 마주친 건 너희뿐이니까…… 앞으로도 몸에 이상한 변화가 있으면 숨기지 말고 학회로 알려 주도록. 너희 안전을 위해서다.', who: 'lucian' },
+        { line: '……칭찬이라기엔, 좀 감시당하는 기분인데.', who: 'cls:archer' },
+        { line: '그리고 교단 사제가 남긴 말이 마음에 걸린다. 곧 왕도에서 300주년 봉인 의식이 거행될 예정인데…… 최근 대륙 각지의 봉인 에너지원들이 심상치 않게 흔들리고 있어.', who: 'lucian' },
+        { line: '우리 경비대와 학회도 곧 왕도로 복귀해 의식 경비를 강화할 예정이다. 자네들도 실력을 더 갈고닦아 두어라. ……머지않아 다시 보게 될 테니.', who: 'howell' },
+      ], { quest: 'c1q17b', state: 'ready' }),
+      chunk('c1_hl', 1, [
+        { line: '흠흠, 왕국 분들은 말씀이 딱딱해서 원. ……자, 이건 영주님과 우리 로스 경비대가 드리는 거다.', who: 'pamal' },
+        { line: '「로스 영지 협력자 증표」. 이걸 가진 사람은 영지 어디든 경비대와 같은 대우를 받는다. 영주님께서 직접 이름을 새기셨지. 너희는 이제 우리 영지의 은인이다!', who: 'pamal' },
+        { do: { quest: 'report', id: 'c1q17b' } },
+        { line: '교단 놈들의 계획, 반드시 우리가 막아내야 해.', who: 'cls:warrior' },
+        { line: '응! 우선 각자 부족한 실력부터 더 키우고, 언제든 왕도로 떠날 수 있게 준비하자!', who: 'cls:mage' },
+        { line: '……이제부터가 진짜 시작이네.', who: 'cls:archer' },
+      ], { quest: 'c1q17b', state: 'ready' }),
+      chunk('c1_ed', 0, [
+        { line: '자, 자! 오늘은 미뤄졌던 영주님 생일잔치다! 경비대도 오늘만큼은 마음껏 먹어라!', who: 'pamal' },
+        { line: '허허, 동상 하나에 흠집 하나 없지! 우리 꼬마 영웅들 덕분이야.', who: 'smith' },
+      ], { flag: 'c1_party', eq: 1 }),
+      chunk('c1_ed', 1, [
+        { line: '으음~ 역시 잔치는 먹는 게 최고야!', who: 'mori' },
+      ], { flag: 'c1_party', eq: 1 }),
+      chunk('c1_ed', 2, [
+        { line: '녹스! 거기서 뭐 해? 이리 와!', who: 'cls:mage' },
+        { line: '……내가 털어 간 잔치에 내가 와 있어도 되나 몰라.', who: 'nox' },
+        { line: '……돌려놨잖아. 그걸로 됐어.', who: 'cls:archer' },
+        { line: '먹어. 빚은 천천히 갚고.', who: 'cls:warrior' },
+        { line: '……쳇. 고맙다.', who: 'nox' },
+        { line: '자, 다들 하늘 봐! 이번엔 진짜다!', who: 'firework_master' },
+      ], { flag: 'c1_party', eq: 1 }),
+      chunk('c1_ed', 3, [
+        { line: '우와아……!', who: 'cls:mage' },
+      ], { flag: 'c1_party', eq: 1 }),
       // ---- Q10: 저마다의 밤 (기숙사 침대, c1_night) ----
       {
         when: { quest: 'c1q10', state: 'ready' },

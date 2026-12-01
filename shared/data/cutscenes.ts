@@ -35,7 +35,8 @@
 //
 // 2026-12-01 메인스토리 1장 중부에서 추가:
 //   { game: { kind: 'shell', flag } }      미니게임 (shell = 야바위, minigames.ts). 끝나면 플래그 = 1 (이김) / 2 (짐)
-//   fx kind: rift 차원 균열 · wave 검은 파동 · shot 위(at)에서 날아와 땅(to)에 꽂히는 화살
+//   fx kind: rift 차원 균열 · wave 검은 파동 · shot 위(at)에서 날아와 땅(to)에 꽂히는 화살 · firework 하늘의 불꽃 (y = 터지는 높이, 색은 자리마다 불·물·바람)
+//   { tint: 'night' }                    화면을 밤처럼 어둡게 (엔딩 잔치)
 
 import type { Element } from './elements';
 import { GROUND_Y, type MapId } from './maps';
@@ -44,7 +45,7 @@ import type { ClassId } from './classes';
 import type { EliteAffix, MonsterId } from './monsters';
 
 export type Who = 'player' | `npc:${string}` | `mob:${string}` | `cls:${ClassId}`;
-export type FxKind = 'boom' | 'smoke' | 'pulse' | 'paper' | 'flag' | 'arrow' | 'rift' | 'wave' | 'shot';
+export type FxKind = 'boom' | 'smoke' | 'pulse' | 'paper' | 'flag' | 'arrow' | 'rift' | 'wave' | 'shot' | 'firework';
 export type CutX = number | Who;
 export type Motion = 'idle' | 'crouch' | 'jump' | 'attack';
 
@@ -61,7 +62,7 @@ export type CutStep = (
   | { place: { who: Who; x: CutX; face?: 1 | -1 } }
   | { fade: 'out' | 'in'; time?: number }
   | { notice: string }
-  | { tint: 'sunset' | null }
+  | { tint: 'sunset' | 'night' | null }
   | { fx: { kind: FxKind; at: CutX; to?: CutX; y?: number } }
   | { remove: Who }
   | { fight: { who: Who; tag?: string } }
@@ -616,6 +617,61 @@ const C1: Record<string, CutStep[]> = {
     { talk: 'c1_scene' },
     { do: { flag: 'c1_kg', set: 2 } },
     { cam: 'follow', time: 0.5 },
+  ],
+  // Q17-2: 학교 홀 (하웰·루시안·녹스·파말) → 협력자 증표 → 그날 밤 마을 광장 잔치 (1장 엔딩)
+  c1_hall: [
+    { do: { flag: 'c1_hl', set: 0 } },
+    { do: { flag: 'c1_ed', set: 0 } },
+    { lock: true },
+    { ui: false },
+    { walk: { who: 'player', to: 720 } },
+    { face: { who: 'player', dir: 1 } },
+    { cam: { x: 880, zoom: 1.2, time: 0.7 } },
+    { talk: 'c1_scene' },
+    // 하웰과 루시안이 홀을 떠남 (오른쪽)
+    { walk: { who: 'npc:lucian', to: 1420, speed: 160 }, wait: false },
+    { walk: { who: 'npc:howell', to: 1420, speed: 160 } },
+    { face: { who: 'npc:pamal', dir: -1 } },
+    { talk: 'c1_scene' },
+    // ---- 엔딩: 그날 밤 마을 광장, 다시 열린 영주님의 생일잔치 ----
+    { fade: 'out', time: 1 },
+    { do: { flag: 'c1_party', set: 1 } },
+    { go: { map: 'town', x: 900 } },
+    { tint: 'night' },
+    { cam: { x: 900, zoom: 1.15, time: 0.1 } },
+    { fade: 'in', time: 1 },
+    { talk: 'c1_scene' },
+    // 합창단 아이들이 되찾은 악보로 축가
+    { cam: { x: 'npc:choir_kid', zoom: 1.25, time: 0.7 } },
+    { say: { who: 'npc:choir_kid', text: '♪ ~', life: 2.5 }, wait: 2 },
+    { cam: { x: 'npc:mori', zoom: 1.25, time: 0.7 } },
+    { talk: 'c1_scene' },
+    // 광장 구석 기둥에 기대 선 녹스
+    { cam: { x: 'npc:nox', zoom: 1.25, time: 0.8 } },
+    { wait: 0.6 },
+    { talk: 'c1_scene' },
+    { walk: { who: 'npc:nox', to: 840, speed: 120 } },
+    // 원소 불꽃: 불 · 물 · 바람
+    { cam: { x: 900, zoom: 1, time: 0.8 } },
+    { fx: { kind: 'firework', at: 700, y: 140 } },
+    { wait: 0.6 },
+    { fx: { kind: 'firework', at: 1000, y: 110 } },
+    { wait: 0.6 },
+    { fx: { kind: 'firework', at: 850, y: 90 } },
+    { wait: 0.5 },
+    { talk: 'c1_scene' },
+    { fx: { kind: 'firework', at: 760, y: 120 } },
+    { wait: 0.4 },
+    { fx: { kind: 'firework', at: 940, y: 100 } },
+    { wait: 0.4 },
+    { fx: { kind: 'firework', at: 1100, y: 130 } },
+    { wait: 1.6 },
+    { fade: 'out', time: 1.5 },
+    { notice: '메인스토리 1장 「까마귀의 둥지」 완료' },
+    { do: { flag: 'c1_party', set: 2 } },
+    { tint: null },
+    { cam: 'follow', time: 0.1 },
+    { fade: 'in', time: 1 },
   ],
   // Q3: 안개 늪지대에 처음 들어오면 리암이 멈춰 세움 (swamp enterScene)
   c1_swamp: [

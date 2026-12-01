@@ -32,7 +32,7 @@ export interface Stage {
   /** 안내 팝업 (닫힐 때까지) */
   notice(text: string): Promise<void>;
   /** 화면 색 (null = 원래대로) */
-  setTint(t: 'sunset' | null): void;
+  setTint(t: 'sunset' | 'night' | null): void;
   /** 미니게임 (끝날 때까지). 이겼으면 true */
   minigame(kind: 'shell'): Promise<boolean>;
   /** 임시 연출 */

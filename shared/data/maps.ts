@@ -38,7 +38,7 @@ export type MapId = 'school' | 'field' | 'field2' | 'crossroad' | 'guard_a' | 'g
   | 'swamp' | 'mine_entry' | 'mine_mid' | 'refinery'
   | 'hideout_gate' | 'hideout' | 'hideout_back' | 'hideout_store'
   | 'canyon' | 'outpost' | 'outpost_scene'
-  | 'sluice1' | 'sluice2' | 'reservoir' | 'reservoir_scene';
+  | 'sluice1' | 'sluice2' | 'reservoir' | 'reservoir_scene' | 'hideout_empty';
 
 export interface MapDef {
   name: string;
@@ -290,6 +290,10 @@ export const MAPS: Record<MapId, MapDef> = {
       // 광장 단상의 영주님, 로스 경비대 파말 (잔치 당일부터)
       { id: 'lord', x: 720, when: { any: [C1_RAID_PENDING, C1_RAID_DONE] } },
       { id: 'pamal', x: 960, when: { any: [C1_RAID_PENDING, C1_RAID_DONE] } },
+      // 1장 Q17: 되찾은 물건을 받을 대 장장이·모리, 엔딩 잔치 (c1_party 1) 의 녹스
+      { id: 'smith', x: 1250, when: { any: [{ quest: 'c1q17', state: 'active' }, { quest: 'c1q17', state: 'ready' }, { flag: 'c1_party', eq: 1 }] } },
+      { id: 'mori', x: 820, when: { any: [{ quest: 'c1q17', state: 'active' }, { quest: 'c1q17', state: 'ready' }, { flag: 'c1_party', eq: 1 }] } },
+      { id: 'nox', x: 300, when: { flag: 'c1_party', eq: 1 } },
       // 녹스: Q1 컷신에서 왼쪽 끝에 나타나 걸어 들어옴 (c1_s 토막 1부터)
       { id: 'nox', x: 40, when: { all: [{ quest: 'c1q1', state: 'ready' }, { flag: 'c1_s', gte: 1 }] } },
     ],
@@ -433,6 +437,8 @@ export const MAPS: Record<MapId, MapDef> = {
     // 동급생 검사 (마법사만): 평소엔 여기, 밤에 깨우러 옴(mgm5). 이야기를 끝내면 다시 여기 (튜토리얼을 끝낸 뒤)
     npcs: [
       { id: 'storage', x: 250 }, { id: 'warrior_friend', x: 1000, when: wfriend({ all: [TUT_DONE, { any: [{ quest: 'mg5', state: 'none' }, { quest: 'mg12', state: 'done' }] }] }) },
+      // 1장 Q17-2: 하웰·루시안·녹스·파말 (학교 홀 장면 동안)
+      ...([['pamal', 800], ['howell', 900], ['lucian', 970], ['nox', 1050]] as const).map(([id, x]) => ({ id, x, when: { quest: 'c1q17b', state: 'ready' } as Cond })),
       // 튜토리얼: 훈련교관 레온 (기숙사 문 옆)
       { id: 'leon', x: 1180 },
       // 튜토리얼 장면 1 (첫 충돌): 검사는 복도 쪽에서 걸어옴, 궁수는 기둥, 마법사는 부딪힌 자리 (창고지기와 안 겹치게 홀 가운데)
@@ -595,6 +601,24 @@ export const MAPS: Record<MapId, MapDef> = {
     signs: [],
     spawns: [],
     dress: { when: CROW_DRESS, to: 'hideout_gate', toX: 160, say: '넌 뭐야?!', by: ['crow_guard', 'crow_folded', 'crow_grumble', 'crow_old', 'crow_young'] },
+    // 1장을 끝내면 단원들이 자수해 떠난 빈 아지트로
+    becomes: { when: { quest: 'c1q17b', state: 'done' }, to: 'hideout_empty' },
+  },
+  // 빈 아지트 (1장 끝 뒤): 빈 천막·뒤집힌 상자·카드 패 그대로, 사람 대신 까마귀만. 조달자 자리는 까마귀가 같은 상점 (변장 필요 없음)
+  hideout_empty: {
+    name: '까마귀단 아지트', width: HIDEOUT.width, safe: true, bgColor: 0x2a2620,
+    platforms: [{ x: 760, y: 360, w: 220 }],
+    portals: [
+      { x: HIDEOUT.gate + 60, to: 'hideout_gate', toX: 140, label: '외곽 입구' },
+      { x: 90, to: 'hideout_back', toX: 140, label: '아지트 뒷길' },
+    ],
+    npcs: [
+      { id: 'crow_shop', x: 1500 },
+      ...[420, 640, 1060, 1250].map(x => ({ id: 'hideout_crow', x })),
+      { id: 'hideout_crow', x: 860, y: 360 },
+    ],
+    signs: [],
+    spawns: [],
   },
   // 뒷길: 나무뿌리·덤불 샛길, 끝은 무너진 목책으로 막힘 (못 지나감). Q13 컷신에서 화살이 개구멍을 알려 줌
   hideout_back: {
@@ -620,11 +644,11 @@ export const MAPS: Record<MapId, MapDef> = {
       { x: 1230, to: 'canyon', toX: 140, label: '붉은 바람 협곡', when: { quest: 'c1q14', state: 'done' } },
     ],
     npcs: [
-      { id: 'nox', x: 380, when: { any: [{ all: [{ quest: 'c1q14', state: 'active' }, { flag: 'c1_cv', lt: 1 }] }, { quest: 'c1q14', state: 'ready' }, { quest: 'c1q14', state: 'done' }] } },
+      { id: 'nox', x: 380, when: { any: [{ all: [{ quest: 'c1q14', state: 'active' }, { flag: 'c1_cv', lt: 1 }] }, { quest: 'c1q14', state: 'ready' }, { all: [{ quest: 'c1q14', state: 'done' }, { quest: 'c1q15', state: 'active' }] }] } },
       { id: 'corvus', x: 900, when: { any: [{ all: [{ quest: 'c1q14', state: 'active' }, { flag: 'c1_cv', lt: 1 }] }, { all: [{ quest: 'c1q14', state: 'ready' }, { flag: 'c1_gone', lt: 1 }] }] } },
       { id: 'veil', x: 1200, when: { all: [{ quest: 'c1q14', state: 'ready' }, { flag: 'c1_veil', gte: 1 }, { flag: 'c1_gone', lt: 1 }] } },
       // 전투 뒤 계단에서 뛰어 내려오는 브람과 단원들 (왼쪽 끝에서 들어옴)
-      ...(['bram', 'crow_old', 'crow_folded', 'crow_young'] as const).map((id, i) => ({ id, x: 20 + i * 30, when: { any: [{ quest: 'c1q14', state: 'ready' }, { quest: 'c1q14', state: 'done' }] } as Cond })),
+      ...(['bram', 'crow_old', 'crow_folded', 'crow_young'] as const).map((id, i) => ({ id, x: 20 + i * 30, when: { all: [{ any: [{ quest: 'c1q14', state: 'ready' }, { quest: 'c1q14', state: 'done' }] }, { not: { quest: 'c1q17b', state: 'done' } }] } as Cond })),
     ],
     signs: [],
     spawns: [],

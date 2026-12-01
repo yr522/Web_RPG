@@ -173,6 +173,8 @@ const ITEM_LIST = {
   mini_statue: { name: '대 장장이의 미니 동상', kind: 'etc', icon: '🗿', desc: '' },
   mori_book: { name: '모리의 마법 입문서', kind: 'etc', icon: '📕', desc: '' },
   elem_fire: { name: '원소 불꽃', kind: 'etc', icon: '🎇', desc: '' },
+  // 1장 끝 (Q17): 파말이 주는 증표. 영주님이 직접 이름을 새김
+  ross_badge: { name: '로스 영지 협력자 증표', kind: 'etc', icon: '🎖️', desc: '' },
   // 튜토리얼 벌청소 (학교 홀·마법 학교에 떨어진 것을 주움, 2026-11-25)
   trash: { name: '쓰레기', kind: 'etc', icon: '🗑️', desc: '' },
   // 우클릭으로 사용: 서 있는 자리에 설치 → 3초 뒤 발사 (FIREWORK)
@@ -252,6 +254,8 @@ export const NPC_SHOPS: Record<string, ItemId[]> = {
   gatherer: ['sickle', 'pickaxe'], firework_master: ['firework'],
   // 까마귀단 조달자 (1장 아지트, 2026-12-01 임의): 중형·대형 포션
   crow_supplier: ['hp_m', 'mp_m', 'hp_l', 'mp_l'],
+  // 빈 아지트: 조달자 자리의 까마귀 (같은 상점)
+  crow_shop: ['hp_m', 'mp_m', 'hp_l', 'mp_l'],
 };
 
 /** 매점 모리가 파는 물건 (보이는 순서) */

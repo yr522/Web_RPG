@@ -307,7 +307,18 @@ export const QUESTS: QuestDef[] = [
       { kind: 'kill', mob: 'true_corvus', n: 1 },
     ],
     reward: { exp: 12000, gold: 5000 },
-    readyScene: { map: 'reservoir_scene', x: 560, cutscene: 'c1_true_end' },
+    readyScene: { map: 'reservoir_scene', x: 560, cutscene: 'c1_true_end' }, next: 'c1q17',
+  },
+  // ---- 1장 후일담 (2026-12-01): 되찾은 물건 돌려주기 → 학교 홀(하웰·루시안·녹스·파말, 협력자 증표) → 엔딩 잔치 (같은 컷신) ----
+  {
+    id: 'c1q17', name: '영지의 일상 복귀', main: true, desc: '평화를 되찾은 영지 마을에서 되찾은 마력 물건을 주인들에게 돌려주고 파말에게 가자.', giver: 'pamal', where: 'town',
+    goals: [{ kind: 'flags', flags: ['c1_rt_smith', 'c1_rt_fire', 'c1_rt_book'], label: '되찾은 물건 돌려주기 (대 장장이·폭죽 장인·모리)' }, { kind: 'talk', npc: 'pamal' }],
+    reward: { exp: 3000, gold: 3000 },
+  },
+  {
+    id: 'c1q17b', name: '영지의 일상 복귀 (2)', main: true, desc: '왕립 경비대장이 학교 홀에서 기다린다.', giver: 'pamal', where: 'school_hall',
+    goals: [{ kind: 'visit', map: 'school_hall' }], reward: { exp: 6500, gold: 5000, items: [{ id: 'ross_badge', n: 1 }] },
+    readyScene: { map: 'school_hall', x: 640, cutscene: 'c1_hall' },
   },
 
   // ---- 교수님 일일 퀘스트 (2026-11-21, 예전 반복 퀘스트 q1·q2 대신. 범용 하나: 아무 몬스터나. 마릿수·보상 임시) ----

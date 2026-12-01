@@ -61,6 +61,7 @@ const STEPS: Step[] = [
   // ---- 1장 하부 (14~20, 2026-12-01 유저: Q15 끝 16) ----
   { label: '1장 Q15 붉은 바람 협곡 (협곡 까마귀 20 · 그레이븐)', quests: ['c1q15'], kills: [['canyon_crow', 20 * AROUND], ['graven', 1]], want: [15.7, 16.3] },
   { label: '1장 Q16 수문 관리소 (정예 6 · 「(진) 코르버스」)', quests: ['c1q16'], kills: [['crow_elite', 6 * AROUND], ['true_corvus', 1]], want: [18.6, 19.4] },
+  { label: '1장 Q17 영지의 일상 복귀 (1장 끝)', quests: ['c1q17', 'c1q17b'], want: [19.8, 20] },
 ];
 
 /** 레벨을 소수로 (12.5 = Lv 12 에서 다음 레벨 경험치 절반) */

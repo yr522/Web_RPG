@@ -451,6 +451,25 @@ describe('메인스토리 1장 상부: 습격 → Q1 ~ Q5', () => {
       playCut(s, questDef('c1q16')!.readyScene!.cutscene);
       expect(questState(s, 'c1q16')).toBe('done');
       expect(checkCond(s, bossDef('true_corvus')!.unlock)).toBe(true);
+      // Q17: 되찾은 물건 돌려주기 → 파말 → 학교 홀 → 증표 → 엔딩 잔치 → 빈 아지트
+      expect(questState(s, 'c1q17')).toBe('active');
+      expect(visible(s, 'town', 'smith')).toBe(true);
+      expect(visible(s, 'town', 'mori')).toBe(true);
+      for (const npc of ['smith', 'firework_master', 'mori']) { expect(npcMark(s, npc)).toBe('?'); talk(s, npc); }
+      expect(countItem(s, 'mini_statue') + countItem(s, 'mori_book') + countItem(s, 'elem_fire')).toBe(0);
+      expect(questState(s, 'c1q17')).toBe('ready');
+      talk(s, 'pamal');
+      expect(questState(s, 'c1q17')).toBe('done');
+      s.map = 'school_hall'; questsOnVisit(s, 'school_hall');
+      expect(questState(s, 'c1q17b')).toBe('ready');
+      expect(visible(s, 'school_hall', 'howell')).toBe(true);
+      playCut(s, questDef('c1q17b')!.readyScene!.cutscene);
+      expect(questState(s, 'c1q17b')).toBe('done');
+      expect(countItem(s, 'ross_badge')).toBe(1);
+      expect(s.flags.c1_party).toBe(2);
+      expect(visible(s, 'town', 'nox')).toBe(false);
+      expect(checkCond(s, MAPS.hideout.becomes!.when)).toBe(true);
+      expect(visible(s, 'hideout_store', 'bram')).toBe(false);
       // 치장을 낀 채로는 못 버림
       expect(applyAction(s, { type: 'unlook', slot: 'hat' }, 0).ok).toBe(true);
       expect(checkCond(s, MAPS.hideout.dress!.when)).toBe(false);
