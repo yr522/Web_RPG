@@ -82,7 +82,7 @@ export class World implements SkillWorld {
   /** 코르버스 칼날 부메랑: 나간 거리(dist)가 max 가 되면 되돌아옴(back), 주인에게 닿으면 사라짐. hit = 이번 방향에 맞은 플레이어 */
   blades: { id: string; owner: string; x: number; dir: 1 | -1; dist: number; max: number; back: boolean; hit: Set<string> }[] = [];
   /** (진) 코르버스 마기 기둥 (t = 예고부터 지난 시간) · 전설행동 바닥 파동 */
-  pillars: { x: number; t: number; hit?: boolean }[] = [];
+  pillars: { x: number; t: number; hit?: Set<string> }[] = [];
   shockwaves: { x: number; dir: 1 | -1; hit: Set<string> }[] = [];
   /** 그레이븐 깃털 (작은 탄) */
   feathers: { id: string; x: number; y: number; vx: number; vy: number }[] = [];
@@ -1231,7 +1231,8 @@ export class World implements SkillWorld {
     if (isTrue) {
       e.phase ??= 1;
       e.aura = this.corvusAura(e);
-      if (e.phase === 1 && e.hp < e.maxHp * T.p2At) this.trueCorvusPhase2(e);
+      if (e.pat === 'transform') { this.stepTransform(e, dt); return; }
+      if (e.phase === 1 && e.hp < e.maxHp * T.p2At) { this.startTransform(e); return; }
       if (e.phase === 2) {
         this.stepPillarSpawn(e, dt);
         this.stepVolley(e, dt);
@@ -1295,7 +1296,7 @@ export class World implements SkillWorld {
     const near = Math.abs(dx) < A.slashRange + e.w / 2;
     e.vx = 0;
     // 2페이즈: 전설행동 → 끌어당기기(멀 때, 드물게) → 기존 패턴
-    if (p2 && (e.legendT ?? 0) <= 0) { this.startLegend(e, target); return; }
+    if (p2 && (e.legendT ?? 0) <= 0) { this.startLegend(e); return; }
     if (p2 && !near && Math.abs(dx) > T.pullFrom && (e.pullT ?? 0) <= 0) {
       e.pat = 'pull'; e.ph = 0; e.phT = T.pullWindup; e.leap = 'crouch'; e.pullT = this.range(T.pullCd);
       this.float(cx(e), e.y - 20, '!', '#c080ff', 26, T.pullWindup);
@@ -1344,6 +1345,30 @@ export class World implements SkillWorld {
     return !!p && checkCond(p.data, { quest: 'c1q16', state: 'active' });
   }
 
+  /** 2페이즈 전환 연출 시작: 잠시 무적, 하던 패턴·예고는 멈춤 (마기가 일렁이며 오라가 붉게 변함 — 그림은 클라이언트) */
+  private startTransform(e: Enemy) {
+    const T = TRUE_CORVUS;
+    e.pat = 'transform'; e.ph = 0; e.phT = T.p2Transform; e.leap = 'none'; e.vx = 0; e.stabs = 0;
+    e.lockHp = e.hp;
+    this.blades = [];
+    this.warns = this.warns.filter(w => !w.boss);
+    this.events.push({ type: 'shake', amount: 6 });
+    this.float(cx(e), e.y - 30, '!!', '#ff3030', 32, 1.5);
+  }
+
+  private stepTransform(e: Enemy, dt: number) {
+    const T = TRUE_CORVUS;
+    e.vx = 0; e.hp = e.lockHp ?? e.hp;
+    e.phT = (e.phT ?? 0) - dt;
+    const k = 1 - Math.max(0, e.phT) / T.p2Transform;
+    if (this.rng() < 0.5) this.events.push({ type: 'shake', amount: 2 + 4 * k });
+    if (e.phT > 0) return;
+    e.pat = undefined; e.lockHp = undefined;
+    this.fx({ kind: 'ring', x: cx(e), y: cy(e), color: '#ff2020', r0: 20, r1: T.auraR, life: 0.6 });
+    this.events.push({ type: 'shake', amount: 16 });
+    this.trueCorvusPhase2(e);
+  }
+
   /** (진) 코르버스 2페이즈 시작: 느려짐, 타이머. 이야기로 처음 깨는 중이면 컷신 (녹스의 외침 → 경비대·브람 합류) */
   private trueCorvusPhase2(e: Enemy) {
     const T = TRUE_CORVUS;
@@ -1372,22 +1397,26 @@ export class World implements SkillWorld {
     }
   }
 
-  /** 마기 기둥이 솟음: 맞으면 공중으로 날아감 + 최대 HP 비율 피해 (방어력 무시) */
+  /** 마기 기둥: 솟은 뒤 pillarStay 초 동안 서 있고, 닿으면(기둥마다 플레이어 한 번) 공중으로 날아감 + 최대 HP 비율 피해 (방어력 무시) */
   private stepPillars(dt: number) {
     const T = TRUE_CORVUS;
     for (const pl of this.pillars) {
+      const was = pl.t;
       pl.t += dt;
-      if (pl.hit || pl.t < T.pillarWarn) continue;
-      pl.hit = true;
-      this.events.push({ type: 'shake', amount: 5 });
+      if (pl.t < T.pillarWarn) continue;
+      if (was < T.pillarWarn) this.events.push({ type: 'shake', amount: 5 });
+      // 서 있는 동안 (사라지기 직전 0.4초는 빼고) 닿은 플레이어
+      if (pl.t > T.pillarWarn + T.pillarStay - 0.4) continue;
+      pl.hit ??= new Set();
       const area = { x: pl.x - T.pillarW / 2, y: (this.map.top ?? 0) - 200, w: T.pillarW, h: GROUND_Y + 200 };
       for (const p of this.players.values()) {
-        if (p.data.riding || p.downT > 0 || !overlaps(p, area) || (p.invT > 0 && !p.touchInv) || (p.action && p.action.inv)) continue;
+        if (pl.hit.has(p.id) || p.data.riding || p.downT > 0 || !overlaps(p, area) || (p.invT > 0 && !p.touchInv) || (p.action && p.action.inv)) continue;
+        pl.hit.add(p.id);
         this.hurtPlayer(p, Math.round(p.stats.maxHp * T.pillarHpPct), Math.sign(cx(p) - pl.x) || 1, true);
         p.vy = T.pillarLift; p.onGround = false; p.vx *= 0.3;
       }
     }
-    this.pillars = this.pillars.filter(pl => pl.t < T.pillarWarn + 0.45);
+    this.pillars = this.pillars.filter(pl => pl.t < T.pillarWarn + T.pillarStay);
   }
 
   /** 협력 (이야기로 처음 깰 때 2페이즈): 로스 경비대 화살 일제 사격 → 보스 잠깐 묶임 */
@@ -1406,7 +1435,7 @@ export class World implements SkillWorld {
   }
 
   /** 전설행동 시작: 붉은 오라 → 맵 끝으로 달려감 (플레이어와 먼 쪽) */
-  private startLegend(e: Enemy, target: PlayerState | null) {
+  private startLegend(e: Enemy) {
     const T = TRUE_CORVUS;
     e.legendT = this.range(T.legendEvery);
     e.legends = (e.legends ?? 0) + 1;
@@ -1419,8 +1448,9 @@ export class World implements SkillWorld {
     }
     // 마기를 다시 모음: 실드 가득
     if ((e.shield ?? 1) < 1) { e.shield = 1; this.fx({ kind: 'ring', x: cx(e), y: cy(e), color: '#b060ff', r0: 10, r1: 140, life: 0.5 }); }
-    const left = target ? cx(target) > (this.bounds.l + this.bounds.r) / 2 : this.rng() < 0.5;
-    e.pat = 'legend'; e.ph = 0; e.phT = 0; e.leap = 'none';
+    // 맵 양 끝 중 랜덤 한쪽 (먼저 허공에 떠올랐다가 텔레포트)
+    const left = this.rng() < 0.5;
+    e.pat = 'legend'; e.ph = 6; e.phT = T.legendFloat; e.leap = 'none'; e.vx = 0;
     e.diveX = left ? this.bounds.l + e.w / 2 + 10 : this.bounds.r - e.w / 2 - 10;
     this.float(cx(e), e.y - 30, '!!', '#ff3030', 32, 1.5);
   }
@@ -1431,21 +1461,44 @@ export class World implements SkillWorld {
     e.phT = (e.phT ?? 0) - dt;
     if (e.pat === 'pull') {
       e.vx = 0;
-      if (e.phT > 0) return;
-      // 손짓: 코앞까지 끌어당김 (피해 없음)
+      // 손을 뻗고 떠는 동안 (플레이어도 떨림 — 그림은 클라이언트)
+      if (e.ph === 0) {
+        if (e.phT > 0) return;
+        e.ph = 1; e.phT = T.pullDrag;
+      }
+      // 끌려감: 점점 빨라짐. 걷는 방향과 상관없이 코르버스 쪽으로 (코앞 pullStop 까지)
+      const prog = 1 - Math.max(0, e.phT) / T.pullDrag, v = T.pullV0 + (T.pullV1 - T.pullV0) * prog * prog;
+      let any = false;
       for (const p of this.players.values()) {
         if (p.data.riding || p.downT > 0) continue;
-        const d = Math.sign(cx(p) - cx(e)) || e.dir;
-        this.fx({ kind: 'line', x1: cx(p), y1: cy(p), x2: cx(e), y2: cy(e), color: '#b060ff', w: 4, life: 0.25 });
-        p.x = cx(e) + d * T.pullStop - p.w / 2; p.vx = 0;
+        const dist = cx(e) - cx(p), gap = Math.abs(dist) - T.pullStop;
+        if (gap <= 0) continue;
+        any = true;
+        p.x += Math.sign(dist) * Math.min(v * dt, gap);
         p.x = Math.max(this.bounds.l, Math.min(this.bounds.r - p.w, p.x));
+        this.fx({ kind: 'line', x1: cx(p), y1: cy(p), x2: cx(e), y2: cy(e), color: '#b060ff', w: 3, life: 0.12 });
       }
+      if (e.phT > 0 && any) return;
       e.pat = undefined; e.leap = 'none'; e.leapCd = this.range(CORVUS_AI.every);
       return;
     }
     if (e.pat === 'tired') {
       e.vx = 0; e.leap = 'crouch';
       if (e.phT <= 0) { e.pat = undefined; e.leap = 'none'; e.leapCd = this.range(CORVUS_AI.every); }
+      return;
+    }
+    // 전설행동 시작: 허공에 떠올랐다가 → 깜빡 사라지며 텔레포트 → 맵 끝에 나타남
+    if (e.ph === 6) {
+      e.vx = 0;
+      const k = 1 - Math.max(0, e.phT) / T.legendFloat;
+      e.lift = T.legendLift * Math.sin(Math.min(1, k) * Math.PI / 2);
+      e.hidden = k > 0.88;
+      if (e.phT > 0) return;
+      this.fx({ kind: 'ring', x: cx(e), y: cy(e), color: '#ff3030', r0: 10, r1: 90, life: 0.35 });
+      e.x = (e.diveX ?? cx(e)) - e.w / 2; e.lift = 0; e.hidden = false;
+      this.fx({ kind: 'ring', x: cx(e), y: cy(e), color: '#ff3030', r0: 10, r1: 110, life: 0.4 });
+      this.events.push({ type: 'shake', amount: 8 });
+      e.ph = 0;
       return;
     }
     // 전설행동 단계: 0 맵 끝으로 → 1 예고 → 2 팔 들기 → (내려찍기) → 3 팔 들기 → (내려찍기) → 4 가운데로 달려옴 → 지침
@@ -1467,7 +1520,7 @@ export class World implements SkillWorld {
       // 내려찍기: 바닥 파동이 전방으로 퍼짐
       e.leap = 'leap';
       this.events.push({ type: 'shake', amount: 14 });
-      this.fx({ kind: 'ring', x: cx(e) + e.dir * 40, y: GROUND_Y - 10, color: '#ff3030', r0: 10, r1: 120, life: 0.35 });
+      this.fx({ kind: 'ring', x: cx(e) + e.dir * 40, y: GROUND_Y - 10, color: '#ff3030', r0: 10, r1: 260, life: 0.45 });
       this.shockwaves.push({ x: cx(e) + e.dir * 30, dir: e.dir, hit: new Set() });
       if (e.ph === 2) { e.ph = 3; e.phT = T.legendGap - T.legendRaise; }
       else { e.ph = 5; e.phT = 0.4; }
@@ -1490,7 +1543,7 @@ export class World implements SkillWorld {
     for (const w of this.shockwaves) {
       const prev = w.x;
       w.x += w.dir * T.legendWaveSpeed * dt;
-      this.fx({ kind: 'flame', x: Math.min(prev, w.x) - 10, y: GROUND_Y, w: Math.abs(w.x - prev) + 20, h: 36, color: '#ff3030', life: 0.3 });
+      this.fx({ kind: 'flame', x: Math.min(prev, w.x) - 10, y: GROUND_Y, w: Math.abs(w.x - prev) + 20, h: 100, color: '#ff3030', life: 0.4 });
       for (const p of this.players.values()) {
         const grounded = p.onGround && p.y + p.h >= GROUND_Y - 2;
         if (w.hit.has(p.id) || !grounded || p.data.riding || p.downT > 0 || (p.invT > 0 && !p.touchInv) || (p.action && p.action.inv)) continue;

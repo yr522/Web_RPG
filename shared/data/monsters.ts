@@ -274,7 +274,7 @@ export const CORVUS_AI = {
  * 1페이즈: 그대로, 단 달려들기는 3연타 (lungeHits 번, lungeGap 초 간격으로 찌름 → 공격 중인 시간이 길어 오히려 쉬움)
  * HP 가 p2At 아래로 처음 내려가면 2페이즈 (이야기로 처음 깰 때는 컷신 c1_true_p2). 이동 속도 × p2Speed
  * 2페이즈:
- *  ① 마기 기둥: 패턴과 따로 pillarEvery 초마다 pillarN 개 랜덤 자리, 예고 pillarWarn 뒤 솟음 (폭 pillarW). 맞으면 공중으로 날아감 + 최대 HP × pillarHpPct
+ *  ① 마기 기둥: 패턴과 따로 pillarEvery 초마다 pillarN 개 랜덤 자리, 예고 pillarWarn 뒤 솟아서 pillarStay 초 동안 서 있음 (폭 pillarW). 닿으면(기둥마다 한 번) 공중으로 코르버스 키 높이쯤 날아감 + 최대 HP × pillarHpPct
  *  ② 끌어당기기: 플레이어가 pullFrom 보다 멀면 (쿨 pullCd) 손짓 예고 pullWindup → 코앞까지 끌어당김, 피해 없음
  *  ③ 휘두르기·달려들기·부메랑 강화 (예고 × p2Windup, 피해 × p2Dmg, 부메랑은 양쪽으로)
  *  ④ 전설행동 「(이름 없음)」: legendEvery 초마다. 붉은 오라 → 맵 왼쪽·오른쪽 끝으로 달려감 → 전방 맵 전체 바닥 예고 → 팔 들고(legendRaise) 내려찍기 2번 (간격 legendGap),
@@ -286,9 +286,15 @@ export const CORVUS_AI = {
 export const TRUE_CORVUS = {
   lungeHits: 3, lungeGap: 0.32,
   p2At: 0.5, p2Speed: 0.6, p2Windup: 0.8, p2Dmg: 1.25,
-  pillarEvery: [2.5, 4] as const, pillarN: [1, 2] as const, pillarWarn: 0.9, pillarW: 70, pillarHpPct: 0.5, pillarLift: -820,
-  pullFrom: 340, pullCd: [8, 11] as const, pullWindup: 0.9, pullStop: 70,
-  legendFirst: 6, legendEvery: [24, 30] as const, legendRun: 520, legendWindup: 1.2, legendRaise: 0.7, legendGap: 1.0,
+  pillarEvery: [2.5, 4] as const, pillarN: [1, 2] as const, pillarWarn: 0.9, pillarW: 84, pillarStay: 3, pillarHpPct: 0.5, pillarLift: -670,
+  pullFrom: 340, pullCd: [8, 11] as const, pullWindup: 1.1, pullStop: 70,
+  /** 끌어당기기: 손을 뻗고 떨다가(pullWindup) → pullDrag 초 동안 점점 빨리 끌려감 (px/s: 시작도 플레이어 걷는 속도(260)보다 빨라서 반대로 걸어도 끌려가고, 끝으로 갈수록 빨려듦) */
+  pullDrag: 1.8, pullV0: 280, pullV1: 900,
+  /** 1페이즈 → 2페이즈 전환 연출: 무적으로 마기가 일렁이며 오라가 붉게 변하는 시간 (초) */
+  p2Transform: 3.6,
+  legendFirst: 6, legendEvery: [24, 30] as const, legendRun: 520, legendWindup: 2.2, legendRaise: 0.8, legendGap: 1.8,
+  /** 전설행동 시작: 허공에 떠올랐다가(legendFloat 초, legendLift px) 텔레포트하듯 맵 양 끝 중 랜덤 한쪽으로 */
+  legendFloat: 1.0, legendLift: 50,
   legendWaveSpeed: 900, legendHpPct: 0.45, legendStun: 2, legendTired: 3.5, legendBand: 40,
   /** 마기 오라 (원형, 반지름 auraR): 안 = 시야 디버프(비네팅), 밖 = 내가 주는 피해 감소 (단계별 auraOut[단계]). 1페이즈는 3단계 고정, 2페이즈는 마기 실드 남은 양으로 3·2·1단계 (0이면 해제), 탈진 중엔 꺼짐 */
   auraR: 340, auraOut: [0, 0.2, 0.35, 0.5] as const,
