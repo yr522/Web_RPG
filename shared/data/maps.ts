@@ -27,13 +27,17 @@ export interface Portal {
 /** id: 'prof'(교수님), 'shop'(매점), 'smith'(대장장이) 는 특수 NPC, 나머지는 npcs.ts 의 대화 NPC. when: 이 조건이 맞을 때만 서 있음 */
 export interface Npc { id: string; x: number; /** 발이 닿는 높이 (없으면 땅) */ y?: number; when?: Cond }
 export interface Sign { x: number; text: string }
-/** 몬스터 나오는 자리. elem = 원소 슬라임의 원소, y 가 없으면 땅 위 */
+/** 몬스터 나오는 자리. elem = 원소 슬라임의 원소, y 가 없으면 땅 위 (날아다니는 몬스터는 몸 위쪽 y) */
 /** tag = 이름표 (퀘스트에서 이 자리 몬스터만 셀 때) */
-export interface Spawn { x: number; mob: MonsterId; elem?: Element; y?: number; once?: boolean; elite?: import('./monsters').EliteAffix[]; tag?: string }
+export interface Spawn {
+  x: number; mob: MonsterId; elem?: Element; y?: number; once?: boolean; elite?: import('./monsters').EliteAffix[]; tag?: string;
+  /** 다시 나올 때 시간대별 chance 확률로 mob 대신 나오는 몬스터 (맵에 동시에 하나만, 적지 않은 시간대는 안 나옴). 성실한 꿀벌 */
+  rare?: { mob: MonsterId; chance: Partial<Record<'morning' | 'day' | 'night', number>> };
+}
 
 export type MapId = 'school' | 'field' | 'field2' | 'crossroad' | 'guard_a' | 'guard_b' | 'workshop_gate' | 'dorm' | 'guard_a_quiet' | 'workshop' | 'under_trial' | 'under_cleared' | 'under' | 'golem_room' | 'golem_scene'
   | 'school_hall' | 'school_hallway' | 'classroom_sword' | 'classroom_magic' | 'classroom_bow' | 'my_workshop' | 'road'
-  | 'dungeon1' | 'dungeon2' | 'dungeon3' | 'training' | 'town' | 'honey_field' | 'gather_test'
+  | 'dungeon1' | 'dungeon2' | 'dungeon3' | 'training' | 'town' | 'honey_field' | 'bee_farm' | 'gather_test'
   | 'auditorium' | 'training_wing' | 'training_room' | 'training_joint' | 'training_joint2'
   | 'swamp' | 'mine_entry' | 'mine_mid' | 'refinery'
   | 'hideout_gate' | 'hideout' | 'hideout_back' | 'hideout_store'
@@ -333,13 +337,28 @@ export const MAPS: Record<MapId, MapDef> = {
   honey_field: {
     name: '꿀 슬라임 서식지', width: 926, bg: { img: 'forest_inside', groundY: 849 },
     platforms: [{ x: 578, y: 370, w: 170 }, { x: 405, y: 290, w: 150 }, { x: 173, y: 360, w: 190 }],
-    portals: [{ x: 850, to: 'field2', toX: FIELD2_HONEY.portal + 40, toY: FIELD2_HONEY.y, label: '원소 슬라임 서식지' }],
+    portals: [
+      { x: 850, to: 'field2', toX: FIELD2_HONEY.portal + 40, toY: FIELD2_HONEY.y, label: '원소 슬라임 서식지' },
+      // 들꽃 양봉장 (2026-12-01): 꿀 슬라임 서식지 바로 옆 (꿀 슬라임 vs 꿀벌)
+      { x: 70, to: 'bee_farm', toX: 880, label: '들꽃 양봉장' },
+    ],
     npcs: [],
     signs: [],
     spawns: [
       ...[180, 290, 430, 560, 680].map(x => ({ x, mob: 'honey_slime' as const })),
       ...([[210, 270], [300, 270], [440, 200], [510, 200], [640, 280]] as const).map(([x, y]) => ({ x, y, mob: 'honey_slime' as const })),
     ],
+  },
+  // 들꽃 양봉장 (서브퀘스트 「꿀벌 파업」, 2026-12-01, 이름·배치 임시): 첫 비행형 사냥터. 열받은 꿀벌 8마리 (공중),
+  // 다시 나올 때 가끔 성실한 꿀벌 (아침 20% · 낮 5% · 밤 안 나옴, 맵에 하나만). 배경은 학교 뒷숲 그림을 빌림
+  bee_farm: {
+    name: '들꽃 양봉장', width: 975, bgTime: FOREST_BG,
+    platforms: [{ x: 200, y: 360, w: 200 }, { x: 520, y: 330, w: 200 }],
+    portals: [{ x: 905, to: 'honey_field', toX: 140, label: '꿀 슬라임 서식지' }],
+    npcs: [{ id: 'beekeeper', x: 800 }],
+    signs: [],
+    spawns: ([[120, 380], [230, 300], [330, 400], [430, 260], [520, 380], [610, 270], [700, 360], [380, 180]] as const)
+      .map(([x, y]) => ({ x, y, mob: 'angry_bee' as const, rare: { mob: 'worker_bee' as const, chance: { morning: 0.2, day: 0.05 } } })),
   },
   field2: {
     // 2026-11-20: 학교 뒷숲과 같은 조건으로 — 폭 1400 → 1050 (3/4), 원소 슬라임 1.2배, 10마리 (땅 5 · 발판 5, 원소마다 2마리). 오른쪽 입구 쪽은 비워 둠
@@ -936,7 +955,7 @@ export const MAP_BGM: Partial<Record<MapId, string>> = {
   dorm: 'Noblesse nostalgia', my_workshop: 'Noblesse nostalgia', training: 'Noblesse nostalgia',
   auditorium: 'Noblesse nostalgia', training_wing: 'Noblesse nostalgia', training_room: 'Noblesse nostalgia', training_joint: 'Noblesse nostalgia', training_joint2: 'Noblesse nostalgia',
   // 슬라임 사냥터 3개
-  field: 'MoonlightShadow', field2: 'MoonlightShadow', honey_field: 'MoonlightShadow', road: 'MoonlightShadow',
+  field: 'MoonlightShadow', field2: 'MoonlightShadow', honey_field: 'MoonlightShadow', bee_farm: 'MoonlightShadow', road: 'MoonlightShadow',
   // 공방 안 전부 (던전 잊힌 공방 포함)
   workshop: 'LowGradeOre', under_trial: 'LowGradeOre', under_cleared: 'LowGradeOre', under: 'LowGradeOre',
   dungeon1: 'LowGradeOre', dungeon2: 'LowGradeOre', dungeon3: 'LowGradeOre',

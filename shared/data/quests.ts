@@ -197,6 +197,18 @@ export const QUESTS: QuestDef[] = [
     goals: [{ kind: 'collect', item: 'scrap_good', n: 5 }], reward: { exp: 100, gold: 3000 }, where: 'guard_a',
   },
 
+  // ---- 서브퀘스트 「꿀벌 파업」 (2026-12-01, document/서브퀘스트 구상 ⓪). 꿀케이크(bd1) 끝나면 들꽃 양봉장 양봉업자가 줌. 대사·보상 임시 ----
+  {
+    id: 'bee1', name: '꿀벌 파업', giver: 'beekeeper', where: 'bee_farm',
+    desc: '슬라임 꿀이 더 달다는 소문에 자존심이 상한 꿀벌들이 파업했다. 들꽃 양봉장의 열받은 꿀벌들을 진정시키자.',
+    goals: [{ kind: 'kill', mob: 'angry_bee', n: 15 }], reward: { exp: 300, gold: 600 },
+  },
+  {
+    id: 'bee2', name: '성실한 꿀벌', giver: 'beekeeper', where: 'bee_farm',
+    desc: '파업 중에도 혼자 묵묵히 일하는 성실한 꿀벌이 있다고 한다. 성실한 꿀벌에게 다가가 벌집 조각을 받아 오자. (때리면 안 된다)',
+    goals: [{ kind: 'gather', item: 'honeycomb', n: 3 }], reward: { exp: 300, gold: 600, items: [{ id: 'tasty_honey', n: 3 }] },
+  },
+
   // 2026-11-25: 생일잔치 목표 Lv 10~12. 사냥(꿀·고철) 경험치는 사람마다 달라서 레벨은 보상 EXP 로 맞춤 (확인: npm run curve)
   // 2026-11-21 유저 기획: 초대장 배달 · 날아간 악보 · 폭죽은 처음이지?(필수 아님, 반복). 보상 임시
   {

@@ -3,7 +3,8 @@
 /** 몬스터 종류 */
 export type MonsterId = 'training_doll' | 'training_doll_x' | 'slime' | 'slime_elem' | 'honey_slime' | 'beast' | 'guard_a' | 'guard_b' | 'guard_c' | 'guard_d' | 'golem' | 'guard_boss' | 'dummy'
   | 'swamp_frog' | 'swamp_vine' | 'mine_mole' | 'stone_crab' | 'manaphone'
-  | 'corvus_x' | 'canyon_crow' | 'graven' | 'crow_elite' | 'true_corvus';
+  | 'corvus_x' | 'canyon_crow' | 'graven' | 'crow_elite' | 'true_corvus'
+  | 'angry_bee' | 'worker_bee';
 
 /**
  * 움직임 종류
@@ -43,6 +44,11 @@ export interface MonsterDef {
   /** 잡으면 확률로 떨어뜨리는 물건. max = 이만큼 가지고 있으면(바닥에 떨어진 것 포함) 안 떨어뜨림, quest = 이 퀘스트를 하는 중일 때만 */
   /** group 이 같은 것끼리는 한 번만 굴려서 그중 하나만 떨어짐 (각 chance 를 더한 확률) */
   drops?: readonly { item: string; chance: number; max?: number; quest?: string; group?: string }[];
+  /**
+   * 채집하는 몬스터 (성실한 꿀벌, 2026-12-01): 안 쫓아오고 제자리 근처를 맴돎, 부딪혀도 피해 없음.
+   * 가까이서 ↑ → BEE_GATHER.time 초 뒤 item 1개, 몬스터는 사라짐 (경험치·골드 없음). 때리면 becomes 로 바뀜
+   */
+  gather?: { item: string; becomes: MonsterId };
 }
 
 /** 경비기계 A·B 고철: 녹슨 고철 30% 또는 쓸만한 고철 15% (둘이 같이 안 떨어짐). 2026-11-25: 쓸만한 고철 5% → 15% (생일잔치 대 장장이 의뢰 사냥 경험치가 너무 커서) */
@@ -125,6 +131,13 @@ export const MONSTERS: Record<MonsterId, MonsterDef> = {
     drops: [{ item: 'crow_feather', chance: 0.3 }] },
   // 수문 관리소 3구역 지하 배수 저수조: 「(진) 코르버스」 1장 최종 보스 (2페이즈, 첫 전설행동, 보스 메뉴). AI = corvus + TRUE_CORVUS
   true_corvus: { name: '「(진) 코르버스」', level: 18, hp: 40000, exp: 4000, touch: 36, gold: [900, 1200], w: 70, h: 126, ai: 'corvus', speed: [80, 80], chase: 1, boss: true, look: 'corvus_x' },
+  // ---- 들꽃 양봉장 (서브퀘스트 「꿀벌 파업」, 2026-12-01). 그림 없음 → 코드로 그린 임시 그림, 수치 임시 ----
+  // 열받은 꿀벌: 첫 비행형 사냥터 몹. 꿀 슬라임 서식지 옆이라 꿀 슬라임과 같은 Lv 8
+  angry_bee: { name: '열받은 꿀벌', level: 8, hp: 380, exp: 18, touch: 14, gold: [12, 18], w: 34, h: 28, ai: 'flyer', speed: [60, 80], chase: 1.5,
+    drops: [{ item: 'honey', chance: 0.3 }] },
+  // 성실한 꿀벌: 열받은 꿀벌 자리에 낮은 확률로 대신 나옴 (maps.ts 의 rare). 채집 대상, 때리면 열받은 꿀벌이 됨
+  worker_bee: { name: '성실한 꿀벌', level: 8, hp: 380, exp: 0, touch: 0, gold: [0, 0], w: 34, h: 28, ai: 'flyer', speed: [20, 30], chase: 1,
+    gather: { item: 'honeycomb', becomes: 'angry_bee' } },
   // 훈련장 허수아비 (그림 임시). HP 는 표시용이 아니라 맞은 피해를 세는 그릇 (매 틱 다시 채움)
   dummy: { name: '허수아비', hp: 1e9, exp: 0, touch: 0, gold: [0, 0], w: 34, h: 64, ai: 'dummy', speed: [0, 0], chase: 0 },
 };
@@ -203,6 +216,8 @@ export const CHARGER_AI = {
 
 /** 날아다니는 몬스터: 알아채는 거리(가로·세로 다), 둥실둥실 */
 export const FLYER_AI = { sight: 360, bob: 18, bobSpeed: 2.5 };
+/** 성실한 꿀벌 채집 (2026-12-01 임시): 채집 시간(초), 플레이어와 가로·세로 거리 안이면 ↑ 로 채집, 처음 나온 자리에서 wander px 안에서만 맴돎 */
+export const BEE_GATHER = { time: 1.0, rangeX: 60, rangeY: 90, wander: 80 };
 
 /** 마법 골렘 (보스) */
 export const GOLEM_AI = {
@@ -257,22 +272,24 @@ export const GOLEM_NORMAL = {
  * 1. 칼 휘두르기: 가까우면(slashRange). 예고(앞쪽 상자) slashWindup 초 → 앞쪽 slashW × slashH (높아서 점프로 못 피함, 가로가 짧음)
  * 2. 달려들기: 준비 시작 때 플레이어 자리를 기억(최대 lungeMax) → 그 자리에 붉은 예고(폭 lungeW) → 준비 lungeWindup 초 → 점프해서 lungeAir 초 뒤 그 자리에 내려찍음
  * 3. 칼날 부메랑: 예고(낮은 띠) boomWindup 초 → 보는 방향으로 맵 폭 × boomRange 까지 날아갔다 되돌아옴. 띠 높이는 앉으면 피함 (서 있는 머리·가슴 높이), 뒤쪽은 안전
- * 고르는 법: 가까우면 휘두르기 nearSlash · 아니면 달려들기, 멀면 부메랑 farBoom · 아니면 달려들기
+ * 고르는 법: 부메랑은 시간제(boomEvery), 그 밖에는 가까우면 휘두르기 nearSlash · 아니면 달려들기. 패턴이 끝나면 every 초 쉼
  */
 export const CORVUS_AI = {
-  every: [1.2, 2] as const,
+  every: [2, 3] as const,
   slashRange: 130,
   slashWindup: 0.4, slashW: 120, slashH: 170, slashDmg: 40, slashRecover: 0.45,
   lungeWindup: 1.3, lungeAir: 0.55, lungeMax: 560, lungeW: 180, lungeH: 120, lungeDmg: 48, lungeRecover: 0.6,
+  /** 부메랑은 시간제: 이 간격마다 (다른 패턴 사이 쉬는 시간이 끝난 뒤) */
+  boomEvery: [7, 10] as const,
   boomWindup: 0.9, boomRange: 0.5, boomSpeed: 540, boomTop: 64, boomBottom: 34, boomSize: 22, boomDmg: 36, boomRecover: 0.3,
-  nearSlash: 0.6, farBoom: 0.55,
+  nearSlash: 0.6,
 };
 /**
  * 「(진) 코르버스」 (2026-12-01 유저 패턴). 코르버스(CORVUS_AI) 패턴에 더해:
  * 1페이즈: 그대로, 단 달려들기는 3연타 (lungeHits 번, lungeGap 초 간격으로 찌름 → 공격 중인 시간이 길어 오히려 쉬움)
  * HP 가 p2At 아래로 처음 내려가면 2페이즈 (이야기로 처음 깰 때는 컷신 c1_true_p2). 이동 속도 × p2Speed
  * 2페이즈:
- *  ① 마기 기둥: 패턴과 따로 pillarEvery 초마다 pillarN 개 랜덤 자리, 예고 pillarWarn 뒤 솟음 (폭 pillarW). 맞으면 공중으로 날아감 + 최대 HP × pillarHpPct
+ *  ① 마기 기둥: 패턴과 따로 pillarEvery 초마다 pillarN 개 랜덤 자리, 예고 pillarWarn 뒤 솟아서 pillarStay 초 동안 서 있음 (폭 pillarW). 닿으면(기둥마다 한 번) 공중으로 코르버스 키 높이쯤 날아감 + 최대 HP × pillarHpPct
  *  ② 끌어당기기: 플레이어가 pullFrom 보다 멀면 (쿨 pullCd) 손짓 예고 pullWindup → 코앞까지 끌어당김, 피해 없음
  *  ③ 휘두르기·달려들기·부메랑 강화 (예고 × p2Windup, 피해 × p2Dmg, 부메랑은 양쪽으로)
  *  ④ 전설행동 「(이름 없음)」: legendEvery 초마다. 붉은 오라 → 맵 왼쪽·오른쪽 끝으로 달려감 → 전방 맵 전체 바닥 예고 → 팔 들고(legendRaise) 내려찍기 2번 (간격 legendGap),
@@ -284,10 +301,20 @@ export const CORVUS_AI = {
 export const TRUE_CORVUS = {
   lungeHits: 3, lungeGap: 0.32,
   p2At: 0.5, p2Speed: 0.6, p2Windup: 0.8, p2Dmg: 1.25,
-  pillarEvery: [2.5, 4] as const, pillarN: [1, 2] as const, pillarWarn: 0.9, pillarW: 70, pillarHpPct: 0.5, pillarLift: -820,
-  pullFrom: 360, pullCd: [12, 16] as const, pullWindup: 0.9, pullStop: 70,
-  legendFirst: 6, legendEvery: [24, 30] as const, legendRun: 520, legendWindup: 1.2, legendRaise: 0.7, legendGap: 1.0,
+  pillarEvery: [2.5, 4] as const, pillarN: [1, 2] as const, pillarWarn: 0.9, pillarW: 84, pillarStay: 3, pillarHpPct: 0.5, pillarLift: -670,
+  pullFrom: 340, pullCd: [8, 11] as const, pullWindup: 1.1, pullStop: 70,
+  /** 끌어당기기: 손을 뻗고 떨다가(pullWindup) → pullDrag 초 동안 점점 빨리 끌려감 (px/s: 시작도 플레이어 걷는 속도(260)보다 빨라서 반대로 걸어도 끌려가고, 끝으로 갈수록 빨려듦) */
+  pullDrag: 1.8, pullV0: 280, pullV1: 900,
+  /** 1페이즈 → 2페이즈 전환 연출: 무적으로 마기가 일렁이며 오라가 붉게 변하는 시간 (초) */
+  p2Transform: 3.6,
+  legendFirst: 6, legendEvery: [24, 30] as const, legendRun: 520, legendWindup: 2.2, legendRaise: 0.8, legendGap: 1.8,
+  /** 전설행동 시작: 허공에 떠올랐다가(legendFloat 초, legendLift px) 텔레포트하듯 맵 양 끝 중 랜덤 한쪽으로 */
+  legendFloat: 1.0, legendLift: 50,
   legendWaveSpeed: 900, legendHpPct: 0.45, legendStun: 2, legendTired: 3.5, legendBand: 40,
+  /** 마기 오라 (원형, 반지름 auraR): 안 = 시야 디버프(비네팅), 밖 = 내가 주는 피해 감소 (단계별 auraOut[단계]). 1페이즈는 3단계 고정, 2페이즈는 마기 실드 남은 양으로 3·2·1단계 (0이면 해제), 탈진 중엔 꺼짐 */
+  auraR: 340, auraOut: [0, 0.2, 0.35, 0.5] as const,
+  /** 마기 실드 (2페이즈부터): 내 공격 1번당 줄어드는 양 (0~1), 탈진 중엔 shieldHitTired. 다음 전설행동 시작 때 가득 참 */
+  shieldHit: 0.012, shieldHitTired: 0.1,
   volleyEvery: 15, volleyRoot: 2, volleyDmg: 600, cutStagger: 2.5,
 };
 

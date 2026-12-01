@@ -133,6 +133,7 @@ html.mobile { --gx: 0px; --gy: 0px; --gw: 100vw; --gh: 100vh; }
 .buff { width: max(16px, 30 * var(--u)); height: max(16px, 30 * var(--u)); border-radius: 3px; background: var(--c-brown); }
 .buff { position: relative; overflow: hidden; border: 1px solid rgba(255,255,255,.7); }
 .buff.debuff { border-color: #ff6b6b; }
+.buff b { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: max(10px, 17 * var(--u)); font-weight: 900; color: #fff; text-shadow: 0 1px 2px #000, 0 0 3px #000; z-index: 1; }
 .buff i { position: absolute; left: 0; top: 0; width: 100%; background: rgba(0,0,0,.55); }
 
 /* 포션 */
@@ -822,6 +823,13 @@ div.qw-label { display: block; margin-top: calc(4 * var(--s)); }
 }
 .bb-bar i { position: absolute; left: 0; top: 0; bottom: 0; }
 .bb-under { width: 100%; }
+/* 마기 실드: HP 바 밑 얇은 줄, 3단계 눈금 */
+.bb-sh { display: none; position: relative; height: max(4px, 6 * var(--u)); margin: 0 2px; background: rgba(10, 8, 16, .82); border: 1px solid rgba(190, 140, 255, .8); border-radius: 2px; overflow: hidden; }
+.bb-sh.on { display: block; }
+.bb-sh i { position: absolute; left: 0; top: 0; bottom: 0; background: linear-gradient(180deg, #d8a8ff, #8a3ad0); transition: width .12s; }
+.bb-sh::before, .bb-sh::after { content: ''; position: absolute; top: 0; bottom: 0; width: 1px; background: rgba(255, 255, 255, .55); z-index: 1; }
+.bb-sh::before { left: 33.33%; }
+.bb-sh::after { left: 66.66%; }
 .bb-trail { background: rgba(255, 255, 255, .85); }
 .bb-fill { box-shadow: inset 0 3px 0 rgba(255, 255, 255, .28), inset 0 -3px 0 rgba(0, 0, 0, .25); }
 
@@ -1126,3 +1134,39 @@ div.qw-label { display: block; margin-top: calc(4 * var(--s)); }
 .shell-cup.up { bottom: 74px; }
 .shell-table.pick .shell-cup { cursor: pointer; }
 .shell-table.pick .shell-cup:hover { filter: brightness(1.2); }
+
+/* ===== 성장 창 (메뉴 → 성장, 전직 뒤 노력형 스펙업): 왼쪽 그림, 오른쪽 단계·노력치 ===== */
+.groww .pw-body { height: calc(200 * var(--s)); padding: calc(6 * var(--s)); gap: calc(6 * var(--s)); }
+.gw-view {
+  width: calc(230 * var(--s)); flex: none; box-sizing: border-box; overflow: hidden;
+  background: #2a2420; border: calc(1 * var(--s)) solid var(--c-latte); border-radius: calc(4 * var(--s));
+}
+.gw-art { width: 100%; height: 100%; display: block; }
+.gw-side {
+  width: calc(150 * var(--s)); flex: none; display: flex; flex-direction: column; gap: calc(4 * var(--s)); box-sizing: border-box;
+  padding: calc(8 * var(--s)); background: var(--c-paper); border: calc(1 * var(--s)) solid var(--c-latte); border-radius: calc(4 * var(--s));
+  font-size: max(10px, 12 * var(--s)); color: var(--c-brown);
+}
+.gw-row { display: flex; justify-content: space-between; }
+.gw-sep { border-top: calc(1 * var(--s)) solid var(--c-latte); margin: calc(2 * var(--s)) 0; }
+.gw-btn {
+  margin-top: auto; height: calc(30 * var(--s)); font: inherit; font-weight: 700; cursor: pointer;
+  background: var(--c-mint); color: var(--c-brown); border: calc(1 * var(--s)) solid var(--c-brown); border-radius: calc(4 * var(--s));
+}
+.gw-btn:disabled { opacity: .45; cursor: default; }
+
+/* ===== 시스템 로그 (오른쪽 아래: 경험치·골드·아이템 획득 등, 2026-12-01) ===== */
+.syslog {
+  position: absolute; right: calc(24 * var(--u) + var(--sar)); bottom: calc(27 * var(--u) + 24px + var(--sab));
+  width: max(170px, 300 * var(--u)); display: flex; flex-direction: column; align-items: flex-end; gap: 2px; pointer-events: none;
+  font-size: max(11px, 15 * var(--u)); text-shadow: 0 1px 2px #000, 0 0 3px #000;
+}
+.log-line { padding: 1px 8px; border-radius: 4px; background: rgba(40, 34, 28, .45); white-space: nowrap; opacity: 0; }
+.log-line.show { animation: log-line 6s ease forwards; }
+@keyframes log-line { 0% { opacity: 0; transform: translateX(8px); } 4% { opacity: 1; transform: none; } 85% { opacity: 1; } 100% { opacity: 0; } }
+/* 모바일: 오른쪽 아래는 스킬 버튼 자리라 미니맵 왼쪽 빈 곳에, 4줄까지 */
+#hud.mobile .syslog {
+  bottom: auto; top: calc(16 * var(--u) + var(--sat) + max(30px, 44 * var(--u)));
+  right: calc(20 * var(--u) + var(--sar) + max(150px, 260 * var(--u)) + 8px); width: max(140px, 240 * var(--u)); font-size: 10px;
+}
+#hud.mobile .syslog .log-line:nth-last-child(n+5) { display: none; }

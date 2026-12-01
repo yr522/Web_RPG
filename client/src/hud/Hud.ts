@@ -63,6 +63,9 @@ function questCard(id: string, name: string, main: boolean, pin: boolean, lines:
     + `<div class="q-head"><b class="q-name">${escHtml(name)}</b><button class="q-pin${pin ? ' on' : ''}" data-id="${id}">${PIN_SVG}</button></div>${goals}</div>`;
 }
 
+/** 시스템 로그: 최대 줄 수, 한 줄이 떠 있는 시간(초) */
+const LOG = { max: 6, life: 6 };
+
 export class Hud {
   readonly root = h('div');
   readonly minimap = new Minimap();
@@ -116,11 +119,13 @@ export class Hud {
     // 오른쪽 위, 맵 이름 줄 아래: 미니맵
     r.appendChild(this.minimap.el);
     // 위 가운데: 보스 이름 + 여러 줄 HP 바 (보스가 있을 때만)
-    this.els.boss = r.appendChild(h('div', 'bossbar', '<div class="bb-head"><b class="bb-name"></b><span class="bb-n"></span></div><div class="bb-bar"><i class="bb-under"></i><i class="bb-trail"></i><i class="bb-fill"></i></div>'));
+    this.els.boss = r.appendChild(h('div', 'bossbar', '<div class="bb-head"><b class="bb-name"></b><span class="bb-n"></span></div><div class="bb-bar"><i class="bb-under"></i><i class="bb-trail"></i><i class="bb-fill"></i></div><div class="bb-sh"><i></i></div>'));
     // 오른쪽 가운데: 콤보 (큰 기울인 숫자 + 아래 작고 굵은 Combo)
     this.els.combo = r.appendChild(h('div', 'hcombo', '<b class="hc-n"></b><span class="hc-l">Combo</span>'));
     this.els.banner = r.appendChild(h('div', 'banner'));
     this.els.toast = r.appendChild(h('div', 'toast'));
+    // 오른쪽 아래 시스템 로그 (경험치·골드·아이템 획득 등)
+    this.els.syslog = r.appendChild(h('div', 'syslog'));
 
     // 쓰러짐 창: 닫을 수 없음. [부활하기]로 바로, 안 누르면 시간이 다 되면 저절로
     const down = h('div', 'down', '<div class="down-title">너의 죽음!</div><button class="down-btn">부활하기</button><div class="down-time"></div><div class="down-gauge"><i></i></div>');
@@ -259,6 +264,33 @@ export class Hud {
     this.bannerTimer = window.setTimeout(() => b.classList.remove('show'), 1600);
   }
 
+  /**
+   * 시스템 로그 한 줄 (오른쪽 아래). 아래로 쌓이고 LOG.max 줄까지, LOG.life 초 뒤 사라짐.
+   * 바로 전 줄과 글이 같으면 새 줄 대신 ×n
+   */
+  log(text: string, color = '#fff8ea') {
+    const box = this.els.syslog, last = box.lastElementChild as HTMLElement | null;
+    if (last && last.dataset.text === text) {
+      const n = Number(last.dataset.n ?? 1) + 1;
+      last.dataset.n = String(n);
+      last.textContent = `${text} ×${n}`;
+      this.restartLogLine(last);
+      return;
+    }
+    const line = h('div', 'log-line');
+    line.textContent = text;
+    line.dataset.text = text;
+    line.style.color = color;
+    box.appendChild(line);
+    this.restartLogLine(line);
+    while (box.children.length > LOG.max) box.firstElementChild!.remove();
+  }
+  private restartLogLine(line: HTMLElement) {
+    clearTimeout(Number(line.dataset.timer));
+    line.classList.remove('show'); void line.offsetWidth; line.classList.add('show');
+    line.dataset.timer = String(window.setTimeout(() => line.remove(), LOG.life * 1000));
+  }
+
   /** 아래쪽 작은 알림 */
   toast(text: string) {
     const t = this.els.toast;
@@ -324,6 +356,9 @@ export class Hud {
     this.set('bossFill', q('.bb-fill'), 'width', `${(f * 100).toFixed(2)}%`);
     this.set('bossFillC', q('.bb-fill'), 'background', col(li));
     this.set('bossTrail', q('.bb-trail'), 'width', `${(tr.f * 100).toFixed(2)}%`);
+    // 마기 실드 (진 코르버스 2페이즈~): HP 바 밑 얇은 줄
+    this.set('bossShOn', q('.bb-sh'), 'class', e.shield !== undefined && e.mob === 'true_corvus' ? 'bb-sh on' : 'bb-sh');
+    this.set('bossShW', q('.bb-sh i'), 'width', `${((e.shield ?? 0) * 100).toFixed(1)}%`);
     this.set('bossUnder', q('.bb-under'), 'background', li > 0 ? col(li - 1) : 'transparent');
   }
 
@@ -375,18 +410,20 @@ export class Hud {
     this.set('potMp', this.els.potMp.querySelector('b')!, 'text', String(potionIds('mp').reduce((n, id) => n + countItem(save, id), 0)));
 
     // 버프·디버프: 없으면 아무것도 없음, 새로 걸리면 뒤에 붙음, 끝나면 빠짐
-    const buffs = playerBuffs(p);
+    const buffs = playerBuffs(p, s.world.enemies);
     for (const [id, el] of this.buffEls) if (!buffs.some(b => b.id === id)) { el.remove(); this.buffEls.delete(id); }
     for (const b of buffs) {
       let el = this.buffEls.get(b.id);
       if (!el) {
         const def = BUFFS[b.id];
-        el = h('div', `buff${def.debuff ? ' debuff' : ''}`, '<i></i>');
+        el = h('div', `buff${def.debuff ? ' debuff' : ''}`, '<i></i><b></b>');
         el.style.background = def.color;
         el.title = def.name;
         this.els.buffs.appendChild(el);
         this.buffEls.set(b.id, el);
       }
+      // 단계가 있는 것(마기 오라): 칸 안에 단계 숫자, 이름에도 단계
+      if (b.level) { this.set(`bl${b.id}`, el.querySelector('b')!, 'text', String(b.level)); el.title = `${BUFFS[b.id].name} ${b.level}단계`; }
       // 지나간 시간만큼 위에서부터 어둡게
       (el.firstChild as HTMLElement).style.height = `${(100 * (1 - b.t / b.max)).toFixed(1)}%`;
     }

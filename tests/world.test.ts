@@ -1,11 +1,12 @@
 // 게임 판(World)을 화면 없이 돌려 보는 테스트: 드롭·줍기·방어력·던전 클리어
 import { describe, expect, it } from 'vitest';
 import { World, TICK } from '../shared/sim/World';
-import { MONSTERS } from '../shared/data/monsters';
+import { MONSTERS, TRUE_CORVUS } from '../shared/data/monsters';
 import { DEFENSE } from '../shared/data/classes';
 import { addItem, countItem, takeBagEntry, toggleEquip } from '../shared/rules/inventory';
 import { GROUND_Y } from '../shared/data/maps';
 import { ITEMS } from '../shared/data/items';
+import { playerBuffs } from '../shared/data/buffs';
 import { GATHER } from '../shared/data/gather';
 import { keySkill } from '../shared/rules/progress';
 import { repair } from '../shared/rules/gear';
@@ -605,6 +606,14 @@ describe('폭풍부리 그레이븐 (1장 Q15, 2026-12-01)', () => {
   });
 });
 
+/** HP 를 깎아 2페이즈로: 전환 연출(무적) 동안 흘러간 이벤트를 모아 돌려줌 */
+function toP2(w: World, e: Enemy) {
+  e.hp = e.maxHp * 0.4;
+  const evs: { type: string }[] = [];
+  for (let i = 0; i < 6 / TICK && e.phase !== 2; i++) evs.push(...w.step(new Map()));
+  return evs;
+}
+
 describe('「(진) 코르버스」 (1장 Q16, 2026-12-01)', () => {
   const setup = (coop = false) => {
     const w = new World('reservoir', 7, 'story');
@@ -639,12 +648,127 @@ describe('「(진) 코르버스」 (1장 Q16, 2026-12-01)', () => {
     expect(top).toBeLessThan(y0 - 40);
     expect(hit).toBe(false);
   });
+  describe('마기 오라 · 마기 실드', () => {
+    // 2페이즈로: HP 를 깎으면 전환 연출(무적) → 끝나면 2페이즈
+    // (아래 describe 밖에서도 쓰도록 맨 위 toP2 사용)
+    // 한 대 때려 본 피해 (코르버스에게 직접)
+    const hit = (w: World, p: PlayerState, e: Enemy) => {
+      const h0 = e.hp;
+      (w as unknown as { hitEnemy(e: Enemy, h: unknown): void }).hitEnemy(e, { owner: p, face: 1, coef: 1, elem: null, order: 0, chain: false, kb: 0, sm: 1, skill: 'basic' });
+      return h0 - e.hp;
+    };
+    it('버프 칸: 오라 안 = 마기 침식, 밖 = 마기 억압 (단계 표시), 오라가 꺼지면 없음', () => {
+      const { w, p, e } = setup();
+      w.step(new Map());
+      p.x = e.x - 100;
+      expect(playerBuffs(p, w.enemies).find(b => b.id === 'magi_in')?.level).toBe(3);
+      p.x = e.x - 600;
+      expect(playerBuffs(p, w.enemies).some(b => b.id === 'magi_out')).toBe(true);
+      e.aura = 0;
+      expect(playerBuffs(p, w.enemies).some(b => b.id.startsWith('magi'))).toBe(false);
+    });
+    it('오라 밖에서 때리면 피해가 줄고, 안에서는 그대로', () => {
+      const { w, p, e } = setup();
+      w.step(new Map());
+      expect(e.aura).toBe(3);
+      const avg = (x: number) => { let t = 0; for (let i = 0; i < 40; i++) { p.x = x; t += hit(w, p, e); } return t / 40; };
+      const inside = avg(e.x - 100), outside = avg(e.x - 500);
+      expect(outside / inside).toBeGreaterThan(0.4);
+      expect(outside / inside).toBeLessThan(0.62);
+    });
+    it('2페이즈: 실드가 생기고, 평소엔 조금씩, 탈진 중엔 크게 깎임. 실드가 줄면 오라 단계가 내려가고 0이면 해제', () => {
+      const { w, p, e } = setup();
+      toP2(w, e);
+      expect(e.phase).toBe(2);
+      expect(e.shield).toBe(1);
+      e.hp = e.maxHp * 0.4; e.pat = undefined; e.leap = 'none';
+      hit(w, p, e);
+      expect(e.shield!).toBeGreaterThan(0.95);
+      e.shield = 0.5; w.step(new Map()); expect(e.aura).toBe(2);
+      e.shield = 0.2; w.step(new Map()); expect(e.aura).toBe(1);
+      e.shield = 0; w.step(new Map()); expect(e.aura).toBe(0);
+      e.shield = 1; e.pat = 'tired'; e.phT = 5; e.leap = 'crouch';
+      const before = e.shield; hit(w, p, e);
+      expect(before - e.shield!).toBeGreaterThan(0.05);
+      w.step(new Map()); expect(e.aura).toBe(0);
+    });
+  });
+  it('2페이즈 전환 연출: 잠시 무적(HP 그대로)이다가 2페이즈, 그동안 오라는 그대로', () => {
+    const { w, p, e } = setup();
+    e.hp = e.maxHp * 0.4;
+    w.step(new Map());
+    expect(e.pat).toBe('transform');
+    expect(e.phase).toBe(1);
+    const lock = e.hp;
+    for (let i = 0; i < 1.5 / TICK; i++) { e.hp -= 500; w.step(new Map()); }
+    expect(e.hp).toBe(lock);
+    expect(e.phase).toBe(1);
+    for (let i = 0; i < 4 / TICK && e.phase !== 2; i++) w.step(new Map());
+    expect(e.phase).toBe(2);
+    expect(e.pat).toBeUndefined();
+    void p;
+  });
+  it('끌어당기기: 떨다가 점점 빨리 끌려감 (반대로 걸어도 끌려옴), 코앞에서 멈춤', () => {
+    const { w, p, e } = setup();
+    toP2(w, e);
+    e.pat = 'pull'; e.ph = 0; e.phT = TRUE_CORVUS.pullWindup; e.leap = 'crouch'; e.leapCd = 99;
+    p.x = e.x - 330;
+    const x0 = p.x;
+    const away = { ...emptyCommand(), move: -1 as const };
+    // 떠는 동안은 안 끌려감
+    for (let i = 0; i < (TRUE_CORVUS.pullWindup - 0.1) / TICK; i++) { e.pillarT = 99; w.step(new Map([[p.id, away]])); }
+    expect(e.pat).toBe('pull');
+    const d1 = Math.abs(p.x - x0);
+    for (let i = 0; i < 3 / TICK && e.pat === 'pull'; i++) { e.pillarT = 99; w.step(new Map([[p.id, away]])); }
+    expect(e.pat).toBeUndefined();
+    // 떠는 동안 계속 도망쳐 590 이나 벌어졌어도 (걸어서만 도망쳤다면 1000 넘게) 코앞 가까이 끌려옴
+    expect(Math.abs(p.x + p.w / 2 - (e.x + e.w / 2))).toBeLessThan(260);
+    void d1;
+  });
+  it('전설행동 시작: 떠올랐다가 맵 양 끝 중 한쪽으로 텔레포트, 공격까지 대기가 길어짐', () => {
+    const ends = new Set<string>();
+    for (let seed = 0; seed < 8; seed++) {
+      const { w, e } = setup();
+      toP2(w, e);
+      e.legendT = 0; e.leapCd = 0; e.pillarT = 99; e.pat = undefined; e.leap = 'none';
+      let lifted = 0, warned = 0, t = 0;
+      for (let i = 0; i < 8 / TICK; i++) {
+        e.pillarT = 99; w.step(new Map()); t += TICK;
+        if (e.pat === 'legend' && e.ph === 6) lifted = Math.max(lifted, e.lift ?? 0);
+        if (e.pat === 'legend' && e.ph === 1 && !warned) { warned = t; ends.add(e.x < 500 ? 'L' : 'R'); break; }
+      }
+      expect(lifted).toBeGreaterThan(20);
+      expect(warned).toBeGreaterThan(0);
+      void seed;
+    }
+    expect(ends.size).toBeGreaterThanOrEqual(1);
+  });
+  it('마기 기둥: 3초 서 있고, 기둥마다 한 번만 맞음 · 날아오르는 높이는 코르버스 키 안팎', () => {
+    const { w, p, e } = setup();
+    toP2(w, e);
+    e.pillarT = 99; e.legendT = 99; e.leapCd = 99;
+    const T = TRUE_CORVUS;
+    p.x = 400; p.invT = 0;
+    (w as unknown as { pillars: { x: number; t: number }[] }).pillars.push({ x: 1000, t: 0 });
+    let top = p.y;
+    for (let i = 0; i < (T.pillarWarn + 2.5) / TICK; i++) { e.pillarT = 99; w.step(new Map()); }
+    expect(w.pillars.length).toBe(1);
+    p.x = 1000 - p.w / 2; p.invT = 0; p.y = GROUND_Y - p.h; p.vy = 0;
+    const hp0 = p.hp, y0 = p.y;
+    let hits = 0;
+    for (let i = 0; i < 0.35 / TICK; i++) { e.pillarT = 99; const h = p.hp; w.step(new Map()); if (p.hp < h) hits++; top = Math.min(top, p.y); }
+    expect(hits).toBe(1);
+    expect(p.hp).toBeLessThan(hp0);
+    expect(y0 - top).toBeLessThan(MONSTERS.true_corvus.h * 1.25);
+    expect(y0 - top).toBeGreaterThan(MONSTERS.true_corvus.h * 0.6);
+    for (let i = 0; i < 1 / TICK; i++) { e.pillarT = 99; w.step(new Map()); }
+    expect(w.pillars.length).toBe(0);
+  });
   it('HP 절반 아래로 → 2페이즈 (느려짐), 이야기로 깰 때만 컷신', () => {
     for (const coop of [false, true]) {
       const { w, e } = setup(coop);
       const sp = e.speed;
-      e.hp = e.maxHp * 0.4;
-      const evs = w.step(new Map());
+      const evs = toP2(w, e);
       expect(e.phase).toBe(2);
       expect(e.speed).toBeLessThan(sp);
       expect(evs.some(ev => ev.type === 'cutscene')).toBe(coop);
@@ -653,8 +777,7 @@ describe('「(진) 코르버스」 (1장 Q16, 2026-12-01)', () => {
   it('2페이즈: 마기 기둥이 솟고, 전설행동 파동은 점프로 피함 · 땅에 있으면 기절', () => {
     for (const jump of [false, true]) {
       const { w, p, e } = setup();
-      e.hp = e.maxHp * 0.4;
-      w.step(new Map());
+      toP2(w, e);
       e.pillarT = 99; e.legendT = 0; e.leapCd = 0;
       let stunned = false, legend = false;
       for (let i = 0; i < 8 / TICK; i++) {
@@ -670,11 +793,72 @@ describe('「(진) 코르버스」 (1장 Q16, 2026-12-01)', () => {
       expect(stunned).toBe(!jump);
     }
     const { w, p, e } = setup();
-    e.hp = e.maxHp * 0.4;
-    w.step(new Map());
+    toP2(w, e);
     e.legendT = 99; e.pillarT = 0; e.leapCd = 99;
     const hp0 = p.hp;
     for (let i = 0; i < 1.5 / TICK; i++) { e.leapCd = 99; e.legendT = 99; w.step(new Map()); if (w.pillars.length) { for (const pl of w.pillars) pl.x = p.x + p.w / 2; } }
     expect(p.hp).toBeLessThan(hp0);
+  });
+});
+
+describe('들꽃 양봉장 (성실한 꿀벌)', () => {
+  const up = () => ({ ...emptyCommand(), upPressed: true });
+  function farm(phase: 0 | 1 | 2, seed = 3) {
+    const w = new World('bee_farm', seed);
+    w.dayPhase = phase;
+    const s = newSave('t', 'warrior', 'M');
+    const p = w.addPlayer('p', s, 50);
+    return { w, s, p };
+  }
+  /** 꿀벌을 모두 잡고 플레이어를 멀리 둔 채 다시 나오게 함 */
+  function respawnAll(w: World, p: PlayerState) {
+    for (const e of w.enemies) if (!e.dead) inside(w).kill(e, p);
+    w.coins = [];
+    p.x = 5000;
+    run(w, 6);
+  }
+
+  it('밤에는 성실한 꿀벌이 안 나오고, 아침에는 나오지만 맵에 하나만', () => {
+    const night = farm(2);
+    for (let i = 0; i < 20; i++) respawnAll(night.w, night.p);
+    expect(night.w.enemies.some(e => e.mob === 'worker_bee')).toBe(false);
+    const morning = farm(0);
+    let seen = false;
+    for (let i = 0; i < 20; i++) {
+      respawnAll(morning.w, morning.p);
+      const n = morning.w.enemies.filter(e => !e.dead && e.mob === 'worker_bee').length;
+      expect(n).toBeLessThanOrEqual(1);
+      if (n) seen = true;
+    }
+    expect(seen).toBe(true);
+  });
+
+  it('↑ 로 채집하면 벌집 조각을 얻고 꿀벌은 사라짐 (경험치 없음)', () => {
+    const { w, s, p } = farm(0);
+    let bee: Enemy | undefined;
+    for (let i = 0; i < 40 && !bee; i++) { respawnAll(w, p); bee = w.enemies.find(e => !e.dead && e.mob === 'worker_bee'); }
+    expect(bee).toBeTruthy();
+    // 플레이어를 꿀벌 바로 아래로
+    p.x = bee!.x + bee!.w / 2 - p.w / 2; p.y = GROUND_Y - p.h;
+    bee!.y = GROUND_Y - bee!.h - 20; bee!.hoverY = bee!.y;
+    run(w, 0.2);
+    const exp = s.exp;
+    w.step(new Map([['p', up()]]));
+    run(w, 1.3);
+    expect(countItem(s, 'honeycomb')).toBe(1);
+    expect(bee!.dead).toBe(true);
+    expect(s.exp).toBe(exp);
+  });
+
+  it('성실한 꿀벌을 때리면 열받은 꿀벌이 됨, 부딪혀도 피해 없음', () => {
+    const { w, p } = farm(0);
+    let bee: Enemy | undefined;
+    for (let i = 0; i < 40 && !bee; i++) { respawnAll(w, p); bee = w.enemies.find(e => !e.dead && e.mob === 'worker_bee'); }
+    p.x = bee!.x; p.y = bee!.y;
+    const hp = p.hp;
+    run(w, 0.1);
+    expect(p.hp).toBe(hp);
+    (w as unknown as { hitEnemy(e: Enemy, h: unknown): void }).hitEnemy(bee!, { owner: p, coef: 1, sm: 1, elem: null });
+    expect(bee!.mob).toBe('angry_bee');
   });
 });

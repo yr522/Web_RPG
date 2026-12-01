@@ -70,7 +70,7 @@ const COIN_URLS = { bronze: coinBronze, iron: coinIron, silver: coinSilver, gold
 /** 화면 높이 (월드 좌표). 땅(470)이 화면 76% 높이에 오도록 해서 아래쪽 HUD에 캐릭터가 가리지 않게 한다. 폭은 화면 비율에 따라 720~1280 */
 /** 맵 밖으로 더 그리는 땅 폭 (화면이 맵보다 넓을 때용) */
 const EDGE = 400;
-import { VIEW_H, VIEW_MAX_W } from '../ui/stage';
+import { VIEW_H, VIEW_MAX_W, canvasRect } from '../ui/stage';
 export { VIEW_H };
 /** 세로로 긴 맵에서 카메라가 안 따라가는 범위: 발이 화면 위에서 이 비율 사이에 있으면 그대로 (벗어나면 따라감) */
 const CAM_BAND = { top: 0.42, bottom: 0.8 };
@@ -646,6 +646,7 @@ export class GameScene extends Phaser.Scene implements Stage {
       }
       if (ev.type === 'float') this.addFloat(ev.x, ev.y, ev.text, ev.color, ev.size, ev.life);
       if (ev.type === 'banner') hud.showBanner(ev.text, ev.color);
+      if (ev.type === 'log' && ev.playerId === session.playerId) hud.log(ev.text, ev.color);
       if (ev.type === 'fx') {
         if (ev.fx.kind === 'anim') this.playVfx(ev.fx);
         // 내 캐릭터 잔상: 지금 모습을 본뜬 그림
@@ -694,7 +695,10 @@ export class GameScene extends Phaser.Scene implements Stage {
       this.cart.root.setPosition(px + me.w / 2, py + me.h).setScale(me.face < 0 ? -1 : 1, 1);
       for (const w of this.cart.wheels) w.setRotation((px + me.w / 2) / (WHEEL_D * CART_PX / 2) * (me.face < 0 ? -1 : 1));
     }
-    this.player.update(dt, me, px + me.w / 2 + lunge, py + me.h - (riding ? CART_SEAT : 0));
+    // 코르버스에게 끌려가는 중: 떨림 (손 뻗는 동안 크게, 끌려가는 동안 작게)
+    const puller = session.world.enemies.find(o => o.mob === 'true_corvus' && o.pat === 'pull');
+    const tremble = puller && !riding ? (puller.ph === 0 ? 3 : 1.6) * Math.sin(this.time.now / 17) : 0;
+    this.player.update(dt, me, px + me.w / 2 + lunge + tremble, py + me.h - (riding ? CART_SEAT : 0));
     // 텔레포트로 사라진 동안은 안 보임
     this.player.setVisible(me.action?.name !== 'blink' && (me.downT > 0 || !(me.invT > 0 && Math.floor(this.time.now / 50) % 2 === 0)));
     // 칭호: 이름 위에 「칭호」, 이름은 한 줄 아래로
@@ -720,7 +724,9 @@ export class GameScene extends Phaser.Scene implements Stage {
     const portal = session.world.portalNear(me);
     const npc = mapNpcs(session.save, session.world.mapId).find(n => Math.abs(n.x - (me.x + me.w / 2)) < 60);
     const pick = session.world.pickupNear(me);
+    const bee = pick || npc ? null : session.world.workerNear(me);
     if (pick && !npc) this.showBubble(pick.x, (pick.y ?? GROUND_Y) - 70, '↑');
+    else if (bee) this.showBubble(bee.x + bee.w / 2, bee.y - 30, '↑');
     else if (portal) this.showBubble(portal.x, (portal.y ?? GROUND_Y) - 118, '↑ 이동');
     // 대화 NPC 는 머리 위 말풍선이 떠 있는 동안 안내 말풍선을 겹쳐 띄우지 않음
     else if (npc && this.bubbles.get(`npc:${npc.id}`)?.visible) this.bubble.setVisible(false);
@@ -1135,6 +1141,7 @@ export class GameScene extends Phaser.Scene implements Stage {
     const g = this.combat, world = this.deps.session.world;
     g.clear();
     const alive = new Set<string>(), liveFx = new Set<string>();
+    let vigTarget = 0;
     for (const e of world.enemies) {
       const fl = Math.max(0, (this.flash.get(e.id) ?? 0) - dt);
       this.flash.set(e.id, fl);
@@ -1156,6 +1163,9 @@ export class GameScene extends Phaser.Scene implements Stage {
         if (e.elem) sp.setTint(hex(ELEMENTS[e.elem].color));
         this.enemySprites.set(e.id, sp);
       }
+      // 몬스터 종류가 바뀜 (성실한 꿀벌 ↔ 열받은 꿀벌)
+      const tex = mobTexture(e.mob, e.elem);
+      if (sp.texture.key !== tex) sp.setTexture(tex, 0);
       // 프레임 (유저 지정): 0 = 기본, 1 = 이동(0과 번갈아), 2 = 점프 준비 자세
       // 꿀 슬라임: 0·1 이동, 2 휘두르기 준비, 3 휘두름, 4 죽음
       const honey = e.mob === 'honey_slime';
@@ -1163,6 +1173,7 @@ export class GameScene extends Phaser.Scene implements Stage {
       if (honey && e.dead) frame = 4;
       else if (honey && e.leap === 'leap') frame = 3;
       else if (e.leap === 'crouch') frame = 2;
+      else if (e.mob === 'angry_bee' || e.mob === 'worker_bee') frame = e.dead ? 0 : Math.floor(this.time.now / 70 + e.spawnX) % 2;
       else if (e.onGround && e.stun <= 0 && Math.abs(e.vx) > 1) frame = Math.floor(this.time.now / 1000 * (honey ? 4 : 6) + e.spawnX) % 2;
       // 웅크릴 때 부들부들 떨림 (점프 예고)
       const shiver = e.leap === 'crouch' ? Math.sin(this.time.now / 25) * 1.5 : 0;
@@ -1176,11 +1187,44 @@ export class GameScene extends Phaser.Scene implements Stage {
         .setFlipX(honey ? e.dir < 0 : e.dir > 0);
       // (진) 코르버스: 몸에 마기 빛, 전설행동 중엔 붉은 오라
       if (e.mob === 'true_corvus' && !e.dead) {
+        // 마기 오라: 원형, 단계가 낮을수록 옅음 (탈진 중엔 꺼짐). 안에 있으면 시야가 어두워짐 (비네팅)
+        const lv = e.aura ?? 0, R = TRUE_CORVUS.auraR, ox = e.x + e.w / 2, oy = e.y + e.h / 2;
+        this.auraK += (lv - this.auraK) * Math.min(1, dt * 4);
+        // 2페이즈 전환: 오라가 짙은 붉은색으로 변하며 일렁임 (전환 중 0 → 1, 2페이즈는 계속 붉음)
+        const trans = e.pat === 'transform', tk = trans ? 1 - Math.max(0, e.phT ?? 0) / TRUE_CORVUS.p2Transform : 0;
+        const redTo = e.phase === 2 ? 1 : tk;
+        this.auraRed += (redTo - this.auraRed) * Math.min(1, dt * (trans ? 8 : 3));
+        const mixC = (a: number, b: number) => {
+          const r = this.auraRed, ch = (sh: number) => Math.round(((a >> sh) & 255) * (1 - r) + ((b >> sh) & 255) * r);
+          return (ch(16) << 16) | (ch(8) << 8) | ch(0);
+        };
+        if (this.auraK > 0.02) {
+          const k = this.auraK / 3, now = this.time.now, amp = trans ? 0.02 + 0.05 * tk : e.phase === 2 ? 0.02 : 0.01;
+          const wob = 1 + (trans ? 0.04 * tk : 0.015) * Math.sin(now / (trans ? 90 : 260));
+          g.fillStyle(mixC(0x4a1a78, 0x6e0606), 0.07 + 0.17 * k + 0.12 * this.auraRed).fillCircle(ox, oy, R * wob);
+          g.lineStyle(3, mixC(0xb060ff, 0xff2a1a), 0.18 + 0.42 * k).strokeCircle(ox, oy, R * wob);
+          // 일렁이는 마기: 물결치는 테두리 3겹
+          for (let n = 0; n < 3; n++) {
+            g.lineStyle(2, mixC(0xc080ff, 0xff4030), (0.12 + 0.2 * k) * (1 - n * 0.25));
+            g.beginPath();
+            for (let i = 0; i <= 48; i++) {
+              const a = (i / 48) * Math.PI * 2, rr = R * (1 - 0.035 * n + amp * Math.sin(a * (5 + n) + now / (240 - n * 50) * (n % 2 ? -1 : 1)));
+              const x = ox + Math.cos(a) * rr, y = oy + Math.sin(a) * rr;
+              if (i === 0) g.moveTo(x, y); else g.lineTo(x, y);
+            }
+            g.strokePath();
+          }
+          // 전환 중엔 마기가 위로 피어오름
+          if (trans && Math.random() < 0.6) this.fxList.push({ f: { kind: 'flame', x: ox + (Math.random() - 0.5) * R * 1.4, y: GROUND_Y, w: 26, h: 50 + Math.random() * 80, color: tk > 0.5 ? '#c01818' : '#8a40c8', life: 0.5 }, t: 0 });
+          const me = this.deps.session.me();
+          // 전환 연출 중엔 비네팅을 끔 (변하는 모습이 보이게)
+          if (lv > 0 && !trans && Math.hypot(me.x + me.w / 2 - ox, me.y + me.h / 2 - oy) <= R) vigTarget = lv;
+        }
         const pulse = 0.25 + 0.15 * Math.sin(this.time.now / 90);
         g.fillStyle(e.pat === 'legend' ? 0xff2020 : 0x7a2ab0, e.pat === 'legend' ? pulse + 0.2 : pulse).fillEllipse(e.x + e.w / 2, e.y + e.h / 2, e.w + 40, e.h + 30);
       }
       if (fl > 0) sp.setTintFill(0xffffff);
-      else if (e.mob === 'true_corvus') sp.setTint(e.phase === 2 ? 0xd0a0ff : 0xe0c8ff);
+      else if (e.mob === 'true_corvus') sp.setTint(this.auraRed > 0.5 ? 0xffb0b0 : e.phase === 2 ? 0xd0a0ff : 0xe0c8ff);
       else if (e.elem) sp.setTint(hex(ELEMENTS[e.elem].color));
       else if (e.groggy && e.groggy > 0) sp.setTint(0x8090b0);
       else sp.clearTint();
@@ -1286,14 +1330,17 @@ export class GameScene extends Phaser.Scene implements Stage {
     for (const pl of world.pillars) {
       const k = pl.t - TRUE_CORVUS.pillarWarn;
       if (k < 0) continue;
-      const a = 1 - k / 0.45, w = TRUE_CORVUS.pillarW, h = Math.min(1, k / 0.08) * 380;
+      // 솟았다가 pillarStay 초 서 있고 마지막 0.4초에 사라짐
+      const a = Math.min(1, (TRUE_CORVUS.pillarStay - k) / 0.4), w = TRUE_CORVUS.pillarW, h = Math.min(1, k / 0.08) * 380;
       g.fillStyle(0x2a0a3a, 0.85 * a).fillRect(pl.x - w / 2, GROUND_Y - h, w, h);
       g.fillStyle(0x9040ff, 0.5 * a).fillRect(pl.x - w / 4, GROUND_Y - h, w / 2, h);
     }
     // 전설행동 바닥 파동: 붉은 땅 파도
     for (const w of world.shockwaves) {
-      g.fillStyle(0xff3030, 0.8).fillTriangle(w.x, GROUND_Y - 44, w.x - w.dir * 50, GROUND_Y, w.x + w.dir * 16, GROUND_Y);
-      g.lineStyle(3, 0xffd0a0).lineBetween(w.x, GROUND_Y - 44, w.x + w.dir * 16, GROUND_Y);
+      g.fillStyle(0xc01818, 0.55).fillTriangle(w.x, GROUND_Y - 150, w.x - w.dir * 190, GROUND_Y, w.x + w.dir * 36, GROUND_Y);
+      g.fillStyle(0xff3030, 0.85).fillTriangle(w.x, GROUND_Y - 118, w.x - w.dir * 110, GROUND_Y, w.x + w.dir * 26, GROUND_Y);
+      g.fillStyle(0xffa060, 0.9).fillTriangle(w.x, GROUND_Y - 70, w.x - w.dir * 50, GROUND_Y, w.x + w.dir * 14, GROUND_Y);
+      g.lineStyle(4, 0xffd0a0).lineBetween(w.x, GROUND_Y - 118, w.x + w.dir * 26, GROUND_Y);
     }
     // 그레이븐 깃털: 작은 검보라 깃털 (날아가는 방향으로 길쭉)
     for (const f of world.feathers) {
@@ -1316,6 +1363,7 @@ export class GameScene extends Phaser.Scene implements Stage {
     for (const [id, t] of this.enemyLabels) if (!alive.has(id)) t.setVisible(false);
     for (const [id, t] of this.dpsLabels) if (!alive.has(id)) t.setVisible(false);
     for (const [id, sp] of this.enemySprites) if (!alive.has(id)) sp.setVisible(false);
+    this.updateVignette(dt, vigTarget);
     for (const [id, r] of this.corvusRigs) if (!alive.has(id) || !world.enemies.some(e => e.id === id && !e.dead)) r.c.setVisible(false);
     for (const [id, r] of this.golemRigs) if (!alive.has(id) || !world.enemies.some(e => e.id === id)) r.c.setVisible(false);
     for (const [k, sp] of this.eliteFx) if (!liveFx.has(k)) { sp.destroy(); this.eliteFx.delete(k); }
@@ -1541,6 +1589,30 @@ export class GameScene extends Phaser.Scene implements Stage {
     }
   }
 
+  /** 마기 오라 안 시야 디버프: 플레이어 둘레만 보이는 어두운 보라 비네팅 (단계 0~3, 낮을수록 약함) */
+  private auraK = 0;
+  /** 오라 붉은 정도 (0 보라 → 1 짙은 붉은색) */
+  private auraRed = 0;
+  private vigLv = 0;
+  private vigEl: HTMLDivElement | null = null;
+  private updateVignette(dt: number, target: number) {
+    this.vigLv += (target - this.vigLv) * Math.min(1, dt * 5);
+    if (this.vigLv < 0.02) { if (this.vigEl) this.vigEl.style.display = 'none'; return; }
+    if (!this.vigEl) {
+      this.vigEl = document.createElement('div');
+      this.vigEl.style.cssText = 'position:fixed;pointer-events:none;z-index:4;';
+      document.body.appendChild(this.vigEl);
+    }
+    const lerp = (t: readonly number[]) => { const i = Math.min(2, Math.floor(this.vigLv)), f = this.vigLv - i; return t[i] + (t[i + 1] - t[i]) * f; };
+    const alpha = lerp([0, 0.6, 0.8, 0.95]), clear = lerp([640, 210, 150, 100]), edge = lerp([900, 440, 340, 260]);
+    const cam = this.cameras.main, rc = canvasRect(), me = this.deps.session.me();
+    const sc = (rc.h / VIEW_H) * cam.zoom;
+    const x = (me.x + me.w / 2 - cam.worldView.x) * sc, y = (me.y + me.h / 2 - cam.worldView.y) * sc;
+    const st = this.vigEl.style;
+    st.display = 'block'; st.left = `${rc.x}px`; st.top = `${rc.y}px`; st.width = `${rc.w}px`; st.height = `${rc.h}px`;
+    st.background = `radial-gradient(circle at ${x.toFixed(0)}px ${y.toFixed(0)}px, rgba(20,4,36,0) ${(clear * sc).toFixed(0)}px, rgba(${Math.round(14 + 34 * this.auraRed)},2,${Math.round(28 - 22 * this.auraRed)},${alpha.toFixed(2)}) ${(edge * sc).toFixed(0)}px)`;
+  }
+
   /** 코르버스: 파츠 그림을 상태에 맞춰 움직임 (corvusRig.ts, 프로토타입) */
   private drawCorvus(e: Enemy, flash: number) {
     let rig = this.corvusRigs.get(e.id);
@@ -1568,7 +1640,9 @@ export class GameScene extends Phaser.Scene implements Stage {
     const left = (total: number) => Math.max(0, Math.min(1, 1 - e.leapT / total));
     let blade = true;
     if (e.pat === 'tired') st.mode = 'tired';
-    else if (e.pat === 'legend' || e.pat === 'pull') st.mode = Math.abs(e.vx) > 1 ? 'walk' : 'cast';
+    else if (e.pat === 'transform') st.mode = 'cast';
+    else if (e.pat === 'pull') { st.mode = 'pull'; st.p = e.ph ?? 0; }
+    else if (e.pat === 'legend') st.mode = Math.abs(e.vx) > 1 ? 'walk' : 'cast';
     else if (e.pat === 'slash') { st.mode = e.leap === 'crouch' ? 'slashWind' : 'slashHit'; st.p = left(e.leap === 'crouch' ? A.slashWindup * slow : A.slashRecover); }
     else if (e.pat === 'boom') { st.mode = e.leap === 'crouch' ? 'boomWind' : 'boomThrow'; st.p = left(e.leap === 'crouch' ? A.boomWindup * slow : A.boomRecover); blade = e.leap === 'crouch'; }
     else if (e.pat === 'lunge') {
@@ -1578,12 +1652,23 @@ export class GameScene extends Phaser.Scene implements Stage {
       else { st.mode = 'slashHit'; st.p = 0.6 + 0.4 * left(A.lungeRecover); }
     } else if (e.onGround && Math.abs(e.vx) > 1) st.mode = 'walk';
     const sc = e.h / CORVUS_ART_H;
-    rig.c.setVisible(!e.hidden).setPosition(e.x + e.w / 2, e.y + e.h + 1).setScale(sc * (e.dir > 0 ? -1 : 1), sc);
-    corvusPose(st, blade).forEach((d, i) => {
+    rig.c.setVisible(!e.hidden).setPosition(e.x + e.w / 2, e.y + e.h + 1 - (e.lift ?? 0)).setScale(sc * (e.dir > 0 ? -1 : 1), sc);
+    const draws = corvusPose(st, blade);
+    // 끌어당기기: 뻗은 손끝에 마기가 모임
+    if (st.mode === 'pull') {
+      const a = draws.find(d => d.part === 'arm_l');
+      if (a) {
+        const L = 38, hx = a.x - Math.sin(a.rot) * L, hy = a.y + Math.cos(a.rot) * L, sx = sc * (e.dir > 0 ? -1 : 1);
+        const wx = e.x + e.w / 2 + hx * sx, wy = e.y + e.h + 1 + hy * sc, pul = 0.5 + 0.5 * Math.sin(this.time.now / 70);
+        this.combat.fillStyle(0xb060ff, 0.3 + 0.2 * pul).fillCircle(wx, wy, (10 + 6 * pul) * sc * 1.2);
+        this.combat.lineStyle(2, 0xe0b0ff, 0.6).strokeCircle(wx, wy, (16 + 8 * st.p + 6 * pul) * sc);
+      }
+    }
+    draws.forEach((d, i) => {
       const im = rig!.parts[i];
       im.setOrigin(d.ox, d.oy).setPosition(d.x, d.y).setRotation(d.rot).setVisible(d.visible);
       if (flash > 0) im.setTintFill(0xffffff);
-      else if (isTrue) im.setTint(e.phase === 2 ? 0xd0a0ff : 0xe0c8ff);
+      else if (isTrue) im.setTint(this.auraRed > 0.5 ? 0xffb0b0 : e.phase === 2 ? 0xd0a0ff : 0xe0c8ff);
       else im.clearTint();
     });
   }
@@ -1905,6 +1990,20 @@ export class GameScene extends Phaser.Scene implements Stage {
       r(8 - k, 30, 8, 12, '#15181d'); r(20 + k, 30, 8, 12, '#15181d');
       r(9 - k, 31, 6, 10, '#6f8f7c'); r(21 + k, 31, 6, 10, '#6f8f7c');
     });
+    // 꿀벌 (들꽃 양봉장, 2026-12-01 임시): 노랑·검정 줄무늬 몸 + 날개 + 침. 0·1 날갯짓. 몬스터 그림은 왼쪽을 봄
+    // 열받은 꿀벌: 빨간 머리띠·찡그린 눈 / 성실한 꿀벌: 작은 밀짚모자
+    const bee = (key: string, angry: boolean) => make(key, 24, 20, (r, f) => {
+      const ol = '#1a1208', y = '#f0c030', k = '#2a1a08', wing = f === 1 ? 2 : 0;
+      r(9, 1 + wing, 8, 6 - wing, ol); r(10, 2 + wing, 6, 4 - wing, '#e8f4ff');
+      r(4, 7, 16, 10, ol); r(5, 8, 14, 8, y); r(10, 8, 2, 8, k); r(14, 8, 2, 8, k);
+      r(19, 11, 4, 2, ol);
+      r(1, 8, 7, 8, ol); r(2, 9, 5, 6, y); r(3, 11, 1, 1, k);
+      if (angry) { r(1, 7, 7, 2, '#d02020'); r(2, 10, 2, 1, k); r(7, 8, 2, 1, '#d02020'); }
+      else { r(0, 6, 9, 2, '#c8a050'); r(2, 3, 5, 3, '#e0c070'); }
+      r(7, 17, 2, 2, ol); r(13, 17, 2, 2, ol);
+    });
+    bee('angry_bee', true);
+    bee('worker_bee', false);
     // 경비기계D: 작은 비행 기계, 프로펠러
     make('guard_d', 24, 18, (r, f) => {
       const p = f === 1 ? 2 : 0;

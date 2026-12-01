@@ -107,6 +107,9 @@ export interface Enemy extends Body {
   id: EntityId;
   /** 몬스터 종류 (monsters.ts) */
   mob: MonsterId;
+  /** 맵에 적힌 원래 몬스터 + 가끔 대신 나오는 몬스터 (maps.ts Spawn.rare) */
+  base?: MonsterId;
+  rare?: import('../data/maps').Spawn['rare'];
   elem: Element | null;
   elemental: boolean;
   hp: number;
@@ -130,7 +133,7 @@ export interface Enemy extends Body {
   /** 이번 틱에 소용돌이에 끌려감 (스스로 움직이지 않음) */
   pulled: boolean;
   /** 보스 패턴 (골렘: 내려치기 / 돌진) */
-  pat?: 'slam' | 'charge' | 'quake' | 'slash' | 'lunge' | 'boom' | 'peck' | 'dive' | 'feather' | 'gust' | 'pull' | 'legend' | 'tired';
+  pat?: 'slam' | 'charge' | 'quake' | 'slash' | 'lunge' | 'boom' | 'peck' | 'dive' | 'feather' | 'gust' | 'pull' | 'legend' | 'tired' | 'transform';
   /** 그레이븐: 지난 패턴, 패턴 안 단계·시간, 급강하 자리, 쏜 깃털 수 */
   lastPat?: string;
   ph?: number;
@@ -148,6 +151,14 @@ export interface Enemy extends Body {
   volleyT?: number;
   stabs?: number;
   legends?: number;
+  /** (진) 코르버스: 마기 실드 (0~1, 2페이즈부터) · 지금 오라 단계 (0~3) · 부메랑 시간제 타이머 */
+  shield?: number;
+  aura?: number;
+  boomT?: number;
+  /** 전설행동 시작 때 떠오른 높이 (px, 그림만) */
+  lift?: number;
+  /** 2페이즈 전환 연출 중 지킬 HP (무적) */
+  lockHp?: number;
   rooted?: number;
   /** 코르버스 달려들기: 기억한 플레이어 자리 */
   lungeX?: number;
