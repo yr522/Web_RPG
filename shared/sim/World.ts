@@ -1489,7 +1489,7 @@ export class World implements SkillWorld {
       const lv = boss?.aura ?? 0;
       const inside = !!boss && lv > 0 && cutMax > 0 && p.downT <= 0 && this.inCorvusAura(boss, p);
       if (inside) p.rot = Math.min(R.stackMax, p.rot + R.gain[lv] * dt);
-      else p.rot = Math.max(0, p.rot - R.decay * dt);
+      else p.rot = Math.max(0, p.rot - (boss?.pat === 'tired' ? R.decayTired : R.decay) * dt);
       p.hpCut = cutMax * Math.floor(p.rot) / R.stackMax;
       if (p.hpCut > 0 && p.downT <= 0) p.hp = Math.min(p.hp, Math.max(1, Math.round(p.stats.maxHp * (1 - p.hpCut))));
     }

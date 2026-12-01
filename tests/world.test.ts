@@ -786,6 +786,10 @@ describe('「(진) 코르버스」 (1장 Q16, 2026-12-01)', () => {
       for (let i = 0; i < 4 / TICK; i++) { e.leapCd = 99; w.step(new Map()); p.x = e.x - 600; }
       expect(p.rot).toBeLessThan(13);
       expect(p.hpCut).toBeLessThan(cut);
+      // 코르버스가 탈진하면 훨씬 빨리 풀림
+      p.rot = 20; e.pat = 'tired'; e.phT = 99; e.leap = 'crouch';
+      for (let i = 0; i < 2 / TICK; i++) { e.pat = 'tired'; e.phT = 99; w.step(new Map()); p.x = e.x - 600; }
+      expect(p.rot).toBeLessThan(10);
     }
   });
   it('HP 절반 아래로 → 2페이즈 (느려짐), 이야기로 깰 때만 컷신', () => {

@@ -278,7 +278,7 @@ export const CORVUS_AI = {
   every: [2, 3] as const,
   slashRange: 130,
   slashWindup: 0.4, slashW: 120, slashH: 170, slashDmg: 60, slashRecover: 0.45,
-  lungeWindup: 1.3, lungeAir: 0.55, lungeMax: 560, lungeW: 180, lungeH: 120, lungeDmg: 72, lungeRecover: 0.6,
+  lungeWindup: 1.3, lungeAir: 0.55, lungeMax: 560, lungeW: 180, lungeH: 120, lungeDmg: 61, lungeRecover: 0.6,
   /** 부메랑은 시간제: 이 간격마다 (다른 패턴 사이 쉬는 시간이 끝난 뒤) */
   boomEvery: [7, 10] as const,
   boomWindup: 0.9, boomRange: 0.5, boomSpeed: 540, boomTop: 64, boomBottom: 34, boomSize: 22, boomDmg: 54, boomRecover: 0.3,
@@ -313,8 +313,8 @@ export const TRUE_CORVUS = {
   legendWaveSpeed: 900, legendHpPct: 0.45, legendStun: 2, legendTired: 3.5, legendBand: 40,
   /** 마기 오라 (원형, 반지름 auraR): 안 = 시야 디버프(비네팅), 밖 = 내가 주는 피해 감소 (단계별 auraOut[단계]). 1페이즈는 3단계 고정, 2페이즈는 마기 실드 남은 양으로 3·2·1단계 (0이면 해제), 탈진 중엔 꺼짐 */
   auraR: 340, auraOut: [0, 0.2, 0.35, 0.5] as const,
-  /** 마기 침식 (노멀부터, 오라 안): 오라 안에 있으면 초당 gain[오라 단계] 중첩이 쌓임 (최대 stackMax), 오라 밖이면 초당 decay 줄어듦. 가득 쌓이면 최대 HP 가 maxCut 만큼 줄어듦 (단계와 상관없이 같음, 중첩 비례) */
-  hpRot: { stackMax: 20, gain: [0, 1, 2, 3] as const, decay: 2, maxCut: { normal: 0.3, hard: 0.5 } as Partial<Record<string, number>> },
+  /** 마기 침식 (노멀부터, 오라 안): 오라 안에 있으면 초당 gain[오라 단계] 중첩이 쌓임 (최대 stackMax), 오라 밖이면 초당 decay 줄어듦 (코르버스가 탈진한 동안은 어디서든 decayTired). 가득 쌓이면 최대 HP 가 maxCut 만큼 줄어듦 (단계와 상관없이 같음, 중첩 비례) */
+  hpRot: { stackMax: 20, gain: [0, 1, 2, 3] as const, decay: 2, decayTired: 6, maxCut: { normal: 0.3, hard: 0.5 } as Partial<Record<string, number>> },
   /** 마기 실드 (2페이즈부터): 내 공격 1번당 줄어드는 양 (0~1), 탈진 중엔 shieldHitTired. 다음 전설행동 시작 때 가득 참 */
   shieldHit: 0.012, shieldHitTired: 0.1,
   volleyEvery: 15, volleyRoot: 2, volleyDmg: 600, cutStagger: 2.5,
