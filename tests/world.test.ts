@@ -622,6 +622,23 @@ describe('「(진) 코르버스」 (1장 Q16, 2026-12-01)', () => {
     for (let i = 0; i < 2 / TICK; i++) { p.invT = 0; const h = p.hp; w.step(new Map()); if (p.hp < h) hits.push(i); p.x = e.x - 60; }
     expect(hits.length).toBe(3);
   });
+  it('달려들기: 기억한 자리로 점프해서 떨어짐 (자리를 피하면 안 맞음)', () => {
+    const { w, p, e } = setup();
+    e.leapCd = 0; e.pat = undefined; e.leap = 'none';
+    p.x = e.x - 400;
+    let top = e.y, started = false, hit = false;
+    const y0 = e.y;
+    for (let i = 0; i < 4 / TICK; i++) {
+      if (e.pat === 'lunge' && !started) { started = true; p.x = e.x - 400 - 300; }
+      if (started && e.pat !== 'lunge') break;
+      if (e.pat && e.pat !== 'lunge') { e.pat = undefined; e.leap = 'none'; e.leapCd = 0; }
+      const h = p.hp; p.invT = 0; w.step(new Map()); if (p.hp < h) hit = true;
+      top = Math.min(top, e.y);
+    }
+    expect(started).toBe(true);
+    expect(top).toBeLessThan(y0 - 40);
+    expect(hit).toBe(false);
+  });
   it('HP 절반 아래로 → 2페이즈 (느려짐), 이야기로 깰 때만 컷신', () => {
     for (const coop of [false, true]) {
       const { w, e } = setup(coop);

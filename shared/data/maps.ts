@@ -635,17 +635,17 @@ export const MAPS: Record<MapId, MapDef> = {
   },
   // 안쪽 창고: 붉은 마법진. Q14 코르버스(미완성 각성) 스토리 보스전 (1회성, 녹스가 같이 싸움) → 베일·차원 균열
   hideout_store: {
-    name: '까마귀단 아지트 안쪽 창고', width: 1300, indoor: true, bgColor: 0x2a1418,
+    name: '까마귀단 아지트 안쪽 창고', width: 1100, indoor: true, bgColor: 0x2a1418,
     platforms: [],
     portals: [
       { x: 70, to: 'hideout_back', toX: 1080, label: '개구멍' },
       // 브람이 알려 준 협곡 지름길 (Q14 뒤)
-      { x: 1230, to: 'canyon', toX: 140, label: '붉은 바람 협곡', when: { quest: 'c1q14', state: 'done' } },
+      { x: 1030, to: 'canyon', toX: 140, label: '붉은 바람 협곡', when: { quest: 'c1q14', state: 'done' } },
     ],
     npcs: [
       { id: 'nox', x: 380, when: { any: [{ all: [{ quest: 'c1q14', state: 'active' }, { flag: 'c1_cv', lt: 1 }] }, { quest: 'c1q14', state: 'ready' }, { all: [{ quest: 'c1q14', state: 'done' }, { quest: 'c1q15', state: 'active' }] }] } },
       { id: 'corvus', x: 900, when: { any: [{ all: [{ quest: 'c1q14', state: 'active' }, { flag: 'c1_cv', lt: 1 }] }, { all: [{ quest: 'c1q14', state: 'ready' }, { flag: 'c1_gone', lt: 1 }] }] } },
-      { id: 'veil', x: 1200, when: { all: [{ quest: 'c1q14', state: 'ready' }, { flag: 'c1_veil', gte: 1 }, { flag: 'c1_gone', lt: 1 }] } },
+      { id: 'veil', x: 1000, when: { all: [{ quest: 'c1q14', state: 'ready' }, { flag: 'c1_veil', gte: 1 }, { flag: 'c1_gone', lt: 1 }] } },
       // 전투 뒤 계단에서 뛰어 내려오는 브람과 단원들 (왼쪽 끝에서 들어옴)
       ...(['bram', 'crow_old', 'crow_folded', 'crow_young'] as const).map((id, i) => ({ id, x: 20 + i * 30, when: { all: [{ any: [{ quest: 'c1q14', state: 'ready' }, { quest: 'c1q14', state: 'done' }] }, { not: { quest: 'c1q17b', state: 'done' } }] } as Cond })),
     ],
@@ -735,7 +735,7 @@ export const MAPS: Record<MapId, MapDef> = {
   },
   // 3구역 지하 배수 저수조 (보스 방): 「(진) 코르버스」. 이야기로 처음 깰 때만 녹스가 같이 싸우고, 2페이즈에 경비대·브람 협력
   reservoir: {
-    name: '지하 배수 저수조', width: 1500, indoor: true, bgColor: 0x141c22,
+    name: '지하 배수 저수조', width: 1100, indoor: true, bgColor: 0x141c22,
     platforms: [],
     portals: [{ x: 70, to: 'sluice2', toX: 1150, label: '임시 장물 보관실' }],
     npcs: [
@@ -744,7 +744,7 @@ export const MAPS: Record<MapId, MapDef> = {
       ...([['pamal', 90], ['guard_a1', 140], ['guard_a2', 180], ['bram', 230]] as const).map(([id, x]) => ({ id, x, when: { all: [Q16, { flag: 'c1_p2', gte: 1 }] } as Cond })),
     ],
     signs: [],
-    spawns: [{ x: 1050, mob: 'true_corvus', once: true }],
+    spawns: [{ x: 850, mob: 'true_corvus', once: true }],
     allyNpcs: [{ npc: 'nox', when: { all: [Q16, { flag: 'c1_tc', gte: 1 }] } }],
     respawn: { map: 'sluice2', x: 1100 },
     enterScene: [
