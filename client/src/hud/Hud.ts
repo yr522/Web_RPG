@@ -1,5 +1,6 @@
 // 화면 위 UI (HTML). UI 구상도(PC / 모바일)를 따른다.
 // 게임 상태를 읽어서 보여주기만 하고, 버튼 입력은 Input 으로 넘긴다.
+import { canSubUp } from '@shared/rules/substats';
 import { CLASSES, DOWN_TIME, SKILLS, SLOT_KEYS, unlockLevel, expNeed, type SlotKey } from '@shared/data/classes';
 import { ELEMENTS, NO_ELEMENT } from '@shared/data/elements';
 import { PHASES, timeInfo } from '@shared/sim/clock';
@@ -356,7 +357,7 @@ export class Hud {
     this.bossBar(s);
     this.comboView(p);
     // 쓸 포인트가 있으면 메뉴 버튼 깜빡임: 능력치 → 캐릭터, SP → 스킬
-    this.menuBlink('char', save.statPts > 0);
+    this.menuBlink('char', save.statPts > 0 || canSubUp(save));
     this.menuBlink('skill', save.skillPts > 0);
 
     const hpTxt = `${Math.ceil(p.hp)} / ${st.maxHp}`;

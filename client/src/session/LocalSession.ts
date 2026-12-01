@@ -39,6 +39,8 @@ export interface Session {
   returnHome(): boolean;
   /** 쓰러져 있을 때 [부활하기] */
   revive(): void;
+  /** 탈것 타기·내리기 (탈 것 창). id 를 주면 그 탈것 */
+  toggleMount(id?: string): boolean;
   /** 보스 메뉴: 열린 보스의 입장 포탈이 있는 맵으로 이동 */
   warpBoss(id: string): boolean;
   /** 보스 입장 포탈에서 난이도를 골라 보스 방으로 */
@@ -82,7 +84,7 @@ export class LocalSession implements Session {
     const old = keep ? this.world?.players.get(this.playerId) : undefined;
     this.world = new World(map, undefined, roomDifficulty(map, difficulty));
     const p = this.world.addPlayer(this.playerId, this.save, x, keep?.hp, keep?.mp, y);
-    if (old) { p.hits = old.hits; p.hitsT = old.hitsT; }
+    if (old) { p.hits = old.hits; p.hitsT = old.hitsT; p.mountCd = old.mountCd; }
     this.prev = { x: p.x, y: p.y };
     this.save.map = map;
     void this.store.save(this.save);
@@ -162,6 +164,12 @@ export class LocalSession implements Session {
   releaseHeld() { this.world.releaseHeld(); }
 
   revive() { this.world.revive(this.playerId); }
+
+  toggleMount(id?: string) {
+    const ok = this.world.toggleMount(this.me(), id);
+    if (ok) void this.store.save(this.save);
+    return ok;
+  }
 
   /** 학교로 돌아가기 */
   returnHome(): boolean {

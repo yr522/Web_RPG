@@ -82,6 +82,8 @@ export interface PlayerState extends Body {
   chainArrow: Projectile | null;
   /** 사슬 화살로 끌려가는 지점 (밧줄 그리기용) */
   ropeTo: { x: number; y: number } | null;
+  /** 탈것 타기·내리기 다시 할 수 있을 때까지 (초) */
+  mountCd: number;
 }
 
 /** 같이 싸우는 동급생 (맵 allies, 무적). x = 몸 가운데, 발은 땅 */

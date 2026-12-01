@@ -26,6 +26,8 @@ import { HIT_COMBO, comboExpMult } from '../data/combo';
 import { ALLY, ALLY_AI } from '../data/allies';
 import { CLASSMATE } from '../data/npcs';
 import type { ClassId } from '../data/classes';
+import { SUB } from '../data/substats';
+import { MOUNT, MOUNTS } from '../data/mounts';
 
 export type { PlayerState, Enemy, Coin, Projectile, Vortex, Tornado, Trap } from './entities';
 export const TICK = 1 / 60;
@@ -117,7 +119,7 @@ export class World implements SkillWorld {
       id, name: data.name, data, stats, x, y: y - 46, w: 28, h: 46, vx: 0, vy: 0, face: 1,
       onGround: false, drop: 0, plat: null, hp: hp ?? stats.maxHp, mp: mp ?? stats.maxMp,
       cmd: emptyCommand(), potionCd: 0, warnCd: 0, action: null, cd: {}, lockT: 0, buffer: null,
-      lastHit: null, hits: 0, hitsT: 0, combo: 0, cbWindow: 0, invT: 0, downT: 0, hurt: 0, stunT: 0, slowT: 0, crouch: false, buffT: 0, chainArrow: null, ropeTo: null,
+      lastHit: null, hits: 0, hitsT: 0, combo: 0, cbWindow: 0, invT: 0, downT: 0, hurt: 0, stunT: 0, slowT: 0, crouch: false, buffT: 0, chainArrow: null, ropeTo: null, mountCd: 0,
     };
     this.players.set(id, p);
     // 동급생 (내 직업이 아닌 둘): 플레이어 뒤에
@@ -252,17 +254,19 @@ export class World implements SkillWorld {
     p.cmd = cmd;
     p.drop = Math.max(0, p.drop - dt);
     p.potionCd = Math.max(0, p.potionCd - dt);
+    p.mountCd = Math.max(0, p.mountCd - dt);
     p.warnCd = Math.max(0, p.warnCd - dt);
     p.invT = Math.max(0, p.invT - dt);
     p.hurt = Math.max(0, p.hurt - dt);
     p.cbWindow = Math.max(0, p.cbWindow - dt);
     // 콤보: 정해진 시간 동안 못 맞히면 끊김
     if (p.hits > 0) { p.hitsT -= dt; if (p.hitsT <= 0) p.hits = 0; }
-    p.lockT = Math.max(0, p.lockT - dt);
+    // 기민함(부스탯): 공격 뒤 쉬는 시간도 빨리 끝남
+    p.lockT = Math.max(0, p.lockT - dt * (1 + p.stats.aspd));
     // 마력 해방: 쿨타임 2배속, 끝나면 그때부터 해방 쿨타임
     if (p.buffT > 0) {
       p.buffT -= dt;
-      if (p.buffT <= 0) { p.buffT = 0; p.cd.haebang = SKILLS.haebang.cd; this.float(cx(p), p.y - 26, '해방 종료', '#aaaaaa', 14); }
+      if (p.buffT <= 0) { p.buffT = 0; p.cd.haebang = SKILLS.haebang.cd * (1 - p.stats.cdr); this.float(cx(p), p.y - 26, '해방 종료', '#aaaaaa', 14); }
     }
     const rate = p.buffT > 0 ? 2 : 1;
     for (const s in p.cd) p.cd[s] = Math.max(0, p.cd[s] - dt * (s === 'haebang' ? 1 : rate));
@@ -273,12 +277,15 @@ export class World implements SkillWorld {
     if (p.stats.hpRegen > 0 && p.hp > 0) p.hp = Math.min(p.stats.maxHp, p.hp + p.stats.hpRegen * dt);
 
     for (const k of cmd.potionPressed) this.usePotion(p, k);
+    if (cmd.mountPressed) this.toggleMount(p);
+    const riding = !!p.data.riding;
 
     // ↑ : NPC 대화 / 포탈
     if (cmd.upPressed && !p.action && p.hurt <= 0) {
-      const npc = this.npcNear(p);
+      // 탈것을 타고 있으면 NPC 대화·줍기는 안 되고 포탈만
+      const npc = riding ? null : this.npcNear(p);
       if (npc) { this.events.push({ type: 'interact', playerId: p.id, npc: npc.id }); return; }
-      const pick = this.pickupNear(p);
+      const pick = riding ? null : this.pickupNear(p);
       if (pick && p.onGround) { this.takePickup(p, pick); return; }
       const portal = this.portalNear(p);
       if (portal?.closed && p.onGround) { this.warn(p, portal.closed); return; }
@@ -286,7 +293,7 @@ export class World implements SkillWorld {
     }
 
     // 스킬 입력. 공격이 완전히 끝나기 전 입력은 무효, 끝나기 0.2초 전 입력만 끝나자마자 실행(버퍼)
-    for (const key of cmd.skillPressed) {
+    for (const key of riding ? [] : cmd.skillPressed) {
       const bound = p.data.skillKeys[key];
       if (!bound) continue;
       // 맞는 무기가 없으면(맨손·채집 도구) Z 말고는 못 씀
@@ -311,7 +318,8 @@ export class World implements SkillWorld {
     if (!Number.isFinite(p.lockT) || p.lockT > 3) p.lockT = 0;
     const a = p.action;
     if (a) {
-      a.t += dt;
+      // 기민함(부스탯): 공격·시전·충전 동작이 빨라짐 (이동기·무적 동작·조준은 그대로)
+      a.t += dt * (a.inv || a.noGravity ? 1 : 1 + p.stats.aspd);
       if (a.events) for (const ev of a.events) if (!ev.done && a.t >= ev.at) { ev.done = true; ev.fn(); }
       a.update?.(dt);
       if (p.action === a && a.t >= a.dur) { p.action = null; a.end?.(); }
@@ -321,7 +329,7 @@ export class World implements SkillWorld {
       if (this.time - b.t < 0.35) this.tryStart(p, b.name);
     }
     // 기본기(기본 공격·일섬·마력탄) 키를 누르고 있으면 연타
-    if (!p.action && p.lockT <= 0 && p.hurt <= 0) {
+    if (!riding && !p.action && p.lockT <= 0 && p.hurt <= 0) {
       const z = cmd.skillHeld.filter(k => k === 'Z' || hasWeapon(p.data)).map(k => keySkill(p.data, k)).find(n => n && cs.auto.includes(n));
       if (z) this.tryStart(p, z, true);
     }
@@ -356,18 +364,19 @@ export class World implements SkillWorld {
 
     // 몬스터와 부딪히면 피해
     // 이동기 무적은 다 막음. 몸통 접촉 무적은 보스 돌진을 못 막음
-    if (!invAtStart && !(p.action && p.action.inv)) {
+    if (!riding && !invAtStart && !(p.action && p.action.inv)) {
       for (const e of this.enemies) {
         if (e.dead || e.held || MONSTERS[e.mob].ai === 'dummy' || !overlaps(p, e)) continue;
         // 골렘 돌진에 맞으면 기절
         const charging = e.pat === 'charge' && e.leap === 'leap';
         if (p.invT > 0 && !(charging && p.touchInv)) continue;
-        const dmg = this.guardDmg(p, this.defDmg(p, this.mobDmg(charging ? GOLEM_AI.chargeDmg : this.touchDmg(e))));
+        const grit = this.gritRoll(p);
+        const dmg = this.gritDmg(grit, this.guardDmg(p, this.defDmg(p, this.mobDmg(charging ? GOLEM_AI.chargeDmg : this.touchDmg(e)))));
         p.hp -= dmg;
         this.float(cx(p), p.y - 10, `-${dmg}`, '#ff6b6b', 18);
         if (charging) { p.stunT = GOLEM_AI.stunTime; this.float(cx(p), p.y - 34, '기절!', '#ffd84a', 18, 1.2); }
         p.touchInv = !charging;
-        if (this.armorRoll(p)) p.invT = 0.6;
+        if (grit || this.armorRoll(p)) p.invT = 0.6;
         else {
           p.invT = 1.0; p.hurt = 0.3; p.action = null;
           const dir = Math.sign(cx(p) - cx(e)) || 1;
@@ -403,7 +412,8 @@ export class World implements SkillWorld {
     if (!start) { if (!silent) this.warn(p, '아직 못 쓰는 스킬이야'); return false; }
     p.mp -= mpCost;
     // 마력 해방의 쿨타임은 버프가 끝난 뒤부터
-    if (sk.cd && name !== 'haebang') p.cd[name] = sk.cd;
+    // 마력 순환(부스탯): 쿨타임 감소
+    if (sk.cd && name !== 'haebang') p.cd[name] = sk.cd * (1 - p.stats.cdr);
     const order = this.slotOf(p, name);
     // 연계 보너스는 검사 전용
     const chain = p.data.cls === 'warrior' && !!(p.lastHit && this.time - p.lastHit.t < this.comboWindow(p) && order > p.lastHit.order);
@@ -638,7 +648,7 @@ export class World implements SkillWorld {
     // 치명타 (궁수 패시브)
     const critLv = passiveLv(p.data, 'crit');
     const crit = this.rng() < PASSIVE.crit.chance * critLv + p.stats.crit;
-    let base = (h.skill === 'punch' ? p.stats.punchAtk : p.stats.atk) * h.coef * h.sm * (h.chain ? 1 + this.comboBonus(p) : 1) * (0.92 + this.rng() * 0.16) * weak * (1 + res) * (crit ? PASSIVE.crit.mult : 1) * (1 + (MONSTERS[e.mob].boss ? p.stats.boss : p.stats.mob));
+    let base = (h.skill === 'punch' ? p.stats.punchAtk : p.stats.atk) * h.coef * h.sm * (h.chain ? 1 + this.comboBonus(p) : 1) * (0.92 + this.rng() * 0.16) * weak * (1 + res) * (crit ? PASSIVE.crit.mult + p.stats.critDmg : 1) * (1 + (MONSTERS[e.mob].boss ? p.stats.boss : p.stats.mob));
     // 그림자 화살: 잃은 HP 비례 추가 피해
     if (h.exec) base += Math.min((e.maxHp - e.hp) * h.exec.pct, p.stats.atk * h.exec.cap) * h.sm;
     // 정예 강철: 받는 피해 감소
@@ -656,7 +666,8 @@ export class World implements SkillWorld {
       if (r) {
         reaction = true;
         const rm = elemMult(r.element, e);
-        const rd = Math.max(1, Math.round(base * 0.5 * rm));
+        // 원소 공명(부스탯): 반응 피해 +
+        const rd = Math.max(1, Math.round(base * 0.5 * rm * (1 + p.stats.react)));
         e.hp -= rd;
         dealt += rd;
         const rc = ELEMENTS[r.element].color;
@@ -1025,7 +1036,7 @@ export class World implements SkillWorld {
         // 휘두르는 순간: 앞쪽 범위 안 플레이어가 맞음
         const zone = { x: e.dir > 0 ? cx(e) : cx(e) - A.range, y: e.y + e.h - A.rangeY, w: A.range, h: A.rangeY + 10 };
         for (const p of this.players.values()) {
-          if (p.downT > 0 || p.invT > 0 || (p.action && p.action.inv) || !overlaps(p, zone)) continue;
+          if (p.data.riding || p.downT > 0 || p.invT > 0 || (p.action && p.action.inv) || !overlaps(p, zone)) continue;
           this.hurtPlayer(p, this.mobDmg(A.dmg * (e.elite ? ELITE.touch : 1)), e.dir);
           p.slowT = SLOW_DEBUFF.time;
           this.float(cx(p), p.y - 34, '둔화', '#e0b040', 16, 1.0);
@@ -1186,7 +1197,7 @@ export class World implements SkillWorld {
     for (let x = this.bounds.l; x < this.bounds.r; x += 70) this.fx({ kind: 'flame', x, y: GROUND_Y, w: 70, h: 46, color: '#c87050', life: 0.5 });
     for (const p of this.players.values()) {
       const grounded = p.onGround && p.y + p.h >= GROUND_Y - 2;
-      if (!grounded || p.downT > 0 || (p.invT > 0 && !p.touchInv) || (p.action && p.action.inv)) continue;
+      if (p.data.riding || !grounded || p.downT > 0 || (p.invT > 0 && !p.touchInv) || (p.action && p.action.inv)) continue;
       // 하드: 즉사 (받아내기·슈퍼아머로도 못 버팀)
       if (this.difficulty === 'hard' && GOLEM_HARD.quakeKill) {
         this.float(cx(p), p.y - 10, `-${Math.ceil(p.hp)}`, '#ff3030', 26, 1.2);
@@ -1219,7 +1230,7 @@ export class World implements SkillWorld {
       this.fx({ kind: 'ring', x: r.x, y: GROUND_Y - 10, color: '#b09070', r0: 8, r1: 46, life: 0.3 });
       this.events.push({ type: 'shake', amount: 4 });
       for (const p of this.players.values()) {
-        if (!overlaps(p, area) || p.downT > 0 || (p.invT > 0 && !p.touchInv) || (p.action && p.action.inv)) continue;
+        if (p.data.riding || !overlaps(p, area) || p.downT > 0 || (p.invT > 0 && !p.touchInv) || (p.action && p.action.inv)) continue;
         this.hurtPlayer(p, this.mobDmg(R.rubbleDmg), Math.sign(cx(p) - r.x) || 1);
         // 하드: 잔해에 맞으면 잠깐 기절
         if (this.difficulty === 'hard' && p.hp > 0) {
@@ -1246,15 +1257,41 @@ export class World implements SkillWorld {
   }
 
   /** 걷는 속도 (둔화 중이면 느림) */
-  private walkSpeed(p: PlayerState) { return p.stats.speed * (p.slowT > 0 ? 1 - SLOW_DEBUFF.slow : 1); }
+  private walkSpeed(p: PlayerState) {
+    const m = p.data.riding ? MOUNTS[p.data.riding] : undefined;
+    return p.stats.speed * (m ? m.speed : p.slowT > 0 ? 1 - SLOW_DEBUFF.slow : 1);
+  }
+
+  /**
+   * 탈것 타기 / 내리기 (V 키, 탈 것 창). id 를 주면 그 탈것 (타고 있는 것과 같으면 내림), 안 주면 마지막으로 탄 것.
+   * 타거나 내린 뒤 MOUNT.cooldown 초 동안은 다시 못 함
+   */
+  toggleMount(p: PlayerState, id?: string) {
+    const d = p.data;
+    const want = id ?? (d.riding || d.mountPick || d.mounts[0]);
+    if (!want || !d.mounts.includes(want)) { this.warn(p, '탈것이 없어'); return false; }
+    if (p.mountCd > 0) { this.warn(p, `${Math.ceil(p.mountCd)}초 뒤에 할 수 있어`); return false; }
+    if (p.downT > 0 || p.stunT > 0 || p.hurt > 0 || p.action) return false;
+    if (d.riding && (!id || id === d.riding)) d.riding = null;
+    else {
+      d.riding = want;
+      d.mountPick = want;
+      p.buffer = null; p.crouch = false; p.slowT = 0;
+    }
+    p.mountCd = MOUNT.cooldown;
+    return true;
+  }
 
   /** 몬스터 공격(접촉 말고)에 맞음. pierce = 방어력 무시 (최대 HP 비율 피해) */
   private hurtPlayer(p: PlayerState, dmg: number, dir: number, pierce = false) {
-    dmg = this.guardDmg(p, pierce ? dmg : this.defDmg(p, dmg));
+    // 탈것을 타고 있으면 몬스터 공격을 전혀 안 받음
+    if (p.data.riding) return;
+    const grit = this.gritRoll(p);
+    dmg = this.gritDmg(grit, this.guardDmg(p, pierce ? dmg : this.defDmg(p, dmg)));
     p.hp -= dmg;
     p.touchInv = false;
     this.float(cx(p), p.y - 10, `-${dmg}`, '#ff6b6b', 18);
-    if (this.armorRoll(p)) { p.invT = 0.6; return; }
+    if (grit || this.armorRoll(p)) { p.invT = 0.6; return; }
     p.invT = 1.0; p.hurt = 0.3; p.action = null;
     p.vx = dir * 300; p.vy = -340;
   }
@@ -1276,6 +1313,10 @@ export class World implements SkillWorld {
     this.fx({ kind: 'anim', anim: 'guard_hit', x: p.x + p.w / 2, y: p.y + p.h / 2, face: p.face, owner: p.id, color: el ? ELEMENTS[el].color : '#dddddd', life: 0.55 });
     return Math.max(1, Math.round(dmg * HINT.heullyeo.taken));
   }
+
+  /** 투지(부스탯): 확률로 슈퍼아머 + 받는 피해 감소 */
+  private gritRoll(p: PlayerState) { return p.stats.grit > 0 && this.rng() < p.stats.grit; }
+  private gritDmg(grit: boolean, dmg: number) { return grit ? Math.max(1, Math.round(dmg * (1 - SUB.gritCut))) : dmg; }
 
   /** 맞아도 안 밀림: 슈퍼아머 행동 중, 또는 슈퍼아머 확률 패시브 */
   private armorRoll(p: PlayerState) {
@@ -1519,7 +1560,8 @@ export class World implements SkillWorld {
     if (k === 'mp' && p.mp >= p.stats.maxMp) return this.warn(p, 'MP가 가득 찼어');
     removeItem(p.data, pick);
     p.potionCd = POTION.cooldown;
-    const n = POTIONS[pick].amount;
+    // 활력(부스탯): 포션 회복량 +
+    const n = Math.round(POTIONS[pick].amount * (1 + p.stats.potion));
     if (k === 'hp') { p.hp = Math.min(p.stats.maxHp, p.hp + n); this.float(cx(p), p.y - 10, `+${n} HP`, '#ff8a8a', 16); }
     else { p.mp = Math.min(p.stats.maxMp, p.mp + n); this.float(cx(p), p.y - 10, `+${n} MP`, '#8ab0ff', 16); }
   }

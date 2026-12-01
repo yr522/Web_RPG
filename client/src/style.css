@@ -839,7 +839,8 @@ div.qw-label { display: block; margin-top: calc(4 * var(--s)); }
 /* ===== 캐릭터 창 (C, 인벤토리 창과 같은 틀) =====
    CHARACTER: 왼쪽 닉네임·정보 상자, 가운데 캐릭터, 오른쪽 장비 칸 2줄 / 오른쪽 세로 탭 / STATUS (펼침) */
 /* 인벤토리보다 조금 작게 (전체 0.8배, 장비 칸 38) */
-.cwin { --s: max(calc(var(--u) * 1.445 * .8), .7px); --cell: calc(38 * var(--s)); --ico: calc(26 * var(--s)); right: auto; left: 50%; transform: translate(-50%, -50%); align-items: flex-start; }
+.cwin { --s: max(calc(var(--u) * 1.445 * .8), .7px); --cell: calc(38 * var(--s)); --ico: calc(26 * var(--s)); right: auto; left: 50%; transform: translate(-50%, -50%); flex-direction: column; align-items: stretch; }
+.cwin.open { display: flex; }
 .cwin.moved { transform: none; }
 .cw-body { display: flex; align-items: stretch; gap: calc(12 * var(--s)); padding: calc(12 * var(--s)) calc(14 * var(--s)); }
 .cw-info { width: calc(98 * var(--s)); flex: none; display: flex; flex-direction: column; gap: calc(8 * var(--s)); }
@@ -873,18 +874,30 @@ div.qw-label { display: block; margin-top: calc(4 * var(--s)); }
 .cw-row { display: flex; gap: calc(5 * var(--s)); width: calc(var(--cell) * 2 + 5 * var(--s)); }
 .cwin .inv-cell.eq { background: var(--c-paper-lo); border-radius: calc(8 * var(--s)); }
 .cwin .inv-slot-ico { opacity: .55; }
-/* 오른쪽 세로 탭 (▶ STATUS 펼치기) */
+/* 아래 탭 (▼ STATUS 펼치기, 2026-11-30 오른쪽 → 아래) */
 .cw-side {
-  align-self: stretch; margin: calc(30 * var(--s)) 0 calc(10 * var(--s)); width: calc(16 * var(--s)); min-width: 14px; padding: 0;
-  border: none; border-radius: 0 calc(6 * var(--s)) calc(6 * var(--s)) 0; background: var(--c-brown); color: var(--c-cream);
-  font-size: max(9px, 10 * var(--s)); cursor: pointer; font-family: inherit;
+  align-self: center; width: calc(90 * var(--s)); height: calc(15 * var(--s)); min-height: 13px; padding: 0;
+  border: none; border-radius: 0 0 calc(6 * var(--s)) calc(6 * var(--s)); background: var(--c-brown); color: var(--c-cream);
+  font-size: max(9px, 10 * var(--s)); line-height: 1; cursor: pointer; font-family: inherit;
 }
 .cw-side:hover { background: #7a6f60; }
 /* 남은 포인트가 있는데 STATUS 를 닫아 두면: 민트로 깜빡임 */
 .cw-side.blink { animation: cw-blink 1.1s ease-in-out infinite; }
 @keyframes cw-blink { 50% { background: var(--c-mint); color: var(--c-brown); box-shadow: 0 0 calc(10 * var(--s)) var(--c-mint); } }
-.cw-status { margin: calc(22 * var(--s)) 0 0 calc(6 * var(--s)); width: calc(200 * var(--s)); }
-.cw-sbody { padding: calc(10 * var(--s)) calc(12 * var(--s)); font-size: max(10px, 12 * var(--s)); color: var(--c-brown); }
+.cw-status { margin-top: calc(4 * var(--s)); }
+/* STATUS 본문: 왼쪽 능력치 · 오른쪽 부스탯 */
+.cw-sbody { display: flex; gap: calc(14 * var(--s)); padding: calc(8 * var(--s)) calc(14 * var(--s)); font-size: max(10px, 12 * var(--s)); color: var(--c-brown); }
+.cw-col { flex: 1 1 0; min-width: 0; }
+.cw-subcol { border-left: calc(1.5 * var(--s)) solid var(--c-latte); padding-left: calc(14 * var(--s)); }
+.cw-pts .lock { color: var(--c-latte); }
+.cw-sub { margin-top: calc(5 * var(--s)); }
+.cw-sub.locked { opacity: .5; }
+.cw-sub b { width: calc(52 * var(--s)); white-space: nowrap; }
+.cw-sub .v { width: calc(30 * var(--s)); }
+.cw-sub .v small { font-weight: 400; color: #8a7563; font-size: .8em; }
+.cw-sub .fx { flex: 1; color: #4f7f6e; font-size: .9em; font-weight: 700; white-space: nowrap; }
+.cw-sub .cost { color: #8a7563; font-size: .85em; white-space: nowrap; }
+.cw-sub .plus { margin-left: 0; }
 .cw-pts { font-weight: 700; margin-bottom: calc(6 * var(--s)); }
 .cw-stat { display: flex; align-items: center; gap: calc(6 * var(--s)); margin-top: calc(4 * var(--s)); }
 .cw-stat b { width: calc(48 * var(--s)); }
@@ -892,7 +905,9 @@ div.qw-label { display: block; margin-top: calc(4 * var(--s)); }
 .cw-stat .eqb { width: calc(24 * var(--s)); color: #4f7f6e; font-size: .9em; font-weight: 700; }
 .cw-stat .plus { margin-left: auto; width: calc(22 * var(--s)); height: calc(22 * var(--s)); min-width: 20px; min-height: 20px; border-radius: calc(6 * var(--s)); font-size: max(12px, 14 * var(--s)); padding: 0; line-height: 1; }
 .cw-desc { font-size: max(9px, 9.5 * var(--s)); color: #8a7563; margin: calc(1 * var(--s)) 0 calc(4 * var(--s)); }
-.cw-derived { margin-top: calc(8 * var(--s)); }
+.cw-derived { margin-top: calc(6 * var(--s)); display: grid; grid-template-columns: 1fr 1fr; column-gap: calc(10 * var(--s)); }
+.cw-derived .cw-line { padding: calc(3 * var(--s)) 0; font-size: max(9px, 10.5 * var(--s)); gap: calc(3 * var(--s)); }
+.cw-derived .cw-line b { white-space: nowrap; }
 
 /* 로딩 화면 (캐릭터 선택 뒤 ~ 게임 첫 화면) */
 #loading { position: fixed; inset: 0; z-index: 50; background: #000; color: var(--c-cream); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; transition: opacity .35s; }
@@ -1044,3 +1059,41 @@ div.qw-label { display: block; margin-top: calc(4 * var(--s)); }
 .bt-row { grid-template-columns: repeat(8, var(--cell)); }
 .bt-row .inv-cell { cursor: pointer; }
 .bt-color.on { outline: calc(2 * var(--s)) solid var(--c-brown); outline-offset: calc(1 * var(--s)); }
+
+/* ===== 탈 것 창 (메뉴 → 탈 것): 왼쪽 탑승 모습, 오른쪽 목록 =====
+   --k = 월드 1px 이 창에서 몇 px. 수레 그림 1칸 = 월드 2px, 캐릭터 그림 1px = 월드 1.25px */
+.mountw .pw-body { height: calc(200 * var(--s)); padding: calc(6 * var(--s)); gap: calc(6 * var(--s)); }
+.mw-view {
+  --k: calc(1.5 * var(--s)); --gy: calc(150 * var(--s));
+  position: relative; width: calc(230 * var(--s)); flex: none; overflow: hidden; box-sizing: border-box;
+  background: var(--c-paper); border: calc(1 * var(--s)) solid var(--c-latte); border-radius: calc(4 * var(--s));
+}
+.mw-stage { position: absolute; inset: 0; }
+/* 땅 그림자 */
+.mw-stage::after {
+  content: ''; position: absolute; left: 50%; top: var(--gy); transform: translate(-50%, -50%);
+  width: calc(130 * var(--s)); height: calc(12 * var(--s)); border-radius: 50%; background: rgba(103, 93, 80, .25);
+}
+.mw-cart {
+  position: absolute; z-index: 2; left: calc(50% - 16 * 2 * var(--k)); top: calc(var(--gy) - 15 * 2 * var(--k));
+  width: calc(38 * 2 * var(--k)); height: calc(15 * 2 * var(--k)); image-rendering: pixelated;
+}
+/* 앉은 캐릭터 (걷기 시트 첫 줄 5번째 = 앉기), 발을 수레 안으로 */
+.mw-rider {
+  --S: calc(96 * 1.25 * var(--k)); position: absolute; z-index: 1; width: var(--S); height: var(--S);
+  left: calc(50% - var(--S) * 49 / 96); top: calc(var(--gy) - 18 * var(--k) - var(--S));
+  background-repeat: no-repeat; background-position: 80% 0; background-size: 600% 400%; image-rendering: pixelated;
+}
+.mw-name { position: absolute; left: 0; right: 0; bottom: calc(10 * var(--s)); text-align: center; font-weight: 700; font-size: max(11px, 13 * var(--s)); }
+.mw-list { width: calc(150 * var(--s)); flex: none; display: flex; flex-direction: column; overflow-y: auto; overscroll-behavior: contain;
+  background: var(--c-paper); border: calc(1 * var(--s)) solid var(--c-latte); border-radius: calc(4 * var(--s)); font-size: max(10px, 12 * var(--s)); }
+.mw-item {
+  flex: none; height: calc(42 * var(--s)); display: flex; align-items: center; gap: calc(5 * var(--s)); padding: 0 calc(8 * var(--s)); box-sizing: border-box;
+  border-bottom: calc(1 * var(--s)) solid var(--c-latte); cursor: pointer; font-weight: 700;
+}
+.mw-item.empty { cursor: default; }
+.mw-item:not(.empty):hover { background: var(--c-paper-hi); }
+.mw-item.sel { background: var(--c-paper-lo); }
+.mw-item.on, .mw-item.on:hover { background: var(--c-mint); }
+.mw-iname { flex: 1; }
+.mw-cd { flex: none; min-width: calc(18 * var(--s)); text-align: center; border-radius: 999px; background: var(--c-brown); color: var(--c-cream); font-size: .85em; padding: 0 calc(4 * var(--s)); }

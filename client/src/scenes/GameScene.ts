@@ -13,6 +13,9 @@ import { ELEMENTS, type Element } from '@shared/data/elements';
 import type { Fx } from '@shared/sim/types';
 import type { Enemy } from '@shared/sim/entities';
 
+import { CART_PX, CART_TOP, WHEELS_X, WHEEL_D, WHEEL_Y, cartBody, cartWheel } from '../ui/mountArt';
+/** 수레를 탈 때 캐릭터 발을 올리는 높이 (월드 px) */
+const CART_SEAT = (CART_TOP - 6) * CART_PX;
 const hex = (c: string) => parseInt(c.slice(1, 7), 16);
 /** 바닥에 떨어진 물건 그림의 화면 크기 (원본이 16·32·64 여도 이 크기로 맞춤) */
 const DROP_ICON_PX = 32;
@@ -157,6 +160,8 @@ export class GameScene extends Phaser.Scene implements Stage {
   /** 배경 그림 없는 맵의 맵 밖 검정 */
   private edgeMask: Phaser.GameObjects.Graphics | null = null;
   private player!: PlayerAvatar;
+  /** 탈것 (낡은 수레, 임시 그림): 몸통 + 바퀴 2개 */
+  private cart!: { root: Phaser.GameObjects.Container; wheels: Phaser.GameObjects.Image[] };
   private nameTag!: Phaser.GameObjects.Text;
   /** 칭호 (이름 위, 달고 있을 때만) */
   private titleTag!: Phaser.GameObjects.Text;
@@ -256,6 +261,7 @@ export class GameScene extends Phaser.Scene implements Stage {
     this.underG = this.add.graphics().setDepth(4.8);
     this.projG = this.add.graphics().setDepth(6.5);
     this.player = new PlayerAvatar(this).setDepth(5);
+    this.cart = this.makeCart();
     this.guideG = this.add.graphics().setDepth(7.2);
     this.cutG = this.add.graphics().setDepth(6.8);
     this.cut = new CutscenePlayer(this, this.deps.session, this.deps.input, this.deps.talk);
@@ -267,7 +273,7 @@ export class GameScene extends Phaser.Scene implements Stage {
     this.overlay = this.add.graphics().setScrollFactor(0).setDepth(10);
     this.selfMark = this.makeQuestMark().setDepth(7.5).setVisible(false);
     this.selfMark.getAt<Phaser.GameObjects.Image>(0).setInteractive({ useHandCursor: true });
-    this.selfMark.getAt<Phaser.GameObjects.Image>(0).on('pointerdown', () => { if (!this.deps.input.blocked && !this.cut.running) void this.deps.talk('self'); });
+    this.selfMark.getAt<Phaser.GameObjects.Image>(0).on('pointerdown', (pt: Phaser.Input.Pointer) => { if (this.onCanvas(pt) && !this.deps.input.blocked && !this.cut.running) void this.deps.talk('self'); });
 
     this.scale.on('resize', () => this.applyView());
     this.applyView();
@@ -408,8 +414,9 @@ export class GameScene extends Phaser.Scene implements Stage {
       const x = n.x, y = n.y ?? GROUND_Y;
       // 터치·클릭으로 대화
       const zone = this.add.zone(x, y - 55, n.id === 'shop' ? 132 : n.id === 'bed' ? 190 : 80, n.id === 'bed' ? 110 : 125).setInteractive({ useHandCursor: true });
-      zone.on('pointerdown', () => {
-        if (this.deps.input.blocked) return;
+      zone.on('pointerdown', (pt: Phaser.Input.Pointer) => {
+        // 위에 떠 있는 창(캐릭터 창 등)을 누른 건 무시
+        if (this.deps.input.blocked || !this.onCanvas(pt)) return;
         const me = this.deps.session.me();
         if (Math.abs(me.x + me.w / 2 - x) < 280) this.deps.openNpc(n.id);
         else this.deps.hud.toast('더 가까이 가자');
@@ -662,7 +669,14 @@ export class GameScene extends Phaser.Scene implements Stage {
     // 내 캐릭터: 휘두를 때 살짝 앞으로, 맞은 뒤 무적 동안 깜빡임
     const act = me.action?.name;
     const lunge = act === 'ilseom' || act === 'wolcham' || act === 'basic' ? 3 * me.face : 0;
-    this.player.update(dt, me, px + me.w / 2 + lunge, py + me.h);
+    // 탈것: 수레 위에 앉은 모습 (발을 수레 안으로 올림), 바퀴는 움직인 만큼 굴러감
+    const riding = !!me.data.riding;
+    this.cart.root.setVisible(riding);
+    if (riding) {
+      this.cart.root.setPosition(px + me.w / 2, py + me.h).setScale(me.face < 0 ? -1 : 1, 1);
+      for (const w of this.cart.wheels) w.setRotation((px + me.w / 2) / (WHEEL_D * CART_PX / 2) * (me.face < 0 ? -1 : 1));
+    }
+    this.player.update(dt, me, px + me.w / 2 + lunge, py + me.h - (riding ? CART_SEAT : 0));
     // 텔레포트로 사라진 동안은 안 보임
     this.player.setVisible(me.action?.name !== 'blink' && (me.downT > 0 || !(me.invT > 0 && Math.floor(this.time.now / 50) % 2 === 0)));
     // 칭호: 이름 위에 「칭호」, 이름은 한 줄 아래로
@@ -907,6 +921,23 @@ export class GameScene extends Phaser.Scene implements Stage {
    * 컷신 그림 움직이기.
    * NPC 뼈대 그림: 0 서기 · 1·2 걷기 · 3 공중 · 4 앉기 / 슬라임: 0 기본 · 1 이동(0과 번갈아) · 2 웅크림
    */
+  /** 이 누름이 게임 화면(캔버스)에 직접 닿았는지 (위에 떠 있는 창을 누른 게 아닌지) */
+  private onCanvas(pt: Phaser.Input.Pointer) { return !pt.event || pt.event.target === this.game.canvas; }
+
+  /** 낡은 수레 (임시 그림): (0,0) = 땅에 닿는 바퀴 아래, 상자 가운데. 몸통·바퀴는 캐릭터 앞 */
+  private makeCart() {
+    if (!this.textures.exists('cart_body')) {
+      this.textures.addCanvas('cart_body', cartBody());
+      this.textures.addCanvas('cart_wheel', cartWheel());
+      for (const k of ['cart_body', 'cart_wheel']) this.textures.get(k).setFilter(Phaser.Textures.FilterMode.NEAREST);
+    }
+    const left = -16 * CART_PX, top = -CART_TOP * CART_PX;
+    const body = this.add.image(left, top, 'cart_body').setOrigin(0, 0).setScale(CART_PX);
+    const wheels = WHEELS_X.map(x => this.add.image(left + x * CART_PX, top + WHEEL_Y * CART_PX, 'cart_wheel').setScale(CART_PX));
+    const root = this.add.container(0, 0, [body, ...wheels]).setDepth(5.1).setVisible(false);
+    return { root, wheels };
+  }
+
   private updateActors(dt: number) {
     for (const a of this.actors.values()) {
       const mob = a.kind === 'mob' || !!a.mobLook;

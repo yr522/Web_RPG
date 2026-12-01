@@ -4,6 +4,7 @@ import { CLASSES, SKILLS, SLOT_KEYS, MAX_SKILL_LEVEL, classSkillIds, unlockLevel
 import { ELEMENTS, type Element } from '@shared/data/elements';
 import { COIN_SHOP, GRADES, ITEMS, NPC_SHOPS, SHOP_ITEMS, itemGrade, sellPrice } from '@shared/data/items';
 import { GATHER } from '@shared/data/gather';
+import { MOUNTS, MOUNT_SHOP } from '@shared/data/mounts';
 import { countItem, equippedSlot } from '@shared/rules/inventory';
 import { questTitle } from '@shared/data/quests';
 import { settings, setSettings } from '../settings';
@@ -183,6 +184,7 @@ export class NpcDialog {
   /** 메뉴의 [도감]·[업적] → 각 창 */
   onCodex = () => {};
   onAchieve = () => {};
+  onMount = () => {};
 
   /** Esc 메뉴 */
   openMenu(onCharSelect: () => void) {
@@ -194,6 +196,7 @@ export class NpcDialog {
     opts.appendChild(el('button', 'opt', '제작', () => { this.host.close(); this.onCraft(); }));
     opts.appendChild(el('button', 'opt', '도감', () => { this.host.close(); this.onCodex(); }));
     opts.appendChild(el('button', 'opt', '업적', () => { this.host.close(); this.onAchieve(); }));
+    opts.appendChild(el('button', 'opt', '탈 것', () => { this.host.close(); this.onMount(); }));
     opts.appendChild(el('button', 'opt', '🧪 테스트용 기능', () => { this.host.close(); this.openTest(); }));
     opts.appendChild(el('button', 'opt', '캐릭터 선택', () => { this.host.close(); onCharSelect(); }));
     body.appendChild(opts);
@@ -317,6 +320,27 @@ export class NpcDialog {
     this.host.open(box, () => { this.refresh = null; });
   }
 
+  /** 레이싱 걸: 탈것 사기 (한 번만) */
+  openMountShop(id: string) {
+    const npc = TALK_NPCS[id];
+    const box = this.frame(npc.name, NPC_PORTRAIT[id] ?? null, npc.icon);
+    this.refresh = () => {
+      const b = this.body!, s = this.session.save;
+      b.innerHTML = '';
+      b.appendChild(el('p', 'line', `<span class="gold">💰 ${s.gold} G</span>`));
+      for (const mid of MOUNT_SHOP) {
+        const m = MOUNTS[mid], owned = s.mounts.includes(mid), card = el('div', 'card shop');
+        card.appendChild(el('div', 'grow', `<b>${esc(m.name)}</b> <span class="gold">${m.price} G</span><br><span class="note">이동속도 ×${m.speed}</span>`));
+        const btn = el('button', 'sm go', owned ? '보유 중' : '구매', () => this.act({ type: 'mountBuy', mount: mid })) as HTMLButtonElement;
+        btn.disabled = owned || s.gold < m.price;
+        card.appendChild(btn);
+        b.appendChild(card);
+      }
+    };
+    this.refresh();
+    this.host.open(box, () => { this.refresh = null; });
+  }
+
   /** 대장장이: 강화 · 수리 · 옵션(칸 강화·재설정) */
   openSmith() {
     const box = this.frame('대 장장이', smithPortrait, '🔨');
@@ -406,7 +430,7 @@ export class NpcDialog {
         // 컷신: 대화창을 닫고 재생
         if ('cutscene' in step) { cutscene = step.cutscene; this.host.close(); return; }
         // 다른 창 열기 (주화 상점 등)
-        if ('open' in step) { this.host.close(); if (step.open === 'coinShop') this.openCoinShop(); else if (step.open === 'npcShop') this.openNpcShop(id); return; }
+        if ('open' in step) { this.host.close(); if (step.open === 'coinShop') this.openCoinShop(); else if (step.open === 'npcShop') this.openNpcShop(id); else if (step.open === 'mountShop') this.openMountShop(id); return; }
         // 그 직업으로 할 때만 나오는 대사
         if (step.cls && !step.cls.includes(cls)) continue;
         line = step.line.replaceAll('{이름}', this.session.save.name);

@@ -7,6 +7,8 @@ import { questDef } from '../data/quests';
 import { recipeDef } from '../data/craft';
 import { alchemyRecipe } from '../data/alchemy';
 import type { QuestSave } from '../rules/quests';
+import { SUB, SUB_STATS, type SubStatId } from '../data/substats';
+import { MOUNTS } from '../data/mounts';
 import { addItem, emptyBag, emptyStorage, equipBonus, migrateBag, totalStats, type Bag } from '../rules/inventory';
 
 export type Gender = 'M' | 'F';
@@ -24,6 +26,14 @@ export interface SaveData {
   gold: number;
   stats: Record<StatId, number>;
   statPts: number;
+  /** 부스탯 단계 (안 올린 건 없음, 포인트는 레벨로 계산 rules/substats.ts) */
+  sub: Partial<Record<SubStatId, number>>;
+  /** 산 탈것 (mounts.ts id) */
+  mounts: string[];
+  /** 지금 타고 있는 탈것 (null = 안 탐). 맵을 옮겨도 그대로 */
+  riding: string | null;
+  /** V 키로 탈 탈것 (마지막으로 탄 것) */
+  mountPick: string | null;
   /** 배운 스킬 → 고른 원소 (원소 없는 스킬은 null) */
   learned: Record<string, Element | null>;
   skillLevels: Record<string, number>;
@@ -80,7 +90,7 @@ export function defaultSkillKeys(cls: ClassId): Partial<Record<SlotKey, string>>
 export function newSave(name: string, cls: ClassId, gender: Gender): SaveData {
   const s: SaveData = {
     version: SAVE_VERSION, name, cls, gender, level: 1, exp: 0, gold: 0,
-    stats: { str: START_STAT, dex: START_STAT, int: START_STAT }, statPts: 0,
+    stats: { str: START_STAT, dex: START_STAT, int: START_STAT }, statPts: 0, sub: {}, mounts: [], riding: null, mountPick: null,
     learned: {}, skillLevels: {}, skillPts: 0, skillKeys: defaultSkillKeys(cls),
     bag: emptyBag(), equip: {}, nextUid: 1,
     // 2026-11-25: 새 캐릭터는 학교 홀에서 시작 (튜토리얼 입학식)
@@ -141,7 +151,7 @@ export function normalizeSave(raw: SaveData): SaveData {
   for (let v = old.version ?? 1; v < SAVE_VERSION; v++) MIGRATIONS[v]?.(old);
   const s = old as unknown as SaveData;
   const d = newSave(s.name, s.cls, s.gender);
-  const out: SaveData = { ...d, ...s, version: SAVE_VERSION, stats: { ...d.stats, ...s.stats }, equip: { ...s.equip }, skillKeys: { ...(s.skillKeys ?? d.skillKeys) }, quests: { ...s.quests }, questPins: [...(s.questPins ?? [])] };
+  const out: SaveData = { ...d, ...s, version: SAVE_VERSION, stats: { ...d.stats, ...s.stats }, sub: { ...s.sub }, mounts: [...(s.mounts ?? [])], equip: { ...s.equip }, skillKeys: { ...(s.skillKeys ?? d.skillKeys) }, quests: { ...s.quests }, questPins: [...(s.questPins ?? [])] };
   // 예전 소지품 { hp, mp, reset } → 가방, 예전 가방·장비 형태 → 지금 형태
   const inv = (s as unknown as { inventory?: Record<string, number> }).inventory;
   if (!s.bag) out.bag = inv ? [] : d.bag;
@@ -177,6 +187,15 @@ function cleanSave(s: SaveData) {
     const e = s.bag.find(e => e?.uid === uid);
     if (!e || !canWear(itemDef(e.id), s.cls)) delete s.equip[slot];
   }
+  // 없어진 탈것은 빼기
+  s.mounts = s.mounts.filter(id => MOUNTS[id]);
+  if (s.riding && !s.mounts.includes(s.riding)) s.riding = null;
+  if (s.mountPick && !s.mounts.includes(s.mountPick)) s.mountPick = null;
+  for (const k of Object.keys(s.sub) as SubStatId[]) {
+    const v = s.sub[k];
+    if (!SUB_STATS[k] || typeof v !== 'number' || v <= 0) delete s.sub[k];
+    else s.sub[k] = Math.min(SUB.maxStep, Math.floor(v));
+  }
   // 예전 캐릭터: 처음 무기를 아직 못 받았으면 줌 (2026-11-22)
   giveStartWeapon(s);
 }
@@ -190,10 +209,13 @@ export interface DerivedStats {
   punchAtk: number;
   /** 장비 옵션 (비율은 0~1): 치명타 확률, MP 소모 감소, 초당 HP 회복, 보스·일반몹 피해 + */
   crit: number; mpCost: number; hpRegen: number; boss: number; mob: number;
+  /** 부스탯 (비율 0~1): 공격·시전 속도, 원소 반응 피해, 치명타 피해 +, 쿨타임 감소, 투지 발동 확률, 포션 회복량 + */
+  aspd: number; react: number; critDmg: number; cdr: number; grit: number; potion: number;
 }
 
 export function deriveStats(s: SaveData): DerivedStats {
   const c = CLASSES[s.cls], st = totalStats(s), gear = equipBonus(s);
+  const sub = (id: SubStatId) => (s.sub?.[id] ?? 0) * SUB_STATS[id].per;
   return {
     maxHp: Math.round(c.hp + (s.level - 1) * 8 + (st.str - 5) * 6 + gear.hp),
     maxMp: Math.round((c.mp + (s.level - 1) * 5) * (1 + PASSIVE.maxmp.pct * plv(s, 'maxmp')) + gear.mp),
@@ -202,10 +224,11 @@ export function deriveStats(s: SaveData): DerivedStats {
     atk: 20 + (st[c.main] - 5) * 1.6 + gear.atk,
     punchAtk: 20 + (st.str - 5) * 1.6 + gear.atk,
     def: gear.def,
-    crit: gear.crit / 100,
+    crit: gear.crit / 100 + sub('precision'),
     mpCost: Math.min(0.5, gear.mpCost / 100),
     hpRegen: gear.hpRegen,
     boss: gear.boss / 100,
     mob: gear.mob / 100,
+    aspd: sub('agility'), react: sub('resonance'), critDmg: sub('keen'), cdr: sub('flow'), grit: sub('grit'), potion: sub('vitality'),
   };
 }

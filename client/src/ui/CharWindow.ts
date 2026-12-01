@@ -1,6 +1,7 @@
 // 캐릭터 창 (C). 게임을 멈추지 않는 떠 있는 창 (인벤토리 창과 같은 틀). 유저 시안:
 // CHARACTER: 왼쪽 닉네임 + 정보 상자(레벨·직업·경험치·처치), 가운데 오른쪽 보는 캐릭터, 오른쪽 장비 칸 2줄.
-// 오른쪽 세로 탭(▶)을 누르면 STATUS 창이 옆에 펼쳐짐 (능력치 분배·전투 수치). 남은 포인트가 있으면 열 때 펼쳐진 채로.
+// 아래 탭(▼)을 누르면 STATUS 창이 아래에 펼쳐짐 (2026-11-30, 오른쪽 → 아래로 옮김):
+// 왼쪽 = 능력치 분배·전투 수치, 오른쪽 = 부스탯 (Lv 10 부터). 올릴 포인트가 있으면 열 때 펼쳐진 채로.
 // 장비 칸: PC 마우스를 올리면 설명, 우클릭으로 해제. 모바일 터치 = 설명, 두 번 터치 = 해제.
 import { CLASSES, expNeed, type StatId } from '@shared/data/classes';
 import { EQUIP_SLOTS, GRADES, itemDef, itemGrade, type EquipSlot } from '@shared/data/items';
@@ -18,6 +19,8 @@ import walkBody from '../../../assets/img/sprites/bones/player_bone_walk_body_tr
 import walkHead from '../../../assets/img/sprites/bones/player_bone_walk_head_true.png';
 import walkArm from '../../../assets/img/sprites/bones/player_bone_walk_front_arm_true.png';
 import { clampToStage } from './stage';
+import { SUB, SUB_STATS, SUB_STAT_IDS, subCost } from '@shared/data/substats';
+import { canSubUp, subPoints, subStep, subUnlocked } from '@shared/rules/substats';
 
 const STATS: Record<StatId, { name: string; desc: string }> = {
   str: { name: '근력', desc: '검사 데미지 · 최대 체력' },
@@ -70,7 +73,7 @@ export class CharWindow {
     this.bindDrag(foot);
     main.appendChild(foot);
 
-    // 오른쪽 세로 탭: STATUS 펼치기·접기
+    // 아래 탭: STATUS 펼치기·접기
     this.sideBtn = el('button', 'cw-side', '', () => this.setStatus(!this.statusOpen)) as HTMLButtonElement;
 
     // STATUS
@@ -101,14 +104,14 @@ export class CharWindow {
   /** 열 때: 올릴 능력치(남은 포인트)가 있으면 STATUS 를 펼친 채로 */
   open() {
     this.root.classList.add('open');
-    this.setStatus(this.session.save.statPts > 0);
+    this.setStatus(this.session.save.statPts > 0 || canSubUp(this.session.save));
   }
   close() { this.root.classList.remove('open'); this.tip.hide(); }
 
   private setStatus(v: boolean) {
     this.statusOpen = v;
     this.statusPanel.style.display = v ? '' : 'none';
-    this.sideBtn.textContent = v ? '◀' : '▶';
+    this.sideBtn.textContent = v ? '▲' : '▼';
     this.sig = '';
     this.update();
     this.keepInside();
@@ -123,7 +126,7 @@ export class CharWindow {
 
   private signature() {
     const s = this.session.save, st = this.session.me()?.stats;
-    return JSON.stringify([s.name, s.level, s.exp, s.kills, s.stats, s.statPts, s.equip, s.bag.filter(e => e?.uid !== undefined && Object.values(s.equip).includes(e.uid)), st, this.statusOpen]);
+    return JSON.stringify([s.name, s.level, s.exp, s.kills, s.stats, s.statPts, s.sub, s.equip, s.bag.filter(e => e?.uid !== undefined && Object.values(s.equip).includes(e.uid)), st, this.statusOpen]);
   }
 
   private render() {
@@ -131,7 +134,7 @@ export class CharWindow {
     this.tip.hide();
     const s = this.session.save, cls = CLASSES[s.cls];
     // 올릴 능력치가 있는데 STATUS 를 닫아 두면 여는 탭이 깜빡임
-    this.sideBtn.classList.toggle('blink', !this.statusOpen && s.statPts > 0);
+    this.sideBtn.classList.toggle('blink', !this.statusOpen && (s.statPts > 0 || canSubUp(s)));
 
     // 왼쪽: 닉네임 + 정보 상자
     this.info.innerHTML = '';
@@ -177,8 +180,11 @@ export class CharWindow {
   }
 
   private renderStatus() {
-    const s = this.session.save, cls = CLASSES[s.cls], b = this.statusBody, st = this.session.me().stats;
-    b.innerHTML = '';
+    const s = this.session.save, cls = CLASSES[s.cls], st = this.session.me().stats;
+    this.statusBody.innerHTML = '';
+    const b = el('div', 'cw-col'), sub = el('div', 'cw-col cw-subcol');
+    this.statusBody.appendChild(b);
+    this.statusBody.appendChild(sub);
     b.appendChild(el('div', 'cw-pts', `남은 포인트 <span class="pts">${s.statPts}</span>`));
     const bonus = equipBonus(s);
     for (const k of Object.keys(STATS) as StatId[]) {
@@ -204,11 +210,33 @@ export class CharWindow {
     const pct = (v: number) => `${Math.round(v * 1000) / 10}%`;
     if (st.hpRegen > 0) line('HP 회복', `${st.hpRegen.toFixed(1)}/초`);
     if (st.crit > 0) line('치명타 확률', `+${pct(st.crit)}`);
+    if (st.critDmg > 0) line('치명타 피해', `+${pct(st.critDmg)}`);
     if (st.mpCost > 0) line('MP 소모 감소', pct(st.mpCost));
     if (st.boss > 0) line('보스 피해', `+${pct(st.boss)}`);
     if (st.mob > 0) line('일반몹 피해', `+${pct(st.mob)}`);
     b.appendChild(list);
     b.appendChild(el('div', 'cw-desc', `★ = ${cls.name} 주 능력치`));
+    this.renderSub(sub);
+  }
+
+  /** 부스탯 7종: 이름(누르고 있거나 마우스를 올리면 설명) · 단계 · 지금 효과 · 다음 단계 비용 · + */
+  private renderSub(b: HTMLElement) {
+    const s = this.session.save, open = subUnlocked(s), pts = subPoints(s);
+    b.appendChild(el('div', 'cw-pts', open ? `부스탯 포인트 <span class="pts">${pts}</span>` : `부스탯 <span class="lock">Lv ${SUB.unlockLevel}</span>`));
+    const pct = (v: number) => `${Math.round(v * 1000) / 10}%`;
+    for (const id of SUB_STAT_IDS) {
+      const d = SUB_STATS[id], step = subStep(s, id), max = step >= SUB.maxStep, cost = subCost(step);
+      const row = el('div', 'cw-stat cw-sub' + (open ? '' : ' locked'));
+      row.title = d.desc;
+      row.appendChild(el('b', '', d.name));
+      row.appendChild(el('span', 'v', `${step}<small>/${SUB.maxStep}</small>`));
+      row.appendChild(el('span', 'fx', step ? `+${pct(step * d.per)}` : ''));
+      row.appendChild(el('span', 'cost', max ? 'MAX' : `${cost}P`));
+      const plus = el('button', 'plus', '+', () => { this.result(this.session.act({ type: 'subStat', stat: id })); }) as HTMLButtonElement;
+      plus.disabled = !open || max || pts < cost;
+      row.appendChild(plus);
+      b.appendChild(row);
+    }
   }
 
   /** 장비 칸: 설명 띄우기 + 우클릭(두 번 터치)으로 해제 */

@@ -3,7 +3,7 @@
 import { emptyCommand, type Command } from '@shared/sim/types';
 import { SLOT_KEYS, type SlotKey } from '@shared/data/classes';
 
-export type Action = 'left' | 'right' | 'up' | 'down' | 'jump' | `skill${SlotKey}` | 'potionHp' | 'potionMp';
+export type Action = 'left' | 'right' | 'up' | 'down' | 'jump' | `skill${SlotKey}` | 'potionHp' | 'potionMp' | 'mount';
 
 const KEYMAP: Record<string, Action> = {
   ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down',
@@ -11,6 +11,7 @@ const KEYMAP: Record<string, Action> = {
   KeyZ: 'skillZ', KeyA: 'skillA', KeyS: 'skillS', KeyD: 'skillD',
   KeyQ: 'skillQ', KeyW: 'skillW', KeyE: 'skillE',
   Digit1: 'potionHp', Digit2: 'potionMp', Numpad1: 'potionHp', Numpad2: 'potionMp',
+  KeyV: 'mount',
 };
 
 export class Input {
@@ -83,6 +84,7 @@ export class Input {
     c.skillHeld = SLOT_KEYS.filter(k => h.has(`skill${k}`));
     if (p.has('potionHp')) c.potionPressed.push('hp');
     if (p.has('potionMp')) c.potionPressed.push('mp');
+    c.mountPressed = p.has('mount');
     p.clear();
     return c;
   }
