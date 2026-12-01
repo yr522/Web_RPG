@@ -672,6 +672,15 @@ export class World implements SkillWorld {
     if (h.exec) base += Math.min((e.maxHp - e.hp) * h.exec.pct, p.stats.atk * h.exec.cap) * h.sm;
     // 정예 강철: 받는 피해 감소
     if (e.elite?.includes('iron')) base *= ELITE.affixes.iron.taken;
+    // (진) 코르버스: 오라 밖에서 때리면 피해 감소 · 2페이즈 마기 실드가 조금씩 깎임 (탈진 중엔 크게)
+    if (e.mob === 'true_corvus') {
+      const lv = e.aura ?? 0;
+      if (lv > 0 && !this.inCorvusAura(e, p)) base *= 1 - TRUE_CORVUS.auraOut[lv];
+      if ((e.shield ?? 0) > 0) {
+        e.shield = Math.max(0, (e.shield ?? 0) - (e.pat === 'tired' ? TRUE_CORVUS.shieldHitTired : TRUE_CORVUS.shieldHit));
+        if (e.shield <= 0) this.float(cx(e), e.y - 44, '마기 실드 파괴!', '#c080ff', 22, 1.4);
+      }
+    }
     const m = elemMult(h.elem, e);
     const d = Math.max(1, Math.round(base * m));
     e.hp -= d;
@@ -1298,6 +1307,7 @@ export class World implements SkillWorld {
     // (진) 코르버스: 2페이즈 전환 · 2페이즈 상시 패턴(마기 기둥) · 협력(경비대 화살)
     if (isTrue) {
       e.phase ??= 1;
+      e.aura = this.corvusAura(e);
       if (e.phase === 1 && e.hp < e.maxHp * T.p2At) this.trueCorvusPhase2(e);
       if (e.phase === 2) {
         this.stepPillarSpawn(e, dt);
@@ -1308,6 +1318,7 @@ export class World implements SkillWorld {
       if (e.rooted && e.rooted > 0) { e.rooted -= dt; e.vx = 0; return; }
       if (e.pat === 'legend' || e.pat === 'tired' || e.pat === 'pull') { this.trueCorvusSpecial(e, target, dt); return; }
     }
+    e.boomT = (e.boomT ?? this.range(A.boomEvery) / 2) - dt;
     const p2 = isTrue && e.phase === 2;
     const dmg = (d: number) => (p2 ? Math.round(d * T.p2Dmg) : d);
     const wind = (t: number) => (p2 ? t * T.p2Windup : t);
@@ -1368,8 +1379,9 @@ export class World implements SkillWorld {
       return;
     }
     e.leap = 'crouch';
-    if (near) e.pat = this.rng() < A.nearSlash ? 'slash' : 'lunge';
-    else e.pat = this.rng() < A.farBoom ? 'boom' : 'lunge';
+    if (e.boomT <= 0) { e.pat = 'boom'; e.boomT = this.range(A.boomEvery); }
+    else if (near) e.pat = this.rng() < A.nearSlash ? 'slash' : 'lunge';
+    else e.pat = 'lunge';
     if (e.pat === 'slash') { e.leapT = wind(A.slashWindup); this.warn2(this.corvusArea(e, A.slashW, A.slashH), e.leapT, '#c040ff'); }
     else if (e.pat === 'boom') {
       e.leapT = wind(A.boomWindup);
@@ -1382,6 +1394,19 @@ export class World implements SkillWorld {
       e.lungeX = Math.max(this.bounds.l + e.w / 2, Math.min(this.bounds.r - e.w / 2, to));
       this.warn2(this.lungeArea(e), e.leapT + A.lungeAir, '#ff2020');
     }
+  }
+
+  /** (진) 코르버스 오라 단계 0~3: 탈진 중 꺼짐, 1페이즈 3, 2페이즈는 마기 실드 남은 양 (3분의 1씩) */
+  private corvusAura(e: Enemy) {
+    if (e.dead || e.pat === 'tired') return 0;
+    if ((e.phase ?? 1) < 2) return 3;
+    const s = e.shield ?? 1;
+    return s <= 0 ? 0 : Math.min(3, Math.ceil(s * 3 - 1e-9));
+  }
+
+  /** 이 플레이어가 코르버스 오라 안에 있는지 (원형) */
+  private inCorvusAura(e: Enemy, p: PlayerState) {
+    return Math.hypot(cx(p) - cx(e), cy(p) - cy(e)) <= TRUE_CORVUS.auraR;
   }
 
   /** 달려들기 맞는 자리: 기억한 자리(lungeX) 가운데 */
@@ -1399,7 +1424,7 @@ export class World implements SkillWorld {
   /** (진) 코르버스 2페이즈 시작: 느려짐, 타이머. 이야기로 처음 깨는 중이면 컷신 (녹스의 외침 → 경비대·브람 합류) */
   private trueCorvusPhase2(e: Enemy) {
     const T = TRUE_CORVUS;
-    e.phase = 2; e.speed *= T.p2Speed;
+    e.phase = 2; e.speed *= T.p2Speed; e.shield = 1;
     e.pat = undefined; e.leap = 'none'; e.vx = 0; e.stabs = 0;
     e.pillarT = this.range(T.pillarEvery); e.pullT = this.range(T.pullCd) / 2; e.legendT = T.legendFirst; e.volleyT = T.volleyEvery / 2; e.legends = 0;
     this.blades = [];
@@ -1469,6 +1494,8 @@ export class World implements SkillWorld {
       e.pat = 'tired'; e.ph = 0; e.phT = T.cutStagger; e.leap = 'crouch'; e.vx = 0;
       return;
     }
+    // 마기를 다시 모음: 실드 가득
+    if ((e.shield ?? 1) < 1) { e.shield = 1; this.fx({ kind: 'ring', x: cx(e), y: cy(e), color: '#b060ff', r0: 10, r1: 140, life: 0.5 }); }
     const left = target ? cx(target) > (this.bounds.l + this.bounds.r) / 2 : this.rng() < 0.5;
     e.pat = 'legend'; e.ph = 0; e.phT = 0; e.leap = 'none';
     e.diveX = left ? this.bounds.l + e.w / 2 + 10 : this.bounds.r - e.w / 2 - 10;
@@ -1490,7 +1517,7 @@ export class World implements SkillWorld {
         p.x = cx(e) + d * T.pullStop - p.w / 2; p.vx = 0;
         p.x = Math.max(this.bounds.l, Math.min(this.bounds.r - p.w, p.x));
       }
-      e.pat = undefined; e.leap = 'none'; e.leapCd = 0.6;
+      e.pat = undefined; e.leap = 'none'; e.leapCd = this.range(CORVUS_AI.every);
       return;
     }
     if (e.pat === 'tired') {

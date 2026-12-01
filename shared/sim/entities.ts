@@ -151,6 +151,10 @@ export interface Enemy extends Body {
   volleyT?: number;
   stabs?: number;
   legends?: number;
+  /** (진) 코르버스: 마기 실드 (0~1, 2페이즈부터) · 지금 오라 단계 (0~3) · 부메랑 시간제 타이머 */
+  shield?: number;
+  aura?: number;
+  boomT?: number;
   rooted?: number;
   /** 코르버스 달려들기: 기억한 플레이어 자리 */
   lungeX?: number;

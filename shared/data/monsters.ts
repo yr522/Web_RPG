@@ -272,15 +272,17 @@ export const GOLEM_NORMAL = {
  * 1. 칼 휘두르기: 가까우면(slashRange). 예고(앞쪽 상자) slashWindup 초 → 앞쪽 slashW × slashH (높아서 점프로 못 피함, 가로가 짧음)
  * 2. 달려들기: 준비 시작 때 플레이어 자리를 기억(최대 lungeMax) → 그 자리에 붉은 예고(폭 lungeW) → 준비 lungeWindup 초 → 점프해서 lungeAir 초 뒤 그 자리에 내려찍음
  * 3. 칼날 부메랑: 예고(낮은 띠) boomWindup 초 → 보는 방향으로 맵 폭 × boomRange 까지 날아갔다 되돌아옴. 띠 높이는 앉으면 피함 (서 있는 머리·가슴 높이), 뒤쪽은 안전
- * 고르는 법: 가까우면 휘두르기 nearSlash · 아니면 달려들기, 멀면 부메랑 farBoom · 아니면 달려들기
+ * 고르는 법: 부메랑은 시간제(boomEvery), 그 밖에는 가까우면 휘두르기 nearSlash · 아니면 달려들기. 패턴이 끝나면 every 초 쉼
  */
 export const CORVUS_AI = {
-  every: [1.2, 2] as const,
+  every: [2, 3] as const,
   slashRange: 130,
   slashWindup: 0.4, slashW: 120, slashH: 170, slashDmg: 40, slashRecover: 0.45,
   lungeWindup: 1.3, lungeAir: 0.55, lungeMax: 560, lungeW: 180, lungeH: 120, lungeDmg: 48, lungeRecover: 0.6,
+  /** 부메랑은 시간제: 이 간격마다 (다른 패턴 사이 쉬는 시간이 끝난 뒤) */
+  boomEvery: [7, 10] as const,
   boomWindup: 0.9, boomRange: 0.5, boomSpeed: 540, boomTop: 64, boomBottom: 34, boomSize: 22, boomDmg: 36, boomRecover: 0.3,
-  nearSlash: 0.6, farBoom: 0.55,
+  nearSlash: 0.6,
 };
 /**
  * 「(진) 코르버스」 (2026-12-01 유저 패턴). 코르버스(CORVUS_AI) 패턴에 더해:
@@ -300,9 +302,13 @@ export const TRUE_CORVUS = {
   lungeHits: 3, lungeGap: 0.32,
   p2At: 0.5, p2Speed: 0.6, p2Windup: 0.8, p2Dmg: 1.25,
   pillarEvery: [2.5, 4] as const, pillarN: [1, 2] as const, pillarWarn: 0.9, pillarW: 70, pillarHpPct: 0.5, pillarLift: -820,
-  pullFrom: 360, pullCd: [12, 16] as const, pullWindup: 0.9, pullStop: 70,
+  pullFrom: 340, pullCd: [8, 11] as const, pullWindup: 0.9, pullStop: 70,
   legendFirst: 6, legendEvery: [24, 30] as const, legendRun: 520, legendWindup: 1.2, legendRaise: 0.7, legendGap: 1.0,
   legendWaveSpeed: 900, legendHpPct: 0.45, legendStun: 2, legendTired: 3.5, legendBand: 40,
+  /** 마기 오라 (원형, 반지름 auraR): 안 = 시야 디버프(비네팅), 밖 = 내가 주는 피해 감소 (단계별 auraOut[단계]). 1페이즈는 3단계 고정, 2페이즈는 마기 실드 남은 양으로 3·2·1단계 (0이면 해제), 탈진 중엔 꺼짐 */
+  auraR: 340, auraOut: [0, 0.2, 0.35, 0.5] as const,
+  /** 마기 실드 (2페이즈부터): 내 공격 1번당 줄어드는 양 (0~1), 탈진 중엔 shieldHitTired. 다음 전설행동 시작 때 가득 참 */
+  shieldHit: 0.012, shieldHitTired: 0.1,
   volleyEvery: 15, volleyRoot: 2, volleyDmg: 600, cutStagger: 2.5,
 };
 
