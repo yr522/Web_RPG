@@ -1566,7 +1566,7 @@ export class GameScene extends Phaser.Scene implements Stage {
       document.body.appendChild(this.vigEl);
     }
     const lerp = (t: readonly number[]) => { const i = Math.min(2, Math.floor(this.vigLv)), f = this.vigLv - i; return t[i] + (t[i + 1] - t[i]) * f; };
-    const alpha = lerp([0, 0.3, 0.45, 0.6]), clear = lerp([640, 260, 215, 175]), edge = lerp([900, 580, 490, 420]);
+    const alpha = lerp([0, 0.6, 0.8, 0.95]), clear = lerp([640, 210, 150, 100]), edge = lerp([900, 440, 340, 260]);
     const cam = this.cameras.main, rc = canvasRect(), me = this.deps.session.me();
     const sc = (rc.h / VIEW_H) * cam.zoom;
     const x = (me.x + me.w / 2 - cam.worldView.x) * sc, y = (me.y + me.h / 2 - cam.worldView.y) * sc;
