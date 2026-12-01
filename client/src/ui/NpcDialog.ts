@@ -70,7 +70,7 @@ const NPC_PORTRAIT: Record<string, string> = {
   crow1: crowMalePortrait, crow2: crowFemalePortrait, crow3: crowMalePortrait, crow4: crowFemalePortrait, selena: selenaPortrait, garon: garonPortrait, suna: sunaPortrait,
   // 1장 중부 아지트 (2026-12-01): 단원들은 까마귀단 공용 그림
   crow_guard: crowMalePortrait, crow_folded: crowFemalePortrait, crow_grumble: crowMalePortrait, crow_old: crowMalePortrait, crow_young: crowMalePortrait, crow_supplier: crowMalePortrait, veil: veilPortrait,
-  bram: bramPortrait, corvus: corvusBeforePortrait, corvus_dark: corvusAfterPortrait, true_corvus_v: corvusAfterPortrait, racing_girl: racingGirlPortrait };
+  bram: bramPortrait, bram_game: bramPortrait, corvus: corvusBeforePortrait, corvus_dark: corvusAfterPortrait, true_corvus_v: corvusAfterPortrait, racing_girl: racingGirlPortrait };
 
 /** 교수님 메뉴에 나오는 퀘스트 */
 
@@ -196,6 +196,8 @@ export class NpcDialog {
   onAchieve = () => {};
   onMount = () => {};
   onGrowth = () => {};
+  /** 대사의 { open: 'shellGame' } → 야바위 (학교 앞 브람) */
+  onShellGame = () => {};
 
   /** Esc 메뉴 */
   openMenu(onCharSelect: () => void) {
@@ -456,9 +458,10 @@ export class NpcDialog {
         // 컷신: 대화창을 닫고 재생
         if ('cutscene' in step) { cutscene = step.cutscene; this.host.close(); return; }
         // 다른 창 열기 (주화 상점 등)
-        if ('open' in step) { this.host.close(); if (step.open === 'coinShop') this.openCoinShop(); else if (step.open === 'npcShop') this.openNpcShop(id); else if (step.open === 'mountShop') this.openMountShop(id); return; }
+        if ('open' in step) { this.host.close(); if (step.open === 'coinShop') this.openCoinShop(); else if (step.open === 'npcShop') this.openNpcShop(id); else if (step.open === 'mountShop') this.openMountShop(id); else if (step.open === 'shellGame') this.onShellGame(); return; }
         // 그 직업으로 할 때만 나오는 대사
         if (step.cls && !step.cls.includes(cls)) continue;
+        if (step.gender && step.gender !== this.session.save.gender) continue;
         line = step.line.replaceAll('{이름}', this.session.save.name);
         nameEl.textContent = (step.who && nameOf(step.who)) || nameOf(id) || npc.name;
         setPic(step.who ?? id);

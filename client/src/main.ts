@@ -8,6 +8,8 @@ import { Hud, type UiMode } from './hud/Hud';
 import { GameScene, VIEW_H } from './scenes/GameScene';
 import { DialogHost } from './ui/Dialog';
 import { playShellGame } from './ui/ShellGame';
+import { showGameResult } from './ui/GameResult';
+import { SHELL_LOSE_DMG } from '@shared/data/minigames';
 import { NpcDialog } from './ui/NpcDialog';
 import { CharWindow } from './ui/CharWindow';
 import { InventoryWindow } from './ui/InventoryWindow';
@@ -119,6 +121,11 @@ async function boot() {
   npcDialog.onMount = () => mountWindow.toggle();
   const growthWindow = new GrowthWindow(session, hud);
   npcDialog.onGrowth = () => growthWindow.toggle();
+  // 학교 앞 브람 야바위: 이기면 VICTORY, 지면 LOSE + HP 깎이고 튕겨 나감
+  npcDialog.onShellGame = () => void playShellGame(dialogs).then(win => {
+    showGameResult(win);
+    if (!win) session.world.penalty(session.me(), SHELL_LOSE_DMG);
+  });
   hud.onUpdate.push(() => growthWindow.update());
   hud.onUpdate.push(() => codexWindow.update(), () => achieveWindow.update(), () => storageWindow.update(), () => beautyWindow.update());
   hud.onUpdate.push(() => charWindow.update(), () => mountWindow.update(), () => mapWindow.update());

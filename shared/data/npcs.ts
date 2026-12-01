@@ -30,12 +30,12 @@ export type Effect =
 
 export type DialogueStep =
   /** cls: 이 직업으로 할 때만 나오는 대사. 글 안의 {이름} = 플레이어 이름 */
-  | { line: string; who?: string; cls?: ClassId[] }
+  | { line: string; who?: string; cls?: ClassId[]; /** 플레이어 성별이 이것일 때만 */ gender?: 'M' | 'F' }
   /** loop: 고른 답이 끝나면 같은 선택지를 다시 (고른 것은 빠짐). end 인 선택지를 고르거나 다 고르면 다음으로 (2026-12-01) */
   | { choices: { label: string; reply: DialogueStep[]; end?: boolean }[]; loop?: boolean }
   | { do: Effect }
   | { cutscene: string }
-  | { open: 'coinShop' | 'npcShop' | 'mountShop' };
+  | { open: 'coinShop' | 'npcShop' | 'mountShop' | 'shellGame' };
 
 export type Cond =
   /** 플래그 값 비교 (없는 플래그 = 0) */
@@ -1126,6 +1126,21 @@ export const TALK_NPCS: Record<string, TalkNpcDef> = {
   bram: {
     name: '브람', icon: '🃏', tint: 0x9a8a70, dialogue: [{ line: '……' }],
     talks: [{ when: { quest: 'c1q12b', state: 'ready' }, steps: [{ cutscene: 'c1_bram' }] }],
+  },
+  // 학교 앞 야바위 체험 브람 (2026-12-02 유저, 스토리와 상관없음). 야바위 하기 → 이기면 VICTORY, 지면 LOSE + HP −SHELL_LOSE_DMG
+  bram_game: {
+    name: '브람', icon: '🃏', tint: 0x9a8a70, dialogue: [{
+      choices: [
+        { label: '오랜만이네!', reply: [
+          { line: '형이랑 놀고 싶었어? 자, 그럼 댈 준비 해.', gender: 'M' },
+          { line: '오빠랑 놀고 싶었어? 자, 그럼 댈 준비 해.', gender: 'F' },
+        ] },
+        { label: '뭘 대라는 거야?', reply: [{ line: '알잖아~ 이마 대. 한 대 때려주게. (물론 내가 이겼을 때만^^)' }] },
+        { label: '야바위 하기', reply: [{ open: 'shellGame' }] },
+      ],
+      // 대사를 듣고 나면 남은 선택지로 돌아옴
+      loop: true,
+    }],
   },
   // 엑스트라 단원 (말 걸면 한마디)
   crow_guard: { name: '까마귀단 단원', icon: '🐦‍⬛', tint: 0x4a4458, dialogue: [{ line: '신입이냐? 요즘 두목 기분 안 좋으니까 눈에 띄지 마라.' }] },
