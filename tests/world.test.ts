@@ -568,3 +568,39 @@ describe('코르버스 (1장 Q14, 2026-12-01)', () => {
     expect(p.hp).toBe(hp0);
   });
 });
+
+describe('폭풍부리 그레이븐 (1장 Q15, 2026-12-01)', () => {
+  const setup = () => {
+    const w = new World('outpost', 5, 'story');
+    const s = newSave('t', 'warrior', 'M');
+    const p = w.addPlayer('p', s, 300);
+    p.hp = 1e6; p.stats.maxHp = 1e6;
+    return { w, p, e: w.enemies.find(o => o.mob === 'graven')! };
+  };
+  it('네 패턴을 다 쓰고, 급강하 중엔 사라지고, 깃털은 20개', () => {
+    const { w, p, e } = setup();
+    const seen = new Set<string>();
+    let hidden = false, maxFeathers = 0, shots = 0;
+    for (let i = 0; i < 90 / TICK; i++) {
+      p.invT = 0; w.step(new Map());
+      if (e.pat) seen.add(e.pat);
+      if (e.hidden) hidden = true;
+      maxFeathers = Math.max(maxFeathers, w.feathers.length);
+      if (e.pat === 'feather') shots = Math.max(shots, e.shots ?? 0);
+      p.x = Math.floor(i * TICK / 3) % 2 ? Math.max(0, e.x - 500) : e.x - 60;
+    }
+    expect([...seen].sort()).toEqual(['dive', 'feather', 'gust', 'peck']);
+    expect(hidden).toBe(true);
+    expect(shots).toBe(20);
+    expect(maxFeathers).toBeGreaterThan(0);
+  });
+  it('폭풍 날갯짓은 피해 없이 밀어냄', () => {
+    const { w, p, e } = setup();
+    e.pat = 'gust'; e.ph = 1; e.phT = 1; e.leap = 'leap';
+    p.x = e.x - 100;
+    const x0 = p.x, hp0 = p.hp;
+    for (let i = 0; i < 0.5 / TICK; i++) { p.invT = 0; w.step(new Map()); }
+    expect(p.x).toBeLessThan(x0 - 50);
+    expect(p.hp).toBe(hp0);
+  });
+});

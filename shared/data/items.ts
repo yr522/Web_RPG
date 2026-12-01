@@ -168,6 +168,7 @@ const ITEM_LIST = {
   crow_uniform: { name: '까마귀단 유니폼', kind: 'equip', icon: '🥋', desc: '치장 (상의)', look: 'top', lookColor: '#3b3442' },
   // 브람에게서 녹스가 슬쩍한 열쇠 (Q12-2)
   storage_key: { name: '안쪽 창고 열쇠', kind: 'etc', icon: '🗝️', desc: '' },
+  crow_feather: { name: '오염된 까마귀 깃털', kind: 'etc', icon: '🪶', desc: '', sell: 9 },
   // 튜토리얼 벌청소 (학교 홀·마법 학교에 떨어진 것을 주움, 2026-11-25)
   trash: { name: '쓰레기', kind: 'etc', icon: '🗑️', desc: '' },
   // 우클릭으로 사용: 서 있는 자리에 설치 → 3초 뒤 발사 (FIREWORK)

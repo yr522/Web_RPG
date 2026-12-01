@@ -6,6 +6,7 @@ import { CUTSCENES } from '../shared/data/cutscenes';
 import { MAPS, type MapId } from '../shared/data/maps';
 import { expNeed, type ClassId } from '../shared/data/classes';
 import { questDef } from '../shared/data/quests';
+import { bossDef } from '../shared/data/bosses';
 import { applyEffect, checkCond, mapNpcs, mapPickups, mapPortals, npcMark, pickTalk } from '../shared/rules/story';
 import { World } from '../shared/sim/World';
 import { GROUND_Y } from '../shared/data/maps';
@@ -406,6 +407,22 @@ describe('메인스토리 1장 상부: 습격 → Q1 ~ Q5', () => {
       expect(questState(s, 'c1q14')).toBe('done');
       expect(visible(s, 'hideout_store', 'corvus')).toBe(false);
       expect(visible(s, 'hideout_store', 'veil')).toBe(false);
+      // Q15: 협곡 지름길 → 까마귀 20 + 감시초소 그레이븐 → 장면 → 보스 메뉴 열림
+      expect(questState(s, 'c1q15')).toBe('active');
+      expect(mapPortals(s, 'hideout_store').some(pt => pt.to === 'canyon')).toBe(true);
+      enterScenes(s, 'canyon');
+      expect(s.flags.c1_cy).toBe(1);
+      expect(checkCond(s, MAPS.canyon.allyNpcs![0].when!)).toBe(true);
+      enterScenes(s, 'outpost');
+      expect(s.flags.c1_gv).toBe(1);
+      for (let i = 0; i < 20; i++) questsOnKill(s, 'canyon_crow');
+      questsOnKill(s, 'graven');
+      expect(questState(s, 'c1q15')).toBe('ready');
+      expect(visible(s, 'outpost_scene', 'nox')).toBe(true);
+      playCut(s, questDef('c1q15')!.readyScene!.cutscene);
+      expect(questState(s, 'c1q15')).toBe('done');
+      expect(checkCond(s, bossDef('graven')!.unlock)).toBe(true);
+      expect(checkCond(s, MAPS.outpost.allyNpcs![0].when!)).toBe(false);
       // 치장을 낀 채로는 못 버림
       expect(applyAction(s, { type: 'unlook', slot: 'hat' }, 0).ok).toBe(true);
       expect(checkCond(s, MAPS.hideout.dress!.when)).toBe(false);

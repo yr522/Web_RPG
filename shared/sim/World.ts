@@ -12,7 +12,7 @@ import { autoReport, isAuto, newlyReady, questReadyText, questState, questsOnGat
 import { checkCond, mapNpcs, mapPickups, mapPortals } from '../rules/story';
 import { DIFFICULTIES, type Difficulty } from '../data/bosses';
 import { type EliteAffix } from '../data/monsters';
-import { MONSTERS, MONSTER_AI, CORVUS_AI, CROUCH_TOP, SLIME_AI, SNAIL_AI, SLOW_DEBUFF, CHARGER_AI, FLYER_AI, GOLEM_AI, GOLEM_NORMAL, GOLEM_HARD, BOSS_ORB, ELITE, ELITE_AFFIXES, DUMMY, COIN, ITEM_DROP, expGapMult, type MonsterId } from '../data/monsters';
+import { MONSTERS, MONSTER_AI, CORVUS_AI, CROUCH_TOP, GRAVEN_AI, SLIME_AI, SNAIL_AI, SLOW_DEBUFF, CHARGER_AI, FLYER_AI, GOLEM_AI, GOLEM_NORMAL, GOLEM_HARD, BOSS_ORB, ELITE, ELITE_AFFIXES, DUMMY, COIN, ITEM_DROP, expGapMult, type MonsterId } from '../data/monsters';
 import { stepBody, overlaps, JUMP_VELOCITY, type Bounds, type Solid } from './physics';
 import { emptyCommand, type Command, type EntityId, type Fx, type GameEvent } from './types';
 import { deriveStats, type DerivedStats, type SaveData } from './save';
@@ -81,6 +81,10 @@ export class World implements SkillWorld {
   cleared = true;
   /** 코르버스 칼날 부메랑: 나간 거리(dist)가 max 가 되면 되돌아옴(back), 주인에게 닿으면 사라짐. hit = 이번 방향에 맞은 플레이어 */
   blades: { id: string; owner: string; x: number; dir: 1 | -1; dist: number; max: number; back: boolean; hit: Set<string> }[] = [];
+  /** 그레이븐 깃털 (작은 탄) */
+  feathers: { id: string; x: number; y: number; vx: number; vy: number }[] = [];
+  /** 그레이븐 폭풍 날갯짓: 바람이 부는 중이면 (그레이븐 자리, 남은 시간). 화면 그리기용 */
+  gust: { x: number; t: number } | null = null;
   /** 보안장치가 쏜 탄 */
   orbShots: { id: string; x: number; y: number; vx: number; vy: number }[] = [];
   private nextId = 1;
@@ -234,6 +238,7 @@ export class World implements SkillWorld {
     this.stepWaves(dt);
     this.stepOrb(dt);
     this.stepBlades(dt);
+    this.stepFeathers(dt);
     this.stepTimers(dt);
     this.stepCoins(dt);
     const out = this.events;
@@ -742,7 +747,7 @@ export class World implements SkillWorld {
       const st = this.allyStat(a);
       let target: Enemy | null = null, best = ALLY_AI.sight;
       for (const e of this.enemies) {
-        if (e.dead || e.held || MONSTERS[e.mob].ai === 'dummy') continue;
+        if (e.dead || e.held || e.hidden || MONSTERS[e.mob].ai === 'dummy') continue;
         const d = Math.abs(cx(e) - a.x);
         if (d < best) { best = d; target = e; }
       }
@@ -1000,11 +1005,14 @@ export class World implements SkillWorld {
         else if (ai === 'flyer') this.flyerAi(e, target, dt);
         else if (ai === 'golem') this.golemAi(e, target, dt);
         else if (ai === 'corvus') this.corvusAi(e, target, dt);
+        else if (ai === 'graven') this.gravenAi(e, target, dt);
         else this.groundAi(e, target, dt);
       }
       // 출혈: 스스로 움직이는 옆 이동이 느려짐 (보스 제외, 맞아서 밀려나는 건 그대로)
       const slow = e.bleed && e.stun <= 0 && !MONSTERS[e.mob].boss ? 1 - HINT.hyeolseom.slow : 1;
-      if (MONSTERS[e.mob].ai === 'flyer') {
+      if (e.air) {
+        // 하늘에 뜬 보스 (그레이븐): AI 가 직접 움직임
+      } else if (MONSTERS[e.mob].ai === 'flyer') {
         // 날아다님: 중력·발판 없이 맵 안에서만
         e.x = Math.max(this.bounds.l, Math.min(this.bounds.r - e.w, e.x + e.vx * slow * dt));
         e.y = Math.max(this.map.top ?? 0, Math.min(GROUND_Y - e.h, e.y + e.vy * slow * dt));
@@ -1249,6 +1257,108 @@ export class World implements SkillWorld {
       const len = (this.bounds.r - this.bounds.l) * A.boomRange;
       this.warn2({ x: e.dir > 0 ? cx(e) : cx(e) - len, y: GROUND_Y - A.boomTop, w: len, h: A.boomTop - A.boomBottom }, A.boomWindup, '#c040ff');
     } else e.leapT = A.lungeWindup;
+  }
+
+  /** 폭풍부리 그레이븐 (GRAVEN_AI): 걸어서 다가옴 → 쪼기 / 급강하 / 깃털 날리기 / 폭풍 날갯짓 */
+  private gravenAi(e: Enemy, target: PlayerState | null, dt: number) {
+    const A = GRAVEN_AI, dx = target ? cx(target) - cx(e) : 0;
+    const end = () => { e.lastPat = e.pat; e.pat = undefined; e.ph = 0; e.leap = 'none'; e.air = false; e.hidden = false; e.leapCd = this.range(A.every); };
+    const next = (ph: number, t: number) => { e.ph = ph; e.phT = t; };
+    if (e.pat) {
+      e.phT = (e.phT ?? 0) - dt;
+      e.vx = 0;
+      const ground = GROUND_Y - e.h;
+      if (e.pat === 'peck') {
+        if (e.ph === 0 && e.phT <= 0) { this.corvusHit(e, this.corvusArea(e, A.peckW, A.peckH), A.peckDmg); e.leap = 'leap'; next(1, A.peckRecover); }
+        else if (e.ph === 1 && e.phT <= 0) end();
+      } else if (e.pat === 'gust') {
+        if (e.ph === 0 && e.phT <= 0) { next(1, A.gustTime); e.leap = 'leap'; }
+        if (e.ph === 1) {
+          this.gust = { x: cx(e), t: e.phT };
+          for (const p of this.players.values()) {
+            const d = Math.sign(cx(p) - cx(e)) || e.dir;
+            p.x = Math.max(this.bounds.l, Math.min(this.bounds.r - p.w, p.x + d * A.gustPush * dt));
+          }
+          if (e.phT <= 0) { this.gust = null; end(); }
+        }
+      } else if (e.pat === 'dive') {
+        if (e.ph === 0 && e.phT <= 0) { e.air = true; e.leap = 'leap'; next(1, 0); }
+        else if (e.ph === 1) {
+          // 날아올라 화면 밖으로 → 사라짐 (안 맞음)
+          e.y -= A.riseSpeed * dt;
+          if (e.y < (this.map.top ?? 0) - 400) { e.hidden = true; next(2, A.hideWait); }
+        } else if (e.ph === 2 && e.phT <= 0) {
+          e.diveX = target ? cx(target) : cx(e);
+          this.warn2({ x: e.diveX - A.diveW / 2, y: this.map.top ?? 0, w: A.diveW, h: GROUND_Y - (this.map.top ?? 0) }, A.diveWarn, '#ff4040');
+          next(3, A.diveWarn);
+        } else if (e.ph === 3 && e.phT <= 0) {
+          e.x = Math.max(this.bounds.l, Math.min(this.bounds.r - e.w, (e.diveX ?? cx(e)) - e.w / 2));
+          e.y = (this.map.top ?? 0) - e.h - 40; e.hidden = false;
+          next(4, 0);
+        } else if (e.ph === 4) {
+          e.y += A.diveSpeed * dt;
+          if (e.y >= ground) {
+            e.y = ground; e.air = false; e.onGround = true;
+            const x = e.diveX ?? cx(e);
+            this.corvusHit(e, { x: x - A.diveW / 2, y: GROUND_Y - e.h - 40, w: A.diveW, h: e.h + 40 }, A.diveDmg);
+            this.events.push({ type: 'shake', amount: 14 });
+            e.leap = 'crouch';
+            next(5, A.diveRecover);
+          }
+        } else if (e.ph === 5 && e.phT <= 0) end();
+      } else if (e.pat === 'feather') {
+        const mid = (this.bounds.l + this.bounds.r) / 2, hy = GROUND_Y - A.featherY;
+        if (e.ph === 0) {
+          // 가운데 위로 날아감
+          const tx = mid - e.w / 2, ty = hy - e.h / 2, ddx = tx - e.x, ddy = ty - e.y, d = Math.hypot(ddx, ddy), st = A.flySpeed * dt;
+          e.air = true; e.leap = 'leap';
+          if (ddx) e.dir = ddx > 0 ? 1 : -1;
+          if (d <= st) { e.x = tx; e.y = ty; e.shots = 0; next(1, 0.3); } else { e.x += (ddx / d) * st; e.y += (ddy / d) * st; }
+        } else if (e.ph === 1 && e.phT <= 0) {
+          if (target) e.dir = cx(target) >= cx(e) ? 1 : -1;
+          const ang0 = target ? Math.atan2(cy(target) - cy(e), cx(target) - cx(e)) : Math.PI / 2;
+          const ang = ang0 + ((this.rng() * 2 - 1) * A.featherSpread * Math.PI) / 180;
+          this.feathers.push({ id: `f${this.nextId++}`, x: cx(e), y: cy(e) + 10, vx: Math.cos(ang) * A.featherSpeed, vy: Math.sin(ang) * A.featherSpeed });
+          e.shots = (e.shots ?? 0) + 1;
+          if (e.shots >= A.featherN) next(2, 0); else e.phT = A.featherEvery;
+        } else if (e.ph === 2) {
+          e.y += A.flySpeed * dt;
+          if (e.y >= ground) { e.y = ground; e.air = false; e.onGround = true; end(); }
+        }
+      }
+      return;
+    }
+    if (target && Math.abs(dx) > MONSTER_AI.chaseDeadZone) e.dir = dx > 0 ? 1 : -1;
+    e.vx = target && Math.abs(dx) > A.peckRange * 0.5 ? e.dir * e.speed : 0;
+    if (!target || e.leapCd > 0 || !e.onGround) return;
+    const near = Math.abs(dx) < A.peckRange + e.w / 2;
+    const pats = ['peck', 'dive', 'feather', 'gust'] as const;
+    const w: number[] = pats.map((pt, i) => (pt === e.lastPat ? 0 : (near ? A.near : A.far)[i]));
+    let r = this.rng() * w.reduce((a, b) => a + b, 0), pick: (typeof pats)[number] = 'dive';
+    for (let i = 0; i < pats.length; i++) { if ((r -= w[i]) < 0) { pick = pats[i]; break; } }
+    e.pat = pick; e.ph = 0; e.vx = 0;
+    if (pick === 'peck') { e.leap = 'crouch'; e.phT = A.peckWindup; this.warn2(this.corvusArea(e, A.peckW, A.peckH), A.peckWindup, '#ff7040'); }
+    else if (pick === 'dive') { e.leap = 'crouch'; e.phT = A.diveCrouch; }
+    else if (pick === 'gust') { e.leap = 'crouch'; e.phT = A.gustWindup; }
+    else e.phT = 0;
+  }
+
+  /** 그레이븐 깃털: 날아가다 플레이어에게 맞거나 땅·맵 밖이면 사라짐 */
+  private stepFeathers(dt: number) {
+    const A = GRAVEN_AI, r = A.featherR;
+    for (const f of this.feathers) {
+      f.x += f.vx * dt; f.y += f.vy * dt;
+      let gone = f.y > GROUND_Y || f.x < this.bounds.l - 40 || f.x > this.bounds.r + 40 || f.y < (this.map.top ?? 0) - 200;
+      for (const p of this.players.values()) {
+        if (gone || (p.invT > 0 && !p.touchInv) || (p.action && p.action.inv)) continue;
+        if (!overlaps(p, { x: f.x - r, y: f.y - r, w: r * 2, h: r * 2 })) continue;
+        gone = true;
+        this.hurtPlayer(p, this.mobDmg(A.featherDmg), Math.sign(f.vx) || 1);
+      }
+      if (gone) f.vx = NaN;
+    }
+    this.feathers = this.feathers.filter(f => !Number.isNaN(f.vx));
+    if (this.gust && !this.enemies.some(e => e.pat === 'gust' && !e.dead)) this.gust = null;
   }
 
   /** 코르버스 칼 범위: 몸 가운데(back 만큼 뒤)부터 앞쪽 w, 바닥에서 h */

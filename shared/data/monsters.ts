@@ -3,7 +3,7 @@
 /** 몬스터 종류 */
 export type MonsterId = 'training_doll' | 'training_doll_x' | 'slime' | 'slime_elem' | 'honey_slime' | 'beast' | 'guard_a' | 'guard_b' | 'guard_c' | 'guard_d' | 'golem' | 'guard_boss' | 'dummy'
   | 'swamp_frog' | 'swamp_vine' | 'mine_mole' | 'stone_crab' | 'manaphone'
-  | 'corvus_x';
+  | 'corvus_x' | 'canyon_crow' | 'graven';
 
 /**
  * 움직임 종류
@@ -14,9 +14,10 @@ export type MonsterId = 'training_doll' | 'training_doll_x' | 'slime' | 'slime_e
  * - golem: 보스. 천천히 쫓아오며 내려치기·돌진 (GOLEM_AI, 보안장치 오브 BOSS_ORB)
  * - snail: 꿀 슬라임(달팽이). 천천히 다가오다가 가까우면 제자리에서 점액을 휘두름, 맞으면 둔화 (SNAIL_AI)
  * - corvus: 1장 코르버스. 걸어서 다가오며 칼 휘두르기 · 달려들기 · 칼날 부메랑 (CORVUS_AI)
+ * - graven: 1장 중간 보스 그레이븐. 걸어서 다가오며 쪼기 · 급강하 · 깃털 날리기 · 폭풍 날갯짓 (GRAVEN_AI)
  * - dummy: 훈련장 허수아비. 제자리에 서 있고, 안 밀리고, 안 죽고, 부딪혀도 피해 없음. 머리 위에 초당 피해 (DUMMY)
  */
-export type MonsterAi = 'slime' | 'snail' | 'walker' | 'charger' | 'flyer' | 'golem' | 'corvus' | 'dummy';
+export type MonsterAi = 'slime' | 'snail' | 'walker' | 'charger' | 'flyer' | 'golem' | 'corvus' | 'graven' | 'dummy';
 
 export interface MonsterDef {
   name: string;
@@ -113,6 +114,12 @@ export const MONSTERS: Record<MonsterId, MonsterDef> = {
   // ---- 메인스토리 1장 중부 (2026-12-01). 그림 없음 → 코드로 그린 임시 그림, 수치 임시 ----
   // 아지트 안쪽 창고: 코르버스 (미완성 각성). 스토리 전용 1회성 보스 (보스 메뉴 없음, 녹스가 같이 싸움). 패턴 CORVUS_AI
   corvus_x: { name: '코르버스', level: 13, hp: 14000, exp: 1200, touch: 26, gold: [0, 0], w: 40, h: 66, ai: 'corvus', speed: [80, 80], chase: 1, boss: true },
+  // ---- 메인스토리 1장 하부 (2026-12-01). 그림 없음 → 코드로 그린 임시 그림, 수치 임시 ----
+  // 붉은 바람 협곡: 오염된 협곡 까마귀 (날아다님)
+  canyon_crow: { name: '협곡 까마귀', level: 15, hp: 1500, exp: 110, touch: 34, gold: [34, 48], w: 40, h: 30, ai: 'flyer', speed: [70, 95], chase: 1.5,
+    drops: [{ item: 'crow_feather', chance: 0.3 }] },
+  // 폐허 감시초소: 폭풍부리 그레이븐 (중간 보스 2, 보스 메뉴). 코르버스의 까마귀가 마기에 물들어 변이. 패턴 GRAVEN_AI
+  graven: { name: '폭풍부리 그레이븐', level: 15, hp: 20000, exp: 1500, touch: 30, gold: [400, 520], w: 104, h: 88, ai: 'graven', speed: [70, 70], chase: 1, boss: true },
   // 훈련장 허수아비 (그림 임시). HP 는 표시용이 아니라 맞은 피해를 세는 그릇 (매 틱 다시 채움)
   dummy: { name: '허수아비', hp: 1e9, exp: 0, touch: 0, gold: [0, 0], w: 34, h: 64, ai: 'dummy', speed: [0, 0], chase: 0 },
 };
@@ -257,6 +264,24 @@ export const CORVUS_AI = {
 };
 /** 앉으면 플레이어 몸 위쪽이 이만큼(키 비율) 내려간 것으로 침 (칼날 부메랑 피하기) */
 export const CROUCH_TOP = 0.55;
+
+/**
+ * 폭풍부리 그레이븐 (2026-12-01 유저 패턴, 스토리 기준). 걸어서 다가오다가 every 초마다 패턴 하나 (같은 패턴 두 번 연속 안 함):
+ * 1. 급강하: 하늘로 날아올라 사라짐(안 맞음) → 플레이어 자리에 한 번 예고(diveWarn) → 내리꽂힘(폭 diveW) → 한참 못 움직임(diveRecover, 극딜 타이밍)
+ * 2. 깃털 날리기: 가운데 위(featherY)로 날아가 자리 잡음 → 날갯짓하며 플레이어 쪽 부채꼴로 작은 깃털 featherN 개 (간격 featherEvery, 퍼짐 ±featherSpread 도) → 내려옴
+ * 3. 폭풍 날갯짓: 날개를 펼쳤다가(gustWindup) gustTime 초 동안 플레이어를 반대쪽으로 밀어냄 (피해 없음)
+ * 4. 전방 쪼기 (일반 공격): 가까우면. 예고 peckWindup → 앞 peckW × 높이 peckH (점프로 못 피함)
+ * 고르는 확률 [쪼기, 급강하, 깃털, 날갯짓]: 가까우면 near, 멀면 far
+ */
+export const GRAVEN_AI = {
+  every: [1.4, 2.2] as const,
+  peckRange: 120, peckWindup: 0.5, peckW: 120, peckH: 160, peckDmg: 40, peckRecover: 0.5,
+  diveCrouch: 0.35, riseSpeed: 1100, hideWait: 0.5, diveWarn: 1.0, diveW: 170, diveSpeed: 1500, diveDmg: 55, diveRecover: 2.4,
+  featherY: 210, flySpeed: 420, featherN: 20, featherEvery: 0.13, featherSpeed: 280, featherSpread: 35, featherR: 6, featherDmg: 20,
+  gustWindup: 0.5, gustTime: 1.6, gustPush: 320,
+  near: [0.5, 0.15, 0.15, 0.2] as const,
+  far: [0, 0.4, 0.4, 0.2] as const,
+};
 
 /** 하드에서만 바뀌는 골렘 패턴: 잔해에 맞으면 rubbleStun 초 기절, 대지 붕괴는 즉사 (점프로 피하는 건 같음) */
 export const GOLEM_HARD = { rubbleStun: 1, quakeKill: true };

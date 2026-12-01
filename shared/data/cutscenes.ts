@@ -466,6 +466,47 @@ const C1: Record<string, CutStep[]> = {
     { talk: 'c1_scene' },
     { cam: 'follow', time: 0.5 },
   ],
+  // ---- 1장 하부 (2026-12-01) ----
+  // Q15: 붉은 바람 협곡에 처음 들어오면 (까마귀 떼, 녹스가 같이 싸움)
+  c1_canyon: [
+    { do: { flag: 'c1_cy', set: 0 } },
+    { lock: true },
+    { ui: false },
+    { cam: { x: 700, zoom: 1.1, time: 1 } },
+    { talk: 'c1_scene' },
+    { do: { flag: 'c1_cy', set: 1 } },
+    { cam: 'follow', time: 0.5 },
+  ],
+  // Q15: 폐허 감시초소 가운데에 그레이븐이 내려앉아 길을 막음 → 싸움
+  c1_graven: [
+    { do: { flag: 'c1_gv', set: 0 } },
+    { lock: true },
+    { ui: false },
+    { walk: { who: 'player', to: 420 } },
+    { face: { who: 'player', dir: 1 } },
+    { fx: { kind: 'smoke', at: 900 } },
+    { cam: { x: 760, zoom: 1.2, time: 0.8 } },
+    { talk: 'c1_scene' },
+    { do: { flag: 'c1_gv', set: 1 } },
+    { cam: 'follow', time: 0.5 },
+  ],
+  // Q15: 그레이븐을 쓰러뜨림 → 검은 기운이 빠져나가고 작아진 까마귀가 날아감 (장면 맵 outpost_scene)
+  c1_graven_end: [
+    { do: { flag: 'c1_ge', set: 0 } },
+    { lock: true },
+    { ui: false },
+    { mob: { id: 'small_crow', x: 900, mob: 'canyon_crow', face: -1 } },
+    { cam: { x: 760, zoom: 1.25, time: 0.6 } },
+    { fx: { kind: 'smoke', at: 900 } },
+    { wait: 0.8 },
+    { pose: { who: 'mob:small_crow', motion: 'jump' } },
+    { remove: 'mob:small_crow' },
+    { fx: { kind: 'paper', at: 900 } },
+    { face: { who: 'npc:nox', dir: 1 } },
+    { wait: 0.6 },
+    { talk: 'c1_scene' },
+    { cam: 'follow', time: 0.5 },
+  ],
   // Q3: 안개 늪지대에 처음 들어오면 리암이 멈춰 세움 (swamp enterScene)
   c1_swamp: [
     { lock: true },

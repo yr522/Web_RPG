@@ -36,7 +36,8 @@ export type MapId = 'school' | 'field' | 'field2' | 'crossroad' | 'guard_a' | 'g
   | 'dungeon1' | 'dungeon2' | 'dungeon3' | 'training' | 'town' | 'honey_field' | 'gather_test'
   | 'auditorium' | 'training_wing' | 'training_room' | 'training_joint' | 'training_joint2'
   | 'swamp' | 'mine_entry' | 'mine_mid' | 'refinery'
-  | 'hideout_gate' | 'hideout' | 'hideout_back' | 'hideout_store';
+  | 'hideout_gate' | 'hideout' | 'hideout_back' | 'hideout_store'
+  | 'canyon' | 'outpost' | 'outpost_scene';
 
 export interface MapDef {
   name: string;
@@ -197,6 +198,8 @@ const STOLEN: [string, number, number | undefined, string][] = [
 ];
 /** 1장 광산 뒷갱도 중층: 마나폰이 나타나는 빈 발판 (가운데, 발 높이) */
 const MID_PHONE = { x: 860, y: 340 };
+/** 붉은 바람 협곡: 폭 (1080 높이 2화면 = 3840 그림 기준 1.5배쯤), 오른쪽 끝 감시초소 포탈 자리 */
+const CANYON = { width: 2400, gate: 2320 };
 /** 까마귀단 아지트 생활구역: 폭, 외곽 입구에서 들어오는 자리 (오른쪽 끝) */
 const HIDEOUT = { width: 2000, gate: 1840 };
 /** 아지트 변장: 까마귀단 후드·유니폼 둘 다 치장 칸에 낌 */
@@ -608,7 +611,11 @@ export const MAPS: Record<MapId, MapDef> = {
   hideout_store: {
     name: '까마귀단 아지트 안쪽 창고', width: 1300, indoor: true, bgColor: 0x2a1418,
     platforms: [],
-    portals: [{ x: 70, to: 'hideout_back', toX: 1080, label: '개구멍' }],
+    portals: [
+      { x: 70, to: 'hideout_back', toX: 1080, label: '개구멍' },
+      // 브람이 알려 준 협곡 지름길 (Q14 뒤)
+      { x: 1230, to: 'canyon', toX: 140, label: '붉은 바람 협곡', when: { quest: 'c1q14', state: 'done' } },
+    ],
     npcs: [
       { id: 'nox', x: 380, when: { any: [{ all: [{ quest: 'c1q14', state: 'active' }, { flag: 'c1_cv', lt: 1 }] }, { quest: 'c1q14', state: 'ready' }, { quest: 'c1q14', state: 'done' }] } },
       { id: 'corvus', x: 900, when: { any: [{ all: [{ quest: 'c1q14', state: 'active' }, { flag: 'c1_cv', lt: 1 }] }, { all: [{ quest: 'c1q14', state: 'ready' }, { flag: 'c1_gone', lt: 1 }] }] } },
@@ -625,6 +632,42 @@ export const MAPS: Record<MapId, MapDef> = {
       // 졌다가 다시 들어오면 바로 싸움
       { when: { all: [{ quest: 'c1q14', state: 'active' }, { flag: 'c1_cv', gte: 1 }] }, cutscene: 'c1_store_fight' },
     ],
+  },
+  // ---- 메인스토리 1장 하부 (2026-12-01). 배경 그림 없음 → 색만 ----
+  // 붉은 바람 협곡: 옆으로 걷는 사냥터, 협곡 까마귀(날아다님). 녹스가 같이 싸움. 오른쪽 끝 = 폐허 감시초소 (그레이븐 보스 방)
+  canyon: {
+    name: '붉은 바람 협곡', width: CANYON.width, bgColor: 0x5a2c22, top: -150,
+    platforms: [{ x: 520, y: 360, w: 220 }, { x: 980, y: 300, w: 200 }, { x: 1460, y: 360, w: 220 }, { x: 1880, y: 300, w: 200 }],
+    portals: [
+      { x: 70, to: 'hideout_store', toX: 1150, label: '까마귀단 아지트' },
+      { x: CANYON.gate, to: 'outpost', toX: 200, label: '폐허 감시초소', confirm: '강력한 기운이 느껴집니다. 이동하시겠습니까?', boss: 'graven' },
+    ],
+    npcs: [],
+    signs: [],
+    spawns: [380, 640, 860, 1100, 1320, 1560, 1760, 1980, 2160].map((x, i) => ({ x, mob: 'canyon_crow' as const, y: GROUND_Y - 120 - (i % 3) * 60 })),
+    allyNpcs: [{ npc: 'nox', when: { quest: 'c1q15', state: 'active' } }],
+    enterScene: [{ when: { all: [{ quest: 'c1q15', state: 'active' }, { flag: 'c1_cy', lt: 1 }] }, cutscene: 'c1_canyon' }],
+  },
+  // 폐허 감시초소 (보스 방): 무너진 망루. 폭풍부리 그레이븐이 한 번 나옴 (보스 메뉴 난이도). 이야기로 처음 깰 때만 녹스가 같이 싸움
+  outpost: {
+    name: '폐허 감시초소', width: 1300, bgColor: 0x3a2622,
+    platforms: [],
+    portals: [{ x: 70, to: 'canyon', toX: CANYON.gate - 80, label: '붉은 바람 협곡' }],
+    npcs: [{ id: 'nox', x: 320, when: { all: [{ quest: 'c1q15', state: 'active' }, { flag: 'c1_gv', lt: 1 }] } }],
+    signs: [],
+    spawns: [{ x: 900, mob: 'graven', once: true }],
+    allyNpcs: [{ npc: 'nox', when: { all: [{ quest: 'c1q15', state: 'active' }, { flag: 'c1_gv', gte: 1 }] } }],
+    respawn: { map: 'canyon', x: CANYON.gate - 120 },
+    enterScene: [{ when: { all: [{ quest: 'c1q15', state: 'active' }, { flag: 'c1_gv', lt: 1 }] }, cutscene: 'c1_graven' }],
+  },
+  // 폐허 감시초소 (장면 전용, 그레이븐을 쓰러뜨린 뒤 컷신): 보스 방과 같은 모습, 몬스터 없음
+  outpost_scene: {
+    name: '폐허 감시초소', width: 1300, bgColor: 0x3a2622, safe: true,
+    platforms: [],
+    portals: [{ x: 70, to: 'canyon', toX: CANYON.gate - 80, label: '붉은 바람 협곡' }],
+    npcs: [{ id: 'nox', x: 420, when: { quest: 'c1q15', state: 'ready' } }],
+    signs: [],
+    spawns: [],
   },
   gather_test: {
     name: '채집 공간', width: GATHER_MAP.width, safe: true, top: -150, bgColor: 0x24302a,

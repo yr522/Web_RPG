@@ -287,7 +287,15 @@ export const QUESTS: QuestDef[] = [
     // 스토리 전용 1회성 보스 (보스 메뉴 없음). 들어가면 컷신 → 코르버스(이름표 c1_corvus)와 싸움, 녹스가 같이 싸움 → 쓰러뜨리면 베일·균열 컷신
     id: 'c1q14', name: '아지트 창고의 격돌과 균열', main: true, desc: '덤불 뒤 개구멍으로 안쪽 창고에 들어가 결정체를 쥔 코르버스를 막자.', giver: 'nox', where: 'hideout_store',
     goals: [{ kind: 'kill', n: 1, tag: 'c1_corvus', text: '코르버스 (미완성 각성) 제압' }], reward: { exp: 2300, gold: 2000 },
-    readyScene: { map: 'hideout_store', x: 560, cutscene: 'c1_store_end' },
+    readyScene: { map: 'hideout_store', x: 560, cutscene: 'c1_store_end' }, next: 'c1q15',
+  },
+
+  // ---- 메인스토리 1장 하부 (2026-12-01). 목표 Lv 14 → 20 (Q15 끝 16) ----
+  {
+    // 협곡 까마귀 20 + 폐허 감시초소의 그레이븐 (보스 메뉴 등록). 다 하면 감시초소에서 컷신 → 자동 보고
+    id: 'c1q15', name: '붉은 바람 협곡 돌파', main: true, desc: '안쪽 창고의 협곡 지름길로 붉은 바람 협곡을 지나, 폐허 감시초소를 가로막는 그레이븐을 쓰러뜨리자.', giver: 'nox', where: 'canyon',
+    goals: [{ kind: 'kill', mob: 'canyon_crow', n: 20 }, { kind: 'kill', mob: 'graven', n: 1 }], reward: { exp: 5000, gold: 3000 },
+    readyScene: { map: 'outpost_scene', x: 560, cutscene: 'c1_graven_end' },
   },
 
   // ---- 교수님 일일 퀘스트 (2026-11-21, 예전 반복 퀘스트 q1·q2 대신. 범용 하나: 아무 몬스터나. 마릿수·보상 임시) ----

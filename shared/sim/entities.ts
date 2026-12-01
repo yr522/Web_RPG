@@ -130,7 +130,16 @@ export interface Enemy extends Body {
   /** 이번 틱에 소용돌이에 끌려감 (스스로 움직이지 않음) */
   pulled: boolean;
   /** 보스 패턴 (골렘: 내려치기 / 돌진) */
-  pat?: 'slam' | 'charge' | 'quake' | 'slash' | 'lunge' | 'boom';
+  pat?: 'slam' | 'charge' | 'quake' | 'slash' | 'lunge' | 'boom' | 'peck' | 'dive' | 'feather' | 'gust';
+  /** 그레이븐: 지난 패턴, 패턴 안 단계·시간, 급강하 자리, 쏜 깃털 수 */
+  lastPat?: string;
+  ph?: number;
+  phT?: number;
+  diveX?: number;
+  shots?: number;
+  /** 하늘에 떠 있음 (중력·발판 없이 AI 가 직접 움직임) / 화면 밖으로 사라져 안 맞음 */
+  air?: boolean;
+  hidden?: boolean;
   /** 코르버스 달려들기: 기억한 플레이어 자리 */
   lungeX?: number;
   /** 대지 붕괴를 쓴 횟수 (GOLEM_NORMAL.quakeAt 순서) */

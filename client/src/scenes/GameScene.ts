@@ -41,7 +41,7 @@ import { SpeechBubble } from './SpeechBubble';
 import { NPC_BUBBLE_RANGE, TALK_NPCS } from '@shared/data/npcs';
 import slimeUrl from '../../../assets/img/sprites/enemies/01_slime/slime.png';
 import honeySlimeUrl from '../../../assets/img/sprites/enemies/03_honeySlime/Honey_slime.png';
-import { BOSS_ORB, CORVUS_AI, ELITE, GOLEM_AI, GOLEM_NORMAL, COIN, COIN_ANIM, COIN_KINDS, MONSTERS, coinKind, type MonsterId } from '@shared/data/monsters';
+import { BOSS_ORB, CORVUS_AI, GRAVEN_AI, ELITE, GOLEM_AI, GOLEM_NORMAL, COIN, COIN_ANIM, COIN_KINDS, MONSTERS, coinKind, type MonsterId } from '@shared/data/monsters';
 import { GOLEM_ART_H, GOLEM_DEATH_BOOM, GOLEM_DEATH_CRACK, GOLEM_DEATH_TIME, GOLEM_PARTS, golemPose, type GolemState } from './golemRig';
 import coinBronze from '../../../assets/img/icon/coin/bronze_coin.png';
 import coinIron from '../../../assets/img/icon/coin/iron_coin.png';
@@ -1135,7 +1135,9 @@ export class GameScene extends Phaser.Scene implements Stage {
       // 슬라임은 1.45배, 임시 그림 몬스터는 몸 높이에 맞춤 (정예는 몸이 커진 만큼)
       const slime = e.mob === 'slime' || e.mob === 'slime_elem' || honey;
       sp.setScale(slime ? SLIME_DRAW * e.h : e.h / sp.frame.height);
-      sp.setFrame(frame).setVisible(!rigged).setAlpha(alpha)
+      // 그레이븐: 하늘에 떠 있으면 날개 편 그림(2), 사라졌으면 안 보임
+      if (e.air) frame = 2;
+      sp.setFrame(frame).setVisible(!rigged && !e.hidden).setAlpha(alpha)
         .setPosition(e.x + e.w / 2 + (honey ? 0 : shiver), e.y + e.h + 1)
         .setFlipX(honey ? e.dir < 0 : e.dir > 0);
       if (fl > 0) sp.setTintFill(0xffffff);
@@ -1167,7 +1169,7 @@ export class GameScene extends Phaser.Scene implements Stage {
         g.lineStyle(2, hex(ELITE.color), 0.5 + pulse).strokeEllipse(e.x + e.w / 2, e.y + e.h, e.w + 22, 14);
         if (e.raged) g.fillStyle(0xff3020, 0.15 + 0.1 * Math.sin(this.time.now / 60)).fillEllipse(e.x + e.w / 2, e.y + e.h / 2, e.w + 26, e.h + 20);
       }
-      label.setVisible(true).setAlpha(alpha * 0.85).setPosition(e.x + e.w / 2, e.y + e.h + 3);
+      label.setVisible(!e.hidden).setAlpha(alpha * 0.85).setPosition(e.x + e.w / 2, e.y + e.h + 3);
       // 허수아비: HP 바 대신 머리 위에 초당 피해 (측정 중이면 노랑, 끝나면 흰색으로 남음)
       if (e.meter) {
         let t = this.dpsLabels.get(e.id);
@@ -1239,6 +1241,20 @@ export class GameScene extends Phaser.Scene implements Stage {
         g.fillStyle(0xd8d8e8).fillTriangle(b.x, y, b.x + Math.cos(t) * r, y + Math.sin(t) * r, b.x + Math.cos(t2) * r * 0.5, y + Math.sin(t2) * r * 0.5);
       }
       g.fillStyle(0x2a0a3a).fillCircle(b.x, y, 4);
+    }
+    // 그레이븐 깃털: 작은 검보라 깃털 (날아가는 방향으로 길쭉)
+    for (const f of world.feathers) {
+      const a = Math.atan2(f.vy, f.vx), r = GRAVEN_AI.featherR, ux = Math.cos(a), uy = Math.sin(a);
+      g.fillStyle(0x3a1a4a).fillTriangle(f.x + ux * r * 1.6, f.y + uy * r * 1.6, f.x - ux * r * 1.4 - uy * r * 0.6, f.y - uy * r * 1.4 + ux * r * 0.6, f.x - ux * r * 1.4 + uy * r * 0.6, f.y - uy * r * 1.4 - ux * r * 0.6);
+      g.lineStyle(1, 0xb070e0).lineBetween(f.x - ux * r * 1.4, f.y - uy * r * 1.4, f.x + ux * r * 1.6, f.y + uy * r * 1.6);
+    }
+    // 그레이븐 폭풍 날갯짓: 그레이븐에게서 양옆으로 흐르는 바람 줄
+    if (world.gust) {
+      const gx = world.gust.x, t = this.time.now / 1000;
+      for (let i = 0; i < 14; i++) {
+        const side = i % 2 ? 1 : -1, k = (t * 1.6 + i * 0.13) % 1, x = gx + side * (60 + k * 520), y = GROUND_Y - 20 - ((i * 37) % 110);
+        g.lineStyle(2, 0xd8f0ff, 0.55 * (1 - k)).lineBetween(x, y, x + side * 46, y);
+      }
     }
     for (const s of world.orbShots) {
       g.fillStyle(0x6ec8ff).fillCircle(s.x, s.y, BOSS_ORB.r);
@@ -1713,6 +1729,26 @@ export class GameScene extends Phaser.Scene implements Stage {
       // 칼 (오른쪽 = 앞)
       if (f === 2) { r(1, 14, 10, 3, ol); r(1, 15, 9, 1, blade); }
       else { r(21, 20, 3, 5, ol); r(23, 8, 3, 16, ol); r(24, 9, 1, 14, blade); }
+    });
+    // 협곡 까마귀 (1장 하부): 검은 까마귀, 붉은 눈, 날갯짓 (몬스터 그림은 왼쪽을 봄)
+    make('canyon_crow', 30, 22, (r, f) => {
+      const ol = '#0a0810', body = '#2a2230', wing = '#3a2e44', beak = '#c8a040';
+      r(9, 8, 14, 10, ol); r(10, 9, 12, 8, body);
+      r(3, 5, 8, 7, ol); r(4, 6, 6, 5, body); r(0, 8, 4, 2, beak); r(5, 7, 2, 2, '#ff4040');
+      if (f === 1) { r(12, 1, 10, 8, ol); r(13, 2, 8, 6, wing); } else { r(12, 14, 12, 6, ol); r(13, 15, 10, 4, wing); }
+      r(22, 10, 7, 4, ol); r(23, 11, 5, 2, body);
+      r(13, 18, 2, 4, beak); r(18, 18, 2, 4, beak);
+    });
+    // 폭풍부리 그레이븐 (1장 중간 보스): 큰 변이 까마귀, 검은 기운. 2 = 날개 편 자세 (예고·하늘)
+    make('graven', 60, 50, (r, f) => {
+      const ol = '#08060c', body = '#241c2c', wing = '#34283e', aura = '#6a2a9a', beak = '#d8b048';
+      if (f === 2) { r(16, 2, 40, 18, ol); r(17, 3, 38, 16, wing); r(20, 5, 30, 3, aura); }
+      r(18, 16, 30, 24, ol); r(19, 17, 28, 22, body); r(24, 20, 18, 4, aura);
+      r(6, 10, 18, 16, ol); r(7, 11, 16, 14, body); r(0, 16, 8, 4, ol); r(1, 17, 6, 2, beak); r(9, 14, 4, 3, '#ff3050');
+      if (f !== 2) { r(30, 14, 22, 12, ol); r(31, 15, 20, 10, wing); }
+      r(46, 22, 14, 8, ol); r(47, 23, 12, 6, body);
+      const k = f === 1 ? 2 : 0;
+      r(24 + k, 40, 3, 10, beak); r(36 - k, 40, 3, 10, beak); r(21 + k, 48, 8, 2, beak); r(33 - k, 48, 8, 2, beak);
     });
     // 광산 두더지: 둥근 몸 + 큰 앞발톱 + 헬멧 램프
     make('mine_mole', 34, 26, (r, f) => {

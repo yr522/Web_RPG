@@ -1,4 +1,4 @@
-// 지도 창(M) 데이터: 지역 5곳, 지역마다 맵 자리(도형 지도). 그림이 생기면 배경만 바꾸면 됨.
+// 지도 창(M) 데이터: 지역 6곳, 지역마다 맵 자리(도형 지도). 그림이 생기면 배경만 바꾸면 됨.
 // 좌표는 지역 지도 1000 × 640 칸 기준 (왼쪽 위가 0, 0). 연결선은 포탈 정보(maps.ts)에서 자동으로 만든다.
 import { MAPS, type MapId } from './maps';
 
@@ -82,6 +82,14 @@ export const MAP_REGIONS: MapRegion[] = [
       { id: 'hideout', x: 500, y: 320, kind: 'town' },
       { id: 'hideout_back', x: 200, y: 320, kind: 'field' },
       { id: 'hideout_store', x: 200, y: 150, kind: 'boss' },
+    ],
+  },
+  {
+    // 6. 붉은 바람 협곡 ~ 버려진 옛 수문 관리소 (1장 하부)
+    id: 'canyon', name: '붉은 바람 협곡',
+    nodes: [
+      { id: 'canyon', x: 250, y: 320, kind: 'field' },
+      { id: 'outpost', x: 600, y: 320, kind: 'boss', also: ['outpost_scene'] },
     ],
   },
 ];

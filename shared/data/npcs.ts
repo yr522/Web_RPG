@@ -1276,6 +1276,23 @@ export const TALK_NPCS: Record<string, TalkNpcDef> = {
         { line: '……머리 만지지 마. ……고마워, 형. 가자! 붉은 바람 협곡 지름길로 가면 수문 관리소까지 제일 빨라!', who: 'nox' },
         { do: { quest: 'report', id: 'c1q14' } },
       ], { quest: 'c1q14', state: 'ready' }),
+      // ---- 1장 하부 Q15: 붉은 바람 협곡 (c1_canyon 토막 c1_cy, c1_graven 토막 c1_gv, c1_graven_end 토막 c1_ge) ----
+      chunk('c1_cy', 0, [
+        { line: '……바람이 꽤 거칠군. 위쪽 절벽에서 까마귀 떼가 노리고 있어. 눈빛이 이상해. 경계하면서 이동하자.', who: 'cls:archer' },
+        { line: '……아지트에서 키우던 놈들이야. 원래 사람 잘 따르는 녀석들인데.', who: 'nox' },
+        { line: '저 건너편 폐허 감시초소만 지나면 바로 버려진 옛 수문 관리소야! 다들 조금만 더 힘내!', who: 'nox' },
+      ], { quest: 'c1q15', state: 'active' }),
+      chunk('c1_gv', 0, [
+        { line: '……그레이븐? 저거, 아버지 까마귀야. 까마귀단 깃발에 그려진 그 녀석……. 내 손바닥만 할 때부터 아버지 어깨에 앉아 있었는데…….', who: 'nox' },
+        { line: '엄청난 마기 파동이야! 코르버스한테서 번진 기운에 같이 물든 것 같아!', who: 'cls:mage' },
+        { line: '……이대로 두면 저 녀석도 끝까지 괴물로 남겠지.', who: 'cls:archer' },
+        { line: '기절시켜서 저 기운부터 빼낸다. 여기서 시간 끌 수 없어!', who: 'cls:warrior' },
+      ], { quest: 'c1q15', state: 'active' }),
+      chunk('c1_ge', 0, [
+        { line: '……아버지도, 저렇게 돌려놓을 수 있겠지.', who: 'nox' },
+        { line: '저기 아래가 수문 관리소야. 가자.', who: 'nox' },
+        { do: { quest: 'report', id: 'c1q15' } },
+      ], { quest: 'c1q15', state: 'ready' }),
       // ---- Q10: 저마다의 밤 (기숙사 침대, c1_night) ----
       {
         when: { quest: 'c1q10', state: 'ready' },
