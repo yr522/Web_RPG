@@ -3,7 +3,7 @@ import type { Enemy, PlayerState } from '../sim/entities';
 import { HAEBANG_TIME } from '../sim/skills/mage';
 import { GOLEM_AI, SLOW_DEBUFF, TRUE_CORVUS } from './monsters';
 
-export type BuffId = 'haebang' | 'stun' | 'slow' | 'magi_in' | 'magi_out';
+export type BuffId = 'haebang' | 'stun' | 'slow' | 'magi_in' | 'magi_out' | 'magi_rot';
 
 export const BUFFS: Record<BuffId, { name: string; color: string; debuff?: boolean }> = {
   haebang: { name: '마력 해방', color: '#b388ff' },
@@ -12,6 +12,8 @@ export const BUFFS: Record<BuffId, { name: string; color: string; debuff?: boole
   // (진) 코르버스 마기 오라: 안 = 시야 침식, 밖 = 내 피해 억압 (단계 1~3)
   magi_in: { name: '마기 침식', color: '#6a2aa0', debuff: true },
   magi_out: { name: '마기 억압', color: '#a8304e', debuff: true },
+  // 최대 HP 를 깎는 마기 침식 중첩 (노멀부터)
+  magi_rot: { name: '마기 중독', color: '#2e0a3a', debuff: true },
 };
 
 /** 지금 걸린 버프들: 남은 시간 / 전체 시간 */
@@ -20,6 +22,7 @@ export function playerBuffs(p: PlayerState, enemies: readonly Enemy[] = []): { i
   if (p.buffT > 0) out.push({ id: 'haebang', t: p.buffT, max: HAEBANG_TIME });
   if (p.stunT > 0) out.push({ id: 'stun', t: p.stunT, max: GOLEM_AI.stunTime });
   if (p.slowT > 0) out.push({ id: 'slow', t: p.slowT, max: SLOW_DEBUFF.time });
+  if (Math.floor(p.rot) > 0) out.push({ id: 'magi_rot', t: 1, max: 1, level: Math.floor(p.rot) });
   // 마기 오라: 단계가 있는 동안 계속 (남은 시간 없음)
   const c = enemies.find(e => e.mob === 'true_corvus' && !e.dead && (e.aura ?? 0) > 0);
   if (c) {

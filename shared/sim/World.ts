@@ -132,7 +132,7 @@ export class World implements SkillWorld {
       id, name: data.name, data, stats, x, y: y - 46, w: 28, h: 46, vx: 0, vy: 0, face: 1,
       onGround: false, drop: 0, plat: null, hp: hp ?? stats.maxHp, mp: mp ?? stats.maxMp,
       cmd: emptyCommand(), potionCd: 0, warnCd: 0, action: null, cd: {}, lockT: 0, buffer: null,
-      lastHit: null, hits: 0, hitsT: 0, combo: 0, cbWindow: 0, invT: 0, downT: 0, hurt: 0, stunT: 0, slowT: 0, crouch: false, buffT: 0, chainArrow: null, ropeTo: null, mountCd: 0,
+      lastHit: null, hits: 0, hitsT: 0, combo: 0, cbWindow: 0, invT: 0, downT: 0, hurt: 0, stunT: 0, slowT: 0, rot: 0, hpCut: 0, crouch: false, buffT: 0, chainArrow: null, ropeTo: null, mountCd: 0,
     };
     this.players.set(id, p);
     // 동급생 (내 직업이 아닌 둘): 플레이어 뒤에
@@ -248,6 +248,7 @@ export class World implements SkillWorld {
     this.stepFeathers(dt);
     this.stepPillars(dt);
     this.stepShockwaves(dt);
+    this.stepCorvusRot(dt);
     this.stepTimers(dt);
     this.stepCoins(dt);
     const out = this.events;
@@ -408,7 +409,7 @@ export class World implements SkillWorld {
       // 쓰러짐: 쓰러져 있는 동안 무적 (몸통 접촉 무적이 아니라서 골렘 돌진도 막음)
       p.hp = 0;
       this.resetCombat(p);
-      p.downT = DOWN_TIME; p.invT = DOWN_TIME + 1; p.touchInv = false; p.stunT = 0; p.slowT = 0; p.hits = 0;
+      p.downT = DOWN_TIME; p.invT = DOWN_TIME + 1; p.touchInv = false; p.stunT = 0; p.slowT = 0; p.rot = 0; p.hpCut = 0; p.hits = 0;
     }
   }
 
@@ -1477,6 +1478,20 @@ export class World implements SkillWorld {
       const x = i === 0 && target ? cx(target) + (this.rng() * 2 - 1) * 120 : this.bounds.l + 40 + this.rng() * (this.bounds.r - this.bounds.l - 80);
       this.pillars.push({ x: Math.max(this.bounds.l + T.pillarW / 2, Math.min(this.bounds.r - T.pillarW / 2, x)), t: 0 });
       this.warn2({ x: x - T.pillarW / 2, y: (this.map.top ?? 0), w: T.pillarW, h: GROUND_Y - (this.map.top ?? 0) }, T.pillarWarn, '#9040ff', false);
+    }
+  }
+
+  /** 마기 침식 (노멀부터): 오라 안에서 중첩이 쌓이고 밖에서 줄어듦. 중첩만큼 최대 HP 가 줄어 현재 HP 도 그 위로는 못 올라감 */
+  private stepCorvusRot(dt: number) {
+    const R = TRUE_CORVUS.hpRot, cutMax = R.maxCut[this.difficulty ?? ''] ?? 0;
+    const boss = this.enemies.find(e => e.mob === 'true_corvus' && !e.dead);
+    for (const p of this.players.values()) {
+      const lv = boss?.aura ?? 0;
+      const inside = !!boss && lv > 0 && cutMax > 0 && p.downT <= 0 && this.inCorvusAura(boss, p);
+      if (inside) p.rot = Math.min(R.stackMax, p.rot + R.gain[lv] * dt);
+      else p.rot = Math.max(0, p.rot - R.decay * dt);
+      p.hpCut = cutMax * Math.floor(p.rot) / R.stackMax;
+      if (p.hpCut > 0 && p.downT <= 0) p.hp = Math.min(p.hp, Math.max(1, Math.round(p.stats.maxHp * (1 - p.hpCut))));
     }
   }
 

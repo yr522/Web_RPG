@@ -768,6 +768,26 @@ describe('「(진) 코르버스」 (1장 Q16, 2026-12-01)', () => {
       } else expect(hits).toBe(0);
     }
   });
+  it('마기 침식: 노멀부터 오라 안에서 중첩이 쌓여 최대 HP 가 줄고(노멀 30%·하드 50%), 밖에서 줄어듦. 스토리는 없음', () => {
+    for (const diff of ['story', 'normal', 'hard'] as const) {
+      const w = new World('reservoir', 7, diff);
+      const p = w.addPlayer('p', newSave('t', 'warrior', 'M'), 300);
+      const e = w.enemies.find(o => o.mob === 'true_corvus')!;
+      e.leapCd = 99; e.pillarT = 99; e.speed = 0;
+      p.invT = 9999; p.x = e.x - 100;
+      const max = p.stats.maxHp;
+      for (let i = 0; i < 10 / TICK; i++) { e.leapCd = 99; w.step(new Map()); p.x = e.x - 100; }
+      const cut = { story: 0, normal: 0.3, hard: 0.5 }[diff];
+      expect(p.rot).toBeGreaterThan(diff === 'story' ? -1 : 19);
+      if (diff === 'story') { expect(p.rot).toBe(0); expect(p.hpCut).toBe(0); continue; }
+      expect(p.hpCut).toBeCloseTo(cut, 2);
+      expect(p.hp).toBeLessThanOrEqual(Math.round(max * (1 - cut)));
+      // 오라 밖으로: 초당 줄어듦
+      for (let i = 0; i < 4 / TICK; i++) { e.leapCd = 99; w.step(new Map()); p.x = e.x - 600; }
+      expect(p.rot).toBeLessThan(13);
+      expect(p.hpCut).toBeLessThan(cut);
+    }
+  });
   it('HP 절반 아래로 → 2페이즈 (느려짐), 이야기로 깰 때만 컷신', () => {
     for (const coop of [false, true]) {
       const { w, e } = setup(coop);
