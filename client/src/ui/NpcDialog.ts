@@ -220,6 +220,7 @@ export class NpcDialog {
     opts.appendChild(el('button', 'opt', '⏩ 다음 시간대로', () => this.act({ type: 'debug', what: 'nextPhase' })));
     opts.appendChild(el('button', 'opt', '⬆️ 레벨 +1', () => this.act({ type: 'debug', what: 'levelUp' })));
     opts.appendChild(el('button', 'opt', '💰 골드 +1000', () => this.act({ type: 'debug', what: 'gold' })));
+    opts.appendChild(el('button', 'opt', '💍 개발자의 반지', () => this.act({ type: 'debug', what: 'devRing' })));
     opts.appendChild(el('button', 'opt', '📖 이야기 테스트 초기화', () => this.act({ type: 'debug', what: 'resetStory' })));
     body.appendChild(opts);
     panel.appendChild(body);

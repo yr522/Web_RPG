@@ -215,6 +215,8 @@ const ITEM_LIST = {
   golem_staff: { name: '마법 골렘의 스태프', kind: 'equip', desc: bonusText({ atk: 12, int: 2 }), icon: '🪄', part: 'weapon', bonus: { atk: 12, int: 2 }, grade: 'rare', cls: ['mage'], sell: 300 },
   golem_bow: { name: '마법 골렘의 활', kind: 'equip', desc: bonusText({ atk: 12, dex: 2 }), icon: '🏹', part: 'weapon', bonus: { atk: 12, dex: 2 }, grade: 'rare', cls: ['archer'], sell: 300 },
   golem_gloves: { name: '마법 골렘의 손', kind: 'equip', desc: bonusText({ atk: 3, def: 6 }), icon: '🧤', part: 'gloves', bonus: { atk: 3, def: 6 }, grade: 'rare', sell: 300 },
+  // 개발자 테스트 전용 (테스트용 기능 메뉴에서만 받음)
+  dev_ring: { name: '개발자의 반지', kind: 'equip', desc: bonusText({ atk: 99999, drop: 10000 }), icon: '💍', img: 'equipment/ring/gold_ring', part: 'ring', bonus: { atk: 99999, drop: 10000 } },
   test_ring: { name: '테스트 반지', kind: 'equip', desc: '모든 능력치 +1', icon: '💍', img: ARMOR_IMG, price: 200, bulk: [1], part: 'ring', bonus: { str: 1, dex: 1, int: 1 } },
 } satisfies Record<string, ItemDef>;
 

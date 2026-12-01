@@ -80,7 +80,7 @@ export type MenuAction =
   | { type: 'smithRepair'; uid: number }
   | { type: 'smithReroll'; uid: number }
   | { type: 'smithOptUp'; uid: number; slot: number }
-  | { type: 'debug'; what: 'nextPhase' | 'levelUp' | 'gold' | 'resetStory' };
+  | { type: 'debug'; what: 'nextPhase' | 'levelUp' | 'gold' | 'resetStory' | 'devRing' };
 
 export interface ActionResult {
   ok: boolean;
@@ -409,6 +409,7 @@ export function applyAction(s: SaveData, a: MenuAction, nowMs: number, rng: () =
         return { ok: true, msg: '이야기 초기화' };
       }
       if (a.what === 'nextPhase') { s.timeOffset += timeInfo(nowMs).remain + 50; return { ok: true }; }
+      if (a.what === 'devRing') return addItem(s, 'dev_ring') ? { ok: true, msg: '개발자의 반지' } : fail(BAG_FULL);
       if (a.what === 'gold') { s.gold += 1000; return { ok: true, msg: '+1000 G' }; }
       if (s.level >= MAX_LEVEL) return fail(`최대 레벨 (Lv ${MAX_LEVEL})`);
       return gainExp(s, expNeed(s.level) - s.exp);
