@@ -6,6 +6,7 @@ import { DEFENSE } from '../shared/data/classes';
 import { addItem, countItem, takeBagEntry, toggleEquip } from '../shared/rules/inventory';
 import { GROUND_Y } from '../shared/data/maps';
 import { ITEMS } from '../shared/data/items';
+import { playerBuffs } from '../shared/data/buffs';
 import { GATHER } from '../shared/data/gather';
 import { keySkill } from '../shared/rules/progress';
 import { repair } from '../shared/rules/gear';
@@ -638,6 +639,50 @@ describe('「(진) 코르버스」 (1장 Q16, 2026-12-01)', () => {
     expect(started).toBe(true);
     expect(top).toBeLessThan(y0 - 40);
     expect(hit).toBe(false);
+  });
+  describe('마기 오라 · 마기 실드', () => {
+    // 한 대 때려 본 피해 (코르버스에게 직접)
+    const hit = (w: World, p: PlayerState, e: Enemy) => {
+      const h0 = e.hp;
+      (w as unknown as { hitEnemy(e: Enemy, h: unknown): void }).hitEnemy(e, { owner: p, face: 1, coef: 1, elem: null, order: 0, chain: false, kb: 0, sm: 1, skill: 'basic' });
+      return h0 - e.hp;
+    };
+    it('버프 칸: 오라 안 = 마기 침식, 밖 = 마기 억압 (단계 표시), 오라가 꺼지면 없음', () => {
+      const { w, p, e } = setup();
+      w.step(new Map());
+      p.x = e.x - 100;
+      expect(playerBuffs(p, w.enemies).find(b => b.id === 'magi_in')?.level).toBe(3);
+      p.x = e.x - 600;
+      expect(playerBuffs(p, w.enemies).some(b => b.id === 'magi_out')).toBe(true);
+      e.aura = 0;
+      expect(playerBuffs(p, w.enemies).some(b => b.id.startsWith('magi'))).toBe(false);
+    });
+    it('오라 밖에서 때리면 피해가 줄고, 안에서는 그대로', () => {
+      const { w, p, e } = setup();
+      w.step(new Map());
+      expect(e.aura).toBe(3);
+      const avg = (x: number) => { let t = 0; for (let i = 0; i < 40; i++) { p.x = x; t += hit(w, p, e); } return t / 40; };
+      const inside = avg(e.x - 100), outside = avg(e.x - 500);
+      expect(outside / inside).toBeGreaterThan(0.4);
+      expect(outside / inside).toBeLessThan(0.62);
+    });
+    it('2페이즈: 실드가 생기고, 평소엔 조금씩, 탈진 중엔 크게 깎임. 실드가 줄면 오라 단계가 내려가고 0이면 해제', () => {
+      const { w, p, e } = setup();
+      e.hp = e.maxHp * 0.4;
+      w.step(new Map());
+      expect(e.phase).toBe(2);
+      expect(e.shield).toBe(1);
+      e.hp = e.maxHp * 0.4; e.pat = undefined; e.leap = 'none';
+      hit(w, p, e);
+      expect(e.shield!).toBeGreaterThan(0.95);
+      e.shield = 0.5; w.step(new Map()); expect(e.aura).toBe(2);
+      e.shield = 0.2; w.step(new Map()); expect(e.aura).toBe(1);
+      e.shield = 0; w.step(new Map()); expect(e.aura).toBe(0);
+      e.shield = 1; e.pat = 'tired'; e.phT = 5; e.leap = 'crouch';
+      const before = e.shield; hit(w, p, e);
+      expect(before - e.shield!).toBeGreaterThan(0.05);
+      w.step(new Map()); expect(e.aura).toBe(0);
+    });
   });
   it('HP 절반 아래로 → 2페이즈 (느려짐), 이야기로 깰 때만 컷신', () => {
     for (const coop of [false, true]) {
