@@ -1,7 +1,7 @@
 // 게임 판(World)을 화면 없이 돌려 보는 테스트: 드롭·줍기·방어력·던전 클리어
 import { describe, expect, it } from 'vitest';
 import { World, TICK } from '../shared/sim/World';
-import { MONSTERS } from '../shared/data/monsters';
+import { MONSTERS, TRUE_CORVUS } from '../shared/data/monsters';
 import { DEFENSE } from '../shared/data/classes';
 import { addItem, countItem, takeBagEntry, toggleEquip } from '../shared/rules/inventory';
 import { GROUND_Y } from '../shared/data/maps';
@@ -606,6 +606,14 @@ describe('폭풍부리 그레이븐 (1장 Q15, 2026-12-01)', () => {
   });
 });
 
+/** HP 를 깎아 2페이즈로: 전환 연출(무적) 동안 흘러간 이벤트를 모아 돌려줌 */
+function toP2(w: World, e: Enemy) {
+  e.hp = e.maxHp * 0.4;
+  const evs: { type: string }[] = [];
+  for (let i = 0; i < 6 / TICK && e.phase !== 2; i++) evs.push(...w.step(new Map()));
+  return evs;
+}
+
 describe('「(진) 코르버스」 (1장 Q16, 2026-12-01)', () => {
   const setup = (coop = false) => {
     const w = new World('reservoir', 7, 'story');
@@ -641,6 +649,8 @@ describe('「(진) 코르버스」 (1장 Q16, 2026-12-01)', () => {
     expect(hit).toBe(false);
   });
   describe('마기 오라 · 마기 실드', () => {
+    // 2페이즈로: HP 를 깎으면 전환 연출(무적) → 끝나면 2페이즈
+    // (아래 describe 밖에서도 쓰도록 맨 위 toP2 사용)
     // 한 대 때려 본 피해 (코르버스에게 직접)
     const hit = (w: World, p: PlayerState, e: Enemy) => {
       const h0 = e.hp;
@@ -668,8 +678,7 @@ describe('「(진) 코르버스」 (1장 Q16, 2026-12-01)', () => {
     });
     it('2페이즈: 실드가 생기고, 평소엔 조금씩, 탈진 중엔 크게 깎임. 실드가 줄면 오라 단계가 내려가고 0이면 해제', () => {
       const { w, p, e } = setup();
-      e.hp = e.maxHp * 0.4;
-      w.step(new Map());
+      toP2(w, e);
       expect(e.phase).toBe(2);
       expect(e.shield).toBe(1);
       e.hp = e.maxHp * 0.4; e.pat = undefined; e.leap = 'none';
@@ -684,12 +693,43 @@ describe('「(진) 코르버스」 (1장 Q16, 2026-12-01)', () => {
       w.step(new Map()); expect(e.aura).toBe(0);
     });
   });
+  it('2페이즈 전환 연출: 잠시 무적(HP 그대로)이다가 2페이즈, 그동안 오라는 그대로', () => {
+    const { w, p, e } = setup();
+    e.hp = e.maxHp * 0.4;
+    w.step(new Map());
+    expect(e.pat).toBe('transform');
+    expect(e.phase).toBe(1);
+    const lock = e.hp;
+    for (let i = 0; i < 1.5 / TICK; i++) { e.hp -= 500; w.step(new Map()); }
+    expect(e.hp).toBe(lock);
+    expect(e.phase).toBe(1);
+    for (let i = 0; i < 4 / TICK && e.phase !== 2; i++) w.step(new Map());
+    expect(e.phase).toBe(2);
+    expect(e.pat).toBeUndefined();
+    void p;
+  });
+  it('끌어당기기: 떨다가 점점 빨리 끌려감 (반대로 걸어도 끌려옴), 코앞에서 멈춤', () => {
+    const { w, p, e } = setup();
+    toP2(w, e);
+    e.pat = 'pull'; e.ph = 0; e.phT = TRUE_CORVUS.pullWindup; e.leap = 'crouch'; e.leapCd = 99;
+    p.x = e.x - 330;
+    const x0 = p.x;
+    const away = { ...emptyCommand(), move: -1 as const };
+    // 떠는 동안은 안 끌려감
+    for (let i = 0; i < (TRUE_CORVUS.pullWindup - 0.1) / TICK; i++) { e.pillarT = 99; w.step(new Map([[p.id, away]])); }
+    expect(e.pat).toBe('pull');
+    const d1 = Math.abs(p.x - x0);
+    for (let i = 0; i < 3 / TICK && e.pat === 'pull'; i++) { e.pillarT = 99; w.step(new Map([[p.id, away]])); }
+    expect(e.pat).toBeUndefined();
+    // 떠는 동안 계속 도망쳐 590 이나 벌어졌어도 (걸어서만 도망쳤다면 1000 넘게) 코앞 가까이 끌려옴
+    expect(Math.abs(p.x + p.w / 2 - (e.x + e.w / 2))).toBeLessThan(260);
+    void d1;
+  });
   it('HP 절반 아래로 → 2페이즈 (느려짐), 이야기로 깰 때만 컷신', () => {
     for (const coop of [false, true]) {
       const { w, e } = setup(coop);
       const sp = e.speed;
-      e.hp = e.maxHp * 0.4;
-      const evs = w.step(new Map());
+      const evs = toP2(w, e);
       expect(e.phase).toBe(2);
       expect(e.speed).toBeLessThan(sp);
       expect(evs.some(ev => ev.type === 'cutscene')).toBe(coop);
@@ -698,8 +738,7 @@ describe('「(진) 코르버스」 (1장 Q16, 2026-12-01)', () => {
   it('2페이즈: 마기 기둥이 솟고, 전설행동 파동은 점프로 피함 · 땅에 있으면 기절', () => {
     for (const jump of [false, true]) {
       const { w, p, e } = setup();
-      e.hp = e.maxHp * 0.4;
-      w.step(new Map());
+      toP2(w, e);
       e.pillarT = 99; e.legendT = 0; e.leapCd = 0;
       let stunned = false, legend = false;
       for (let i = 0; i < 8 / TICK; i++) {
@@ -715,8 +754,7 @@ describe('「(진) 코르버스」 (1장 Q16, 2026-12-01)', () => {
       expect(stunned).toBe(!jump);
     }
     const { w, p, e } = setup();
-    e.hp = e.maxHp * 0.4;
-    w.step(new Map());
+    toP2(w, e);
     e.legendT = 99; e.pillarT = 0; e.leapCd = 99;
     const hp0 = p.hp;
     for (let i = 0; i < 1.5 / TICK; i++) { e.leapCd = 99; e.legendT = 99; w.step(new Map()); if (w.pillars.length) { for (const pl of w.pillars) pl.x = p.x + p.w / 2; } }

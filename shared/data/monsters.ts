@@ -287,7 +287,11 @@ export const TRUE_CORVUS = {
   lungeHits: 3, lungeGap: 0.32,
   p2At: 0.5, p2Speed: 0.6, p2Windup: 0.8, p2Dmg: 1.25,
   pillarEvery: [2.5, 4] as const, pillarN: [1, 2] as const, pillarWarn: 0.9, pillarW: 70, pillarHpPct: 0.5, pillarLift: -820,
-  pullFrom: 340, pullCd: [8, 11] as const, pullWindup: 0.9, pullStop: 70,
+  pullFrom: 340, pullCd: [8, 11] as const, pullWindup: 1.1, pullStop: 70,
+  /** 끌어당기기: 손을 뻗고 떨다가(pullWindup) → pullDrag 초 동안 점점 빨리 끌려감 (px/s: 시작도 플레이어 걷는 속도(260)보다 빨라서 반대로 걸어도 끌려가고, 끝으로 갈수록 빨려듦) */
+  pullDrag: 1.8, pullV0: 280, pullV1: 900,
+  /** 1페이즈 → 2페이즈 전환 연출: 무적으로 마기가 일렁이며 오라가 붉게 변하는 시간 (초) */
+  p2Transform: 3.6,
   legendFirst: 6, legendEvery: [24, 30] as const, legendRun: 520, legendWindup: 1.2, legendRaise: 0.7, legendGap: 1.0,
   legendWaveSpeed: 900, legendHpPct: 0.45, legendStun: 2, legendTired: 3.5, legendBand: 40,
   /** 마기 오라 (원형, 반지름 auraR): 안 = 시야 디버프(비네팅), 밖 = 내가 주는 피해 감소 (단계별 auraOut[단계]). 1페이즈는 3단계 고정, 2페이즈는 마기 실드 남은 양으로 3·2·1단계 (0이면 해제), 탈진 중엔 꺼짐 */

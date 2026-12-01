@@ -1231,7 +1231,8 @@ export class World implements SkillWorld {
     if (isTrue) {
       e.phase ??= 1;
       e.aura = this.corvusAura(e);
-      if (e.phase === 1 && e.hp < e.maxHp * T.p2At) this.trueCorvusPhase2(e);
+      if (e.pat === 'transform') { this.stepTransform(e, dt); return; }
+      if (e.phase === 1 && e.hp < e.maxHp * T.p2At) { this.startTransform(e); return; }
       if (e.phase === 2) {
         this.stepPillarSpawn(e, dt);
         this.stepVolley(e, dt);
@@ -1344,6 +1345,30 @@ export class World implements SkillWorld {
     return !!p && checkCond(p.data, { quest: 'c1q16', state: 'active' });
   }
 
+  /** 2페이즈 전환 연출 시작: 잠시 무적, 하던 패턴·예고는 멈춤 (마기가 일렁이며 오라가 붉게 변함 — 그림은 클라이언트) */
+  private startTransform(e: Enemy) {
+    const T = TRUE_CORVUS;
+    e.pat = 'transform'; e.ph = 0; e.phT = T.p2Transform; e.leap = 'none'; e.vx = 0; e.stabs = 0;
+    e.lockHp = e.hp;
+    this.blades = [];
+    this.warns = this.warns.filter(w => !w.boss);
+    this.events.push({ type: 'shake', amount: 6 });
+    this.float(cx(e), e.y - 30, '!!', '#ff3030', 32, 1.5);
+  }
+
+  private stepTransform(e: Enemy, dt: number) {
+    const T = TRUE_CORVUS;
+    e.vx = 0; e.hp = e.lockHp ?? e.hp;
+    e.phT = (e.phT ?? 0) - dt;
+    const k = 1 - Math.max(0, e.phT) / T.p2Transform;
+    if (this.rng() < 0.5) this.events.push({ type: 'shake', amount: 2 + 4 * k });
+    if (e.phT > 0) return;
+    e.pat = undefined; e.lockHp = undefined;
+    this.fx({ kind: 'ring', x: cx(e), y: cy(e), color: '#ff2020', r0: 20, r1: T.auraR, life: 0.6 });
+    this.events.push({ type: 'shake', amount: 16 });
+    this.trueCorvusPhase2(e);
+  }
+
   /** (진) 코르버스 2페이즈 시작: 느려짐, 타이머. 이야기로 처음 깨는 중이면 컷신 (녹스의 외침 → 경비대·브람 합류) */
   private trueCorvusPhase2(e: Enemy) {
     const T = TRUE_CORVUS;
@@ -1431,15 +1456,24 @@ export class World implements SkillWorld {
     e.phT = (e.phT ?? 0) - dt;
     if (e.pat === 'pull') {
       e.vx = 0;
-      if (e.phT > 0) return;
-      // 손짓: 코앞까지 끌어당김 (피해 없음)
+      // 손을 뻗고 떠는 동안 (플레이어도 떨림 — 그림은 클라이언트)
+      if (e.ph === 0) {
+        if (e.phT > 0) return;
+        e.ph = 1; e.phT = T.pullDrag;
+      }
+      // 끌려감: 점점 빨라짐. 걷는 방향과 상관없이 코르버스 쪽으로 (코앞 pullStop 까지)
+      const prog = 1 - Math.max(0, e.phT) / T.pullDrag, v = T.pullV0 + (T.pullV1 - T.pullV0) * prog * prog;
+      let any = false;
       for (const p of this.players.values()) {
         if (p.data.riding || p.downT > 0) continue;
-        const d = Math.sign(cx(p) - cx(e)) || e.dir;
-        this.fx({ kind: 'line', x1: cx(p), y1: cy(p), x2: cx(e), y2: cy(e), color: '#b060ff', w: 4, life: 0.25 });
-        p.x = cx(e) + d * T.pullStop - p.w / 2; p.vx = 0;
+        const dist = cx(e) - cx(p), gap = Math.abs(dist) - T.pullStop;
+        if (gap <= 0) continue;
+        any = true;
+        p.x += Math.sign(dist) * Math.min(v * dt, gap);
         p.x = Math.max(this.bounds.l, Math.min(this.bounds.r - p.w, p.x));
+        this.fx({ kind: 'line', x1: cx(p), y1: cy(p), x2: cx(e), y2: cy(e), color: '#b060ff', w: 3, life: 0.12 });
       }
+      if (e.phT > 0 && any) return;
       e.pat = undefined; e.leap = 'none'; e.leapCd = this.range(CORVUS_AI.every);
       return;
     }
