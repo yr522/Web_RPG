@@ -945,7 +945,7 @@ export const MAP_BGM: Partial<Record<MapId, string>> = {
   // 메인스토리 1장 상부 (2026-11-30, 임시)
   swamp: 'MoonlightShadow',
   // 광산 안 전부 (2026-12-01 유저)
-  mine_entry: 'powerstation', mine_mid: 'powerstation', refinery: 'powerstation',
+  mine_entry: 'PowerStation', mine_mid: 'PowerStation', refinery: 'PowerStation',
   // 코르버스 전투: 아지트 안쪽 창고 · 지하 배수 저수조 (2026-12-01 유저)
   hideout_store: 'FinalFight', reservoir: 'FinalFight',
 };
