@@ -66,3 +66,18 @@ describe('노력형 스펙업', () => {
     expect(normalizeSave(s as SaveData).growth).toEqual({ pts: 0, stage: 0 });
   });
 });
+
+describe('시스템 로그: 퀘스트 보상·받은 물건', () => {
+  it('퀘스트를 보고하면 경험치·골드·아이템 줄이 남음', async () => {
+    const { reportQuest } = await import('../shared/rules/quests');
+    const { applyEffect } = await import('../shared/rules/story');
+    const s = newSave('t', 'warrior', 'M');
+    s.quests.bee2 = { active: true, counts: [3] };
+    for (let i = 0; i < 3; i++) applyEffect(s, { item: 'honeycomb', n: 1 });
+    const r = reportQuest(s, 'bee2');
+    expect(r.ok).toBe(true);
+    expect(r.logs?.map(l => l.text)).toEqual(['경험치 +300', '골드 +600', '맛있는 꿀 3개 획득']);
+    expect(applyEffect(s, { gold: 50 }).logs?.[0].text).toBe('골드 +50');
+    expect(applyEffect(s, { item: 'honey', n: 1 }).logs?.[0].text).toBe('꿀 획득');
+  });
+});

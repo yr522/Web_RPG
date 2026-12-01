@@ -125,17 +125,21 @@ export function reportQuest(s: SaveData, id: string): ActionResult {
   s.quests[id] = { active: false, counts: [], done: true, doneAt: s.quests[id]?.doneAt ?? ++s.questSeq, ...(q.daily ? { doneDay: s.dailyDay } : {}) };
   s.questPins = s.questPins.filter(p => p !== id);
   const parts: string[] = [];
+  const logs: { text: string; color?: string }[] = [];
   let res: ActionResult = { ok: true };
   const exp = typeof r.exp === 'function' ? r.exp(s.level) : r.exp;
-  if (exp) { res = gainExp(s, exp); parts.push(`EXP +${exp}`); }
-  if (r.gold) { s.gold += r.gold; parts.push(`+${r.gold} G`); }
-  for (const it of r.items ?? []) { addItem(s, it.id, it.n); parts.push(`${itemDef(it.id)?.name ?? it.id} ×${it.n}`); }
+  if (exp) { res = gainExp(s, exp); parts.push(`EXP +${exp}`); logs.push({ text: `경험치 +${exp}`, color: '#9ef0a0' }); }
+  if (r.gold) { s.gold += r.gold; parts.push(`+${r.gold} G`); logs.push({ text: `골드 +${r.gold}`, color: '#ffd84a' }); }
+  for (const it of r.items ?? []) { addItem(s, it.id, it.n); parts.push(`${itemDef(it.id)?.name ?? it.id} ×${it.n}`); logs.push({ text: itemLog(it.id, it.n) }); }
   // 다음 퀘스트 바로 받기
   let nextMsg: string | undefined;
   const next = q.next ?? (q.solo?.cls === s.cls ? q.solo.next : undefined);
   if (next) nextMsg = acceptQuest(s, next).msg;
-  return { ...res, ok: true, banner: res.banner ?? q.doneBanner ?? `퀘스트 완료!${parts.length ? ` ${parts.join(' · ')}` : ''}`, msg: nextMsg ?? res.msg };
+  return { ...res, ok: true, logs, banner: res.banner ?? q.doneBanner ?? `퀘스트 완료!${parts.length ? ` ${parts.join(' · ')}` : ''}`, msg: nextMsg ?? res.msg };
 }
+
+/** 시스템 로그의 아이템 획득 줄 (World 의 logItem 과 같은 모양) */
+export const itemLog = (id: string, n: number) => `${itemDef(id)?.name ?? id}${n > 1 ? ` ${n}개` : ''} 획득`;
 
 /** NPC 에게 안 가도 다 하면 바로 끝나는지 (auto, 또는 혼자 하는 직업) */
 export const isAuto = (s: SaveData, q: QuestDef) => !!q.auto || q.solo?.cls === s.cls;

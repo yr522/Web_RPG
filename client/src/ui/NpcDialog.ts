@@ -234,6 +234,7 @@ export class NpcDialog {
     opts.appendChild(el('button', 'opt', '🔥 노력치 +1000', () => this.act({ type: 'debug', what: 'growthPts' })));
     opts.appendChild(el('button', 'opt', '⏭️ 생일 준비 시작까지 건너뛰기', () => this.act({ type: 'debug', what: 'skipBirthdayStart' })));
     opts.appendChild(el('button', 'opt', '⏭️ 생일 준비 완료까지 건너뛰기', () => this.act({ type: 'debug', what: 'skipBirthdayDone' })));
+    opts.appendChild(el('button', 'opt', '⏭️ 메인스토리 1장 끝까지 건너뛰기', () => this.act({ type: 'debug', what: 'skipChapter1' })));
     opts.appendChild(el('button', 'opt', '📖 이야기 테스트 초기화', () => this.act({ type: 'debug', what: 'resetStory' })));
     body.appendChild(opts);
     panel.appendChild(body);
