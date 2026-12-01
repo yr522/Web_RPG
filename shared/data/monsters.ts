@@ -310,13 +310,20 @@ export const TRUE_CORVUS = {
   legendFirst: 6, legendEvery: [24, 30] as const, legendRun: 520, legendWindup: 2.2, legendRaise: 0.8, legendGap: 1.8,
   /** 전설행동 시작: 허공에 떠올랐다가(legendFloat 초, legendLift px) 텔레포트하듯 맵 양 끝 중 랜덤 한쪽으로 */
   legendFloat: 1.0, legendLift: 50,
-  legendWaveSpeed: 900, legendHpPct: 0.45, legendStun: 2, legendTired: 3.5, legendBand: 40,
+  legendWaveSpeed: 900, legendHpPct: 0.45, legendStun: 2, legendTired: 7,
+  /** 전설행동 내려찍기 횟수 (노멀부터 3번, 그 아래는 2번) */
+  legendWaves: 2, legendWavesExtra: 3, legendBand: 40,
   /** 마기 오라 (원형, 반지름 auraR): 안 = 시야 디버프(비네팅), 밖 = 내가 주는 피해 감소 (단계별 auraOut[단계]). 1페이즈는 3단계 고정, 2페이즈는 마기 실드 남은 양으로 3·2·1단계 (0이면 해제), 탈진 중엔 꺼짐 */
   auraR: 340, auraOut: [0, 0.2, 0.35, 0.5] as const,
   /** 마기 침식 (노멀부터, 오라 안): 오라 안에 있으면 초당 gain[오라 단계] 중첩이 쌓임 (최대 stackMax), 오라 밖이면 초당 decay 줄어듦 (코르버스가 탈진한 동안은 어디서든 decayTired). 가득 쌓이면 최대 HP 가 maxCut 만큼 줄어듦 (단계와 상관없이 같음, 중첩 비례) */
-  hpRot: { stackMax: 20, gain: [0, 1, 2, 3] as const, decay: 2, decayTired: 6, maxCut: { normal: 0.3, hard: 0.5 } as Partial<Record<string, number>> },
+  hpRot: { stackMax: 20, gain: [0, 1, 2, 3] as const, decay: 2, decayTired: 6, maxCut: { normal: 0.3, hard: 0.5 } as Partial<Record<string, number>>,
+    /** 하드 전용: 쌓이는 속도는 느리고(gainMul) 풀리는 속도는 빠르며(decay), 20중첩이 되면 코르버스가 초당 최대 HP healPct 만큼 자힐 → 오락가락하며 20중첩을 막아야 함 */
+    hard: { gainMul: 0.6, decay: 4, healPct: 0.004 } },
   /** 마기 실드 (2페이즈부터): 내 공격 1번당 줄어드는 양 (0~1), 탈진 중엔 shieldHitTired. 다음 전설행동 시작 때 가득 참 */
   shieldHit: 0.012, shieldHitTired: 0.1,
+  /** 대흡입 (노멀부터 새 패턴, 끌어당기기와 별개): 손 뻗어 떨기(vortexWindup) → vortexDrag 초 동안 길게 점점 빨려듦 (vortexV0 → vortexV1 px/s, 코앞 pullStop 까지) →
+   *  빠져나갈 틈 vortexGap 초 (앞·뒤 예고) → 코르버스 앞뒤로 각 vortexW × vortexH 범위 공격 (점프·이동으로 피함). 쿨 vortexEvery 초 */
+  vortexEvery: [18, 24] as const, vortexWindup: 1.2, vortexDrag: 3.2, vortexV0: 200, vortexV1: 640, vortexGap: 1.0, vortexW: 190, vortexH: 100, vortexDmg: 70,
   volleyEvery: 15, volleyRoot: 2, volleyDmg: 600, cutStagger: 2.5,
 };
 

@@ -136,7 +136,7 @@ export interface Enemy extends Body {
   /** 이번 틱에 소용돌이에 끌려감 (스스로 움직이지 않음) */
   pulled: boolean;
   /** 보스 패턴 (골렘: 내려치기 / 돌진) */
-  pat?: 'slam' | 'charge' | 'quake' | 'slash' | 'lunge' | 'boom' | 'peck' | 'dive' | 'feather' | 'gust' | 'pull' | 'legend' | 'tired' | 'transform';
+  pat?: 'slam' | 'charge' | 'quake' | 'slash' | 'lunge' | 'boom' | 'peck' | 'dive' | 'feather' | 'gust' | 'pull' | 'legend' | 'tired' | 'transform' | 'vortex';
   /** 그레이븐: 지난 패턴, 패턴 안 단계·시간, 급강하 자리, 쏜 깃털 수 */
   lastPat?: string;
   ph?: number;
@@ -160,6 +160,10 @@ export interface Enemy extends Body {
   boomT?: number;
   /** 전설행동 시작 때 떠오른 높이 (px, 그림만) */
   lift?: number;
+  /** 대흡입 쿨 · 전설행동 내려찍은 횟수 · 침식 자힐 표시 타이머 */
+  vortexT?: number;
+  hitN?: number;
+  healT?: number;
   /** 2페이즈 전환 연출 중 지킬 HP (무적) */
   lockHp?: number;
   rooted?: number;
