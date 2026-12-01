@@ -696,7 +696,7 @@ export class GameScene extends Phaser.Scene implements Stage {
       for (const w of this.cart.wheels) w.setRotation((px + me.w / 2) / (WHEEL_D * CART_PX / 2) * (me.face < 0 ? -1 : 1));
     }
     // 코르버스에게 끌려가는 중: 떨림 (손 뻗는 동안 크게, 끌려가는 동안 작게)
-    const puller = session.world.enemies.find(o => o.mob === 'true_corvus' && o.pat === 'pull');
+    const puller = session.world.enemies.find(o => o.mob === 'true_corvus' && (o.pat === 'pull' || (o.pat === 'vortex' && (o.ph ?? 0) < 2)));
     const tremble = puller && !riding ? (puller.ph === 0 ? 3 : 1.6) * Math.sin(this.time.now / 17) : 0;
     this.player.update(dt, me, px + me.w / 2 + lunge + tremble, py + me.h - (riding ? CART_SEAT : 0));
     // 텔레포트로 사라진 동안은 안 보임
@@ -1330,8 +1330,8 @@ export class GameScene extends Phaser.Scene implements Stage {
     for (const pl of world.pillars) {
       const k = pl.t - TRUE_CORVUS.pillarWarn;
       if (k < 0) continue;
-      // 솟았다가 pillarStay 초 서 있고 마지막 0.4초에 사라짐
-      const a = Math.min(1, (TRUE_CORVUS.pillarStay - k) / 0.4), w = TRUE_CORVUS.pillarW, h = Math.min(1, k / 0.08) * 380;
+      // 솟는 순간 번쩍하고 pillarStay 초 동안 사라짐
+      const a = 1 - k / TRUE_CORVUS.pillarStay, w = TRUE_CORVUS.pillarW, h = Math.min(1, k / 0.08) * 380;
       g.fillStyle(0x2a0a3a, 0.85 * a).fillRect(pl.x - w / 2, GROUND_Y - h, w, h);
       g.fillStyle(0x9040ff, 0.5 * a).fillRect(pl.x - w / 4, GROUND_Y - h, w / 2, h);
     }
@@ -1642,6 +1642,7 @@ export class GameScene extends Phaser.Scene implements Stage {
     if (e.pat === 'tired') st.mode = 'tired';
     else if (e.pat === 'transform') st.mode = 'cast';
     else if (e.pat === 'pull') { st.mode = 'pull'; st.p = e.ph ?? 0; }
+    else if (e.pat === 'vortex') { st.mode = (e.ph ?? 0) < 2 ? 'pull' : 'cast'; st.p = (e.ph ?? 0) === 0 ? 0 : 1; }
     else if (e.pat === 'legend') st.mode = Math.abs(e.vx) > 1 ? 'walk' : 'cast';
     else if (e.pat === 'slash') { st.mode = e.leap === 'crouch' ? 'slashWind' : 'slashHit'; st.p = left(e.leap === 'crouch' ? A.slashWindup * slow : A.slashRecover); }
     else if (e.pat === 'boom') { st.mode = e.leap === 'crouch' ? 'boomWind' : 'boomThrow'; st.p = left(e.leap === 'crouch' ? A.boomWindup * slow : A.boomRecover); blade = e.leap === 'crouch'; }

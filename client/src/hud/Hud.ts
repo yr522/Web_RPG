@@ -143,7 +143,7 @@ export class Hud {
     bottom.appendChild(top);
 
     const bars = h('div', 'bars');
-    this.els.hp = bars.appendChild(h('div', 'bar hp', '<i></i><b></b>'));
+    this.els.hp = bars.appendChild(h('div', 'bar hp', '<i></i><u></u><b></b>'));
     this.els.mp = bars.appendChild(h('div', 'bar mp', '<i></i><b></b>'));
     bottom.appendChild(bars);
 
@@ -399,6 +399,8 @@ export class Hud {
     const hpTxt = `${Math.ceil(p.hp)} / ${st.maxHp}`;
     this.set('hpW', this.els.hp.querySelector('i')!, 'width', `${(100 * p.hp / st.maxHp).toFixed(2)}%`);
     this.set('hpT', this.els.hp.querySelector('b')!, 'text', hpTxt);
+    // 마기 침식으로 줄어든 최대 HP: 바 오른쪽 끝이 어둡게 막힘
+    this.set('hpCut', this.els.hp.querySelector('u')!, 'width', `${(100 * p.hpCut).toFixed(2)}%`);
     this.set('mpW', this.els.mp.querySelector('i')!, 'width', `${(100 * p.mp / st.maxMp).toFixed(2)}%`);
     this.set('mpT', this.els.mp.querySelector('b')!, 'text', `${Math.floor(p.mp)} / ${st.maxMp}`);
 

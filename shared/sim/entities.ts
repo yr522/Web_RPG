@@ -74,6 +74,9 @@ export interface PlayerState extends Body {
   stunT: number;
   /** 둔화 남은 시간 (꿀 슬라임 점액): 걷는 속도가 느려짐 */
   slowT: number;
+  /** (진) 코르버스 마기 침식 중첩 (노멀부터, 소수 포함) · 그로 인해 줄어든 최대 HP 비율 0~1 */
+  rot: number;
+  hpCut: number;
   /** 지금 무적(invT)이 몸통 접촉으로 생긴 것 (보스 패턴은 이 무적을 무시) */
   touchInv?: boolean;
   /** 마력 해방 남은 시간 */
@@ -133,7 +136,7 @@ export interface Enemy extends Body {
   /** 이번 틱에 소용돌이에 끌려감 (스스로 움직이지 않음) */
   pulled: boolean;
   /** 보스 패턴 (골렘: 내려치기 / 돌진) */
-  pat?: 'slam' | 'charge' | 'quake' | 'slash' | 'lunge' | 'boom' | 'peck' | 'dive' | 'feather' | 'gust' | 'pull' | 'legend' | 'tired' | 'transform';
+  pat?: 'slam' | 'charge' | 'quake' | 'slash' | 'lunge' | 'boom' | 'peck' | 'dive' | 'feather' | 'gust' | 'pull' | 'legend' | 'tired' | 'transform' | 'vortex';
   /** 그레이븐: 지난 패턴, 패턴 안 단계·시간, 급강하 자리, 쏜 깃털 수 */
   lastPat?: string;
   ph?: number;
@@ -157,6 +160,10 @@ export interface Enemy extends Body {
   boomT?: number;
   /** 전설행동 시작 때 떠오른 높이 (px, 그림만) */
   lift?: number;
+  /** 대흡입 쿨 · 전설행동 내려찍은 횟수 · 침식 자힐 표시 타이머 */
+  vortexT?: number;
+  hitN?: number;
+  healT?: number;
   /** 2페이즈 전환 연출 중 지킬 HP (무적) */
   lockHp?: number;
   rooted?: number;

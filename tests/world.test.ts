@@ -743,26 +743,113 @@ describe('「(진) 코르버스」 (1장 Q16, 2026-12-01)', () => {
     }
     expect(ends.size).toBeGreaterThanOrEqual(1);
   });
-  it('마기 기둥: 3초 서 있고, 기둥마다 한 번만 맞음 · 날아오르는 높이는 코르버스 키 안팎', () => {
-    const { w, p, e } = setup();
-    toP2(w, e);
-    e.pillarT = 99; e.legendT = 99; e.leapCd = 99;
-    const T = TRUE_CORVUS;
-    p.x = 400; p.invT = 0;
-    (w as unknown as { pillars: { x: number; t: number }[] }).pillars.push({ x: 1000, t: 0 });
-    let top = p.y;
-    for (let i = 0; i < (T.pillarWarn + 2.5) / TICK; i++) { e.pillarT = 99; w.step(new Map()); }
-    expect(w.pillars.length).toBe(1);
-    p.x = 1000 - p.w / 2; p.invT = 0; p.y = GROUND_Y - p.h; p.vy = 0;
-    const hp0 = p.hp, y0 = p.y;
-    let hits = 0;
-    for (let i = 0; i < 0.35 / TICK; i++) { e.pillarT = 99; const h = p.hp; w.step(new Map()); if (p.hp < h) hits++; top = Math.min(top, p.y); }
-    expect(hits).toBe(1);
-    expect(p.hp).toBeLessThan(hp0);
-    expect(y0 - top).toBeLessThan(MONSTERS.true_corvus.h * 1.25);
-    expect(y0 - top).toBeGreaterThan(MONSTERS.true_corvus.h * 0.6);
-    for (let i = 0; i < 1 / TICK; i++) { e.pillarT = 99; w.step(new Map()); }
-    expect(w.pillars.length).toBe(0);
+  it('마기 기둥은 일발형: 솟는 순간 그 자리에 있으면 한 번 맞고 코르버스 키 안팎으로 뜸, 피하면 안 맞음, 곧 사라짐', () => {
+    for (const stay of [true, false]) {
+      const { w, p, e } = setup();
+      toP2(w, e);
+      e.pillarT = 99; e.legendT = 99; e.leapCd = 99;
+      const T = TRUE_CORVUS;
+      p.invT = 0; p.x = 1000 - p.w / 2; p.y = GROUND_Y - p.h; p.vy = 0;
+      (w as unknown as { pillars: { x: number; t: number }[] }).pillars.push({ x: 1000, t: 0 });
+      const hp0 = p.hp, y0 = p.y;
+      let top = p.y, hits = 0;
+      for (let i = 0; i < (T.pillarWarn + 0.6) / TICK; i++) {
+        e.pillarT = 99; e.legendT = 99; e.leapCd = 99;
+        if (!stay && i * TICK < T.pillarWarn - 0.1) p.x = 300;
+        const h = p.hp; w.step(new Map()); if (p.hp < h) hits++;
+        top = Math.min(top, p.y);
+      }
+      expect(w.pillars.length).toBe(0);
+      if (stay) {
+        expect(hits).toBe(1);
+        expect(p.hp).toBeLessThan(hp0);
+        expect(y0 - top).toBeLessThan(MONSTERS.true_corvus.h * 1.25);
+        expect(y0 - top).toBeGreaterThan(MONSTERS.true_corvus.h * 0.6);
+      } else expect(hits).toBe(0);
+    }
+  });
+  it('마기 침식: 노멀부터 오라 안에서 중첩이 쌓여 최대 HP 가 줄고(노멀 30%·하드 50%), 밖에서 줄어듦. 스토리는 없음', () => {
+    for (const diff of ['story', 'normal', 'hard'] as const) {
+      const w = new World('reservoir', 7, diff);
+      const p = w.addPlayer('p', newSave('t', 'warrior', 'M'), 300);
+      const e = w.enemies.find(o => o.mob === 'true_corvus')!;
+      e.leapCd = 99; e.pillarT = 99; e.speed = 0;
+      p.invT = 9999; p.x = e.x - 100;
+      const max = p.stats.maxHp;
+      for (let i = 0; i < 14 / TICK; i++) { e.leapCd = 99; w.step(new Map()); p.x = e.x - 100; }
+      const cut = { story: 0, normal: 0.3, hard: 0.5 }[diff];
+      expect(p.rot).toBeGreaterThan(diff === 'story' ? -1 : 19);
+      if (diff === 'story') { expect(p.rot).toBe(0); expect(p.hpCut).toBe(0); continue; }
+      expect(p.hpCut).toBeCloseTo(cut, 2);
+      expect(p.hp).toBeLessThanOrEqual(Math.round(max * (1 - cut)));
+      // 오라 밖으로: 초당 줄어듦
+      for (let i = 0; i < 4 / TICK; i++) { e.leapCd = 99; w.step(new Map()); p.x = e.x - 600; }
+      expect(p.rot).toBeLessThan(13);
+      expect(p.hpCut).toBeLessThan(cut);
+      // 코르버스가 탈진하면 훨씬 빨리 풀림
+      p.rot = 20; e.pat = 'tired'; e.phT = 99; e.leap = 'crouch';
+      for (let i = 0; i < 2 / TICK; i++) { e.pat = 'tired'; e.phT = 99; w.step(new Map()); p.x = e.x - 600; }
+      expect(p.rot).toBeLessThan(10);
+    }
+  });
+  it('하드: 침식 20중첩이면 코르버스가 자힐, 노멀은 자힐 없음', () => {
+    for (const diff of ['normal', 'hard'] as const) {
+      const w = new World('reservoir', 7, diff);
+      const p = w.addPlayer('p', newSave('t', 'warrior', 'M'), 300);
+      const e = w.enemies.find(o => o.mob === 'true_corvus')!;
+      e.leapCd = 99; e.pillarT = 99; e.speed = 0; p.invT = 9999; p.rot = 20;
+      e.hp = e.maxHp * 0.8;
+      const h0 = e.hp;
+      for (let i = 0; i < 3 / TICK; i++) { e.leapCd = 99; p.x = e.x - 100; p.rot = 20; w.step(new Map()); }
+      if (diff === 'hard') expect(e.hp).toBeGreaterThan(h0 + e.maxHp * 0.004 * 2); else expect(e.hp).toBe(h0);
+    }
+  });
+  it('전설행동 내려찍기: 노멀부터 3번(스토리·이지 2번), 탈진은 7초', () => {
+    for (const [diff, n] of [['story', 2], ['normal', 3]] as const) {
+      const w = new World('reservoir', 7, diff);
+      const p = w.addPlayer('p', newSave('t', 'warrior', 'M'), 300);
+      const e = w.enemies.find(o => o.mob === 'true_corvus')!;
+      p.invT = 9999; p.hp = p.stats.maxHp = 1e9;
+      e.hp = e.maxHp * 0.4;
+      for (let i = 0; i < 6 / TICK && e.phase !== 2; i++) w.step(new Map());
+      e.legendT = 0; e.leapCd = 0; e.pillarT = 99; e.pat = undefined; e.leap = 'none';
+      let waves = 0, prev = 0, tired = 0;
+      for (let i = 0; i < 40 / TICK; i++) {
+        e.pillarT = 99; e.volleyT = 99; w.step(new Map()); p.x = 20;
+        if (w.shockwaves.length > prev) waves += w.shockwaves.length - prev;
+        prev = w.shockwaves.length;
+        if (e.pat === 'tired') tired += TICK;
+        if (waves >= n && !e.pat) break;
+      }
+      expect(waves).toBe(n);
+      expect(tired).toBeGreaterThan(6.5);
+    }
+  });
+  it('대흡입(노멀부터): 길게 끌려오고, 틈이 있다가, 앞뒤 범위 공격. 스토리는 안 씀', () => {
+    for (const diff of ['story', 'normal'] as const) {
+      const w = new World('reservoir', 7, diff);
+      const p = w.addPlayer('p', newSave('t', 'warrior', 'M'), 300);
+      const e = w.enemies.find(o => o.mob === 'true_corvus')!;
+      p.invT = 0; p.hp = p.stats.maxHp = 1e9; e.speed = 0;
+      e.hp = e.maxHp * 0.4;
+      for (let i = 0; i < 6 / TICK && e.phase !== 2; i++) w.step(new Map());
+      e.vortexT = 0; e.legendT = 999; e.pullT = 999; e.leapCd = 0; e.pillarT = 99; e.pat = undefined; e.leap = 'none';
+      p.x = e.x - 330;
+      let started = false, closest = 999, hit = 0, ph2 = 0;
+      for (let i = 0; i < 9 / TICK; i++) {
+        e.pillarT = 99; e.volleyT = 99; e.legendT = 999;
+        if (e.pat === 'vortex') { started = true; if (e.ph === 2) ph2 += TICK; }
+        if (started && e.pat === 'vortex' && e.ph === 2 && ph2 < 0.1) p.invT = 0;
+        const h = p.hp; w.step(new Map()); if (p.hp < h) hit++;
+        if (e.pat === 'vortex') closest = Math.min(closest, Math.abs(p.x + p.w / 2 - (e.x + e.w / 2)));
+        if (started && !e.pat) break;
+      }
+      if (diff === 'story') { expect(started).toBe(false); continue; }
+      expect(started).toBe(true);
+      expect(closest).toBeLessThan(TRUE_CORVUS.pullStop + 10);
+      expect(ph2).toBeGreaterThan(0.8);
+      expect(hit).toBeGreaterThan(0);
+    }
   });
   it('HP 절반 아래로 → 2페이즈 (느려짐), 이야기로 깰 때만 컷신', () => {
     for (const coop of [false, true]) {
