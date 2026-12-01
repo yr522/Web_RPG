@@ -6,6 +6,7 @@ import { DEFENSE } from '../shared/data/classes';
 import { addItem, countItem, takeBagEntry, toggleEquip } from '../shared/rules/inventory';
 import { GROUND_Y } from '../shared/data/maps';
 import { ITEMS } from '../shared/data/items';
+import { playerBuffs } from '../shared/data/buffs';
 import { GATHER } from '../shared/data/gather';
 import { keySkill } from '../shared/rules/progress';
 import { repair } from '../shared/rules/gear';
@@ -646,6 +647,16 @@ describe('「(진) 코르버스」 (1장 Q16, 2026-12-01)', () => {
       (w as unknown as { hitEnemy(e: Enemy, h: unknown): void }).hitEnemy(e, { owner: p, face: 1, coef: 1, elem: null, order: 0, chain: false, kb: 0, sm: 1, skill: 'basic' });
       return h0 - e.hp;
     };
+    it('버프 칸: 오라 안 = 마기 침식, 밖 = 마기 억압 (단계 표시), 오라가 꺼지면 없음', () => {
+      const { w, p, e } = setup();
+      w.step(new Map());
+      p.x = e.x - 100;
+      expect(playerBuffs(p, w.enemies).find(b => b.id === 'magi_in')?.level).toBe(3);
+      p.x = e.x - 600;
+      expect(playerBuffs(p, w.enemies).some(b => b.id === 'magi_out')).toBe(true);
+      e.aura = 0;
+      expect(playerBuffs(p, w.enemies).some(b => b.id.startsWith('magi'))).toBe(false);
+    });
     it('오라 밖에서 때리면 피해가 줄고, 안에서는 그대로', () => {
       const { w, p, e } = setup();
       w.step(new Map());

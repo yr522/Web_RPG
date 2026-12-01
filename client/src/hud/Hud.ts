@@ -378,18 +378,20 @@ export class Hud {
     this.set('potMp', this.els.potMp.querySelector('b')!, 'text', String(potionIds('mp').reduce((n, id) => n + countItem(save, id), 0)));
 
     // 버프·디버프: 없으면 아무것도 없음, 새로 걸리면 뒤에 붙음, 끝나면 빠짐
-    const buffs = playerBuffs(p);
+    const buffs = playerBuffs(p, s.world.enemies);
     for (const [id, el] of this.buffEls) if (!buffs.some(b => b.id === id)) { el.remove(); this.buffEls.delete(id); }
     for (const b of buffs) {
       let el = this.buffEls.get(b.id);
       if (!el) {
         const def = BUFFS[b.id];
-        el = h('div', `buff${def.debuff ? ' debuff' : ''}`, '<i></i>');
+        el = h('div', `buff${def.debuff ? ' debuff' : ''}`, '<i></i><b></b>');
         el.style.background = def.color;
         el.title = def.name;
         this.els.buffs.appendChild(el);
         this.buffEls.set(b.id, el);
       }
+      // 단계가 있는 것(마기 오라): 칸 안에 단계 숫자, 이름에도 단계
+      if (b.level) { this.set(`bl${b.id}`, el.querySelector('b')!, 'text', String(b.level)); el.title = `${BUFFS[b.id].name} ${b.level}단계`; }
       // 지나간 시간만큼 위에서부터 어둡게
       (el.firstChild as HTMLElement).style.height = `${(100 * (1 - b.t / b.max)).toFixed(1)}%`;
     }

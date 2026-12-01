@@ -133,6 +133,7 @@ html.mobile { --gx: 0px; --gy: 0px; --gw: 100vw; --gh: 100vh; }
 .buff { width: max(16px, 30 * var(--u)); height: max(16px, 30 * var(--u)); border-radius: 3px; background: var(--c-brown); }
 .buff { position: relative; overflow: hidden; border: 1px solid rgba(255,255,255,.7); }
 .buff.debuff { border-color: #ff6b6b; }
+.buff b { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: max(10px, 17 * var(--u)); font-weight: 900; color: #fff; text-shadow: 0 1px 2px #000, 0 0 3px #000; z-index: 1; }
 .buff i { position: absolute; left: 0; top: 0; width: 100%; background: rgba(0,0,0,.55); }
 
 /* 포션 */
