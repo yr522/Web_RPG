@@ -1072,6 +1072,8 @@ export const TALK_NPCS: Record<string, TalkNpcDef> = {
   hideout_crow: { name: '까마귀', icon: '🐦‍⬛', look: 'canyon_crow', dialogue: [{ line: '까악.' }] },
   crow_shop: { name: '까마귀', icon: '🐦‍⬛', look: 'canyon_crow', dialogue: [{ line: '까악.' }, { open: 'npcShop' }] },
   // ---- Q14 안쪽 창고 (컷신에만 말함) ----
+  // 흑화 후 코르버스 (대사 화자만, 그림 corvus_after)
+  corvus_dark: { name: '코르버스', icon: '🐦‍⬛', dialogue: [] },
   // 까마귀단 두목 코르버스 (녹스의 아버지). 싸울 때는 몬스터 corvus_x
   corvus: { name: '코르버스', icon: '🐦‍⬛', tint: 0x4a3a52, scale: 2, dialogue: [] },
   // 교단 「심연의 순례자」 여성 사제 베일. 그림자 속 목소리(veil_voice)로 먼저
@@ -1264,17 +1266,17 @@ export const TALK_NPCS: Record<string, TalkNpcDef> = {
       ], { quest: 'c1q14', state: 'active' }),
       chunk('c1_sc', 1, [
         { line: '……어머나. 아드님이 당신의 힘을 빼앗으려 하네요, 코르버스 씨. 지금 놓치면 두 번 다시 기회는 없을 텐데.', who: 'veil_voice' },
-        { line: '닥쳐…… 닥쳐……! 이건 내 거다……!', who: 'corvus' },
+        { line: '닥쳐…… 닥쳐……! 이건 내 거다……!', who: 'corvus_dark' },
       ], { quest: 'c1q14', state: 'active' }),
       chunk('c1_sc', 2, [
         { line: '아버지!!', who: 'nox' },
-        { line: '비켜라, 녹스! 네놈도…… 그 애송이들도…… 내 앞길을 막는 놈은 전부……!!', who: 'corvus' },
+        { line: '비켜라, 녹스! 네놈도…… 그 애송이들도…… 내 앞길을 막는 놈은 전부……!!', who: 'corvus_dark' },
         { line: '……저 검은 기운, 보통 마력이 아니야. 조심해!', who: 'cls:warrior' },
         { line: '(……이 느낌. 입학식 날 훈련실 인형에서 흘러나오던 것과 똑같아.)', who: 'player', cls: ['warrior'] },
       ], { quest: 'c1q14', state: 'active' }),
       // ---- Q14: 코르버스를 쓰러뜨린 뒤 (c1_store_end, 토막 c1_se) ----
       chunk('c1_se', 0, [
-        { line: '크윽…… 이, 이럴 리가 없는데…… 아직…… 덜 섞여서……!', who: 'corvus' },
+        { line: '크윽…… 이, 이럴 리가 없는데…… 아직…… 덜 섞여서……!', who: 'corvus_dark' },
       ], { quest: 'c1q14', state: 'ready' }),
       chunk('c1_se', 1, [
         { line: '녹스! 방금 그 소리 뭐야?! ……두목?!', who: 'bram' },
@@ -1283,7 +1285,7 @@ export const TALK_NPCS: Record<string, TalkNpcDef> = {
         { line: '두목. 나요, 브람. ……그거 내려놓읍시다. 요 몇 달 두목 이상해진 거, 다들 알면서 말 못 했어. 이제 그만해요.', who: 'bram' },
         { line: '상회 놈들 없어도 돼요, 두목! 예전처럼 우리끼리 하면 되잖아!', who: 'crow_folded' },
         { line: '두목…… 도련님 우는 거 처음 봐요. 제발요.', who: 'crow_young' },
-        { line: '……너희…… 나는…… 나는…….', who: 'corvus' },
+        { line: '……너희…… 나는…… 나는…….', who: 'corvus_dark' },
       ], { quest: 'c1q14', state: 'ready' }),
       chunk('c1_se', 2, [
         { line: '어머나, 감동적인 장면이네요. 하지만 곤란해요. 그릇이 아직 덜 익었는데, 여기서 식어 버리면 안 되거든요.', who: 'veil' },
@@ -1296,7 +1298,7 @@ export const TALK_NPCS: Record<string, TalkNpcDef> = {
       chunk('c1_se', 4, [
         { line: '녹스!!', who: 'bram' },
         { line: '……아버지……!', who: 'nox' },
-        { line: '…………힘…… 힘이…… 필요해…….', who: 'corvus' },
+        { line: '…………힘…… 힘이…… 필요해…….', who: 'corvus_dark' },
       ], { quest: 'c1q14', state: 'ready' }),
       chunk('c1_se', 5, [
         { line: '저, 저건 공간 왜곡 파동?! 고대 유물을 강제로 깨뜨려서 차원문을 열었어!', who: 'cls:mage' },
@@ -1370,7 +1372,7 @@ export const TALK_NPCS: Record<string, TalkNpcDef> = {
       // ---- Q16: 이긴 뒤 (c1_true_end 토막 c1_te, 검사 c1_tw, 직업별 c1_tb) ----
       chunk('c1_te', 0, [
         { line: '아버지! 정신 드세요?!', who: 'nox' },
-        { line: '……녹스……냐…… 내가…… 무슨 짓을…….', who: 'corvus' },
+        { line: '……녹스……냐…… 내가…… 무슨 짓을…….', who: 'corvus_dark' },
       ], { quest: 'c1q16', state: 'ready' }),
       chunk('c1_tw', 0, [
         { line: '(……방금 그게, 내 안으로……? 몸이 뜨거워…….)', who: 'player' },
