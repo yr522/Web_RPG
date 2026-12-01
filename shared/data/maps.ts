@@ -168,10 +168,10 @@ const HALL_ARCH_X = 499;
 const HALL_DORM_X = 1346;
 /** 마법 학교 맵 오른쪽 끝: 마을 가는 포탈 (예전 기숙사 포탈 자리) */
 const SCHOOL_TOWN_X = 1620;
-/** 마법 학교 오른쪽 2층 발판 (영지 가도 포탈) */
-const SCHOOL_ROAD = { x: 1500, y: 360, w: 180, portal: 1590 };
-/** 마법 학교 오른쪽 3층 발판 (채집 공간 임시 포탈, 2026-11-22) */
-const SCHOOL_GATHER = { x: 1360, y: 250, w: 150, portal: 1435 };
+/** 마을 오른쪽 끝: 영지 가도 포탈 (2026-12-01, 마을이 길의 중심) */
+const TOWN_ROAD_X = 1620;
+/** 마을 2층 발판 (채집 공간 임시 포탈) */
+const TOWN_GATHER = { x: 1290, y: 360, w: 160, portal: 1370 };
 /** 채집 공간 (임시): 좁은 맵 4층. 층마다 발 높이 (1층 = 땅) */
 const GATHER_MAP = { width: 1000, floors: [GROUND_Y, 360, 250, 140], left: 140, w: 760 };
 /** 영지 가도: 마을 폭의 4/5, 같은 길이 2층 발판 2개 (가운데 기준 대칭) */
@@ -211,13 +211,9 @@ export const MAPS: Record<MapId, MapDef> = {
     name: '마법 학교', width: 1700, safe: true, top: -150,
     bgTime: { imgs: ['school_morning', 'school_day', 'school_night'], groundY: 584 },
     props: [{ img: 'school_building', x: 850, groundY: 678, scale: 0.75 }],
-    platforms: [{ x: 250, y: 360, w: 160 }, { x: 1290, y: 360, w: 160 }, { x: SCHOOL_ROAD.x, y: SCHOOL_ROAD.y, w: SCHOOL_ROAD.w }, { x: SCHOOL_GATHER.x, y: SCHOOL_GATHER.y, w: SCHOOL_GATHER.w }],
+    platforms: [{ x: 250, y: 360, w: 160 }, { x: 1290, y: 360, w: 160 }],
     portals: [
       { x: 90, to: 'field', toX: 772, label: '학교 뒷숲' },
-      // 2026-11-21: 오른쪽 2층 발판 → 영지 가도
-      { x: SCHOOL_ROAD.portal, y: SCHOOL_ROAD.y, to: 'road', toX: 160, label: '영지 가도' },
-      // 2026-11-22: 오른쪽 3층 발판 → 채집 공간 (임시)
-      { x: SCHOOL_GATHER.portal, y: SCHOOL_GATHER.y, to: 'gather_test', toX: 90, label: '채집 공간' },
       { x: SCHOOL_TOWN_X, to: 'town', toX: 160, label: '마을' },
       // 학교 건물 정문 → 학교 홀
       { x: SCHOOL_DOOR_X, to: 'school_hall', toX: 80, label: '학교 홀' },
@@ -261,8 +257,12 @@ export const MAPS: Record<MapId, MapDef> = {
   town: {
     name: '마을', width: 1700, safe: true, top: -150,
     bgTime: { imgs: ['school_morning', 'school_day', 'school_night'], groundY: 584 },
-    platforms: [],
-    portals: [{ x: 90, to: 'school', toX: SCHOOL_TOWN_X - 100, label: '마법 학교' }],
+    platforms: [{ x: TOWN_GATHER.x, y: TOWN_GATHER.y, w: TOWN_GATHER.w }],
+    portals: [
+      { x: 90, to: 'school', toX: SCHOOL_TOWN_X - 100, label: '마법 학교' },
+      { x: TOWN_ROAD_X, to: 'road', toX: 160, label: '영지 가도' },
+      { x: TOWN_GATHER.portal, y: TOWN_GATHER.y, to: 'gather_test', toX: 90, label: '채집 공간' },
+    ],
     npcs: [
       { id: 'surgeon', x: 380 }, { id: 'masha', x: 620 }, { id: 'sebastian', x: 1150 }, { id: 'choir_kid', x: 1360 }, { id: 'firework_master', x: 1560 },
       // ---- 메인스토리 1장 (2026-11-30) ----
@@ -286,7 +286,7 @@ export const MAPS: Record<MapId, MapDef> = {
     bgTime: { imgs: ['school_morning', 'school_day', 'school_night'], groundY: 584 },
     platforms: [{ x: ROAD.left, y: ROAD.y, w: ROAD.w }, { x: ROAD.right, y: ROAD.y, w: ROAD.w }],
     portals: [
-      { x: 90, to: 'school', toX: SCHOOL_ROAD.portal, toY: SCHOOL_ROAD.y, label: '마법 학교' },
+      { x: 90, to: 'town', toX: TOWN_ROAD_X - 100, label: '마을' },
       // 1장: 파말이 늪지대 통행을 허락하면 (Q2 보고 뒤) 가도 끝 → 안개 늪지대
       { x: ROAD.width - 70, to: 'swamp', toX: 140, label: '안개 늪지대', when: { not: { quest: 'c1q3', state: 'none' } } },
     ],
@@ -541,7 +541,7 @@ export const MAPS: Record<MapId, MapDef> = {
   gather_test: {
     name: '채집 공간', width: GATHER_MAP.width, safe: true, top: -150, bgColor: 0x24302a,
     platforms: GATHER_MAP.floors.slice(1).map(y => ({ x: GATHER_MAP.left, y, w: GATHER_MAP.w })),
-    portals: [{ x: 70, to: 'school', toX: SCHOOL_GATHER.portal, toY: SCHOOL_GATHER.y, label: '마법 학교' }],
+    portals: [{ x: 70, to: 'town', toX: TOWN_GATHER.portal, toY: TOWN_GATHER.y, label: '마을' }],
     npcs: [{ id: 'gatherer', x: 180 }],
     signs: [],
     spawns: [],
