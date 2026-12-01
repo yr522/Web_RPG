@@ -1605,9 +1605,12 @@ export class GameScene extends Phaser.Scene implements Stage {
     }
     const lerp = (t: readonly number[]) => { const i = Math.min(2, Math.floor(this.vigLv)), f = this.vigLv - i; return t[i] + (t[i + 1] - t[i]) * f; };
     const alpha = lerp([0, 0.6, 0.8, 0.95]), clear = lerp([640, 210, 150, 100]), edge = lerp([900, 440, 340, 260]);
-    const cam = this.cameras.main, rc = canvasRect(), me = this.deps.session.me();
-    const sc = (rc.h / VIEW_H) * cam.zoom;
-    const x = (me.x + me.w / 2 - cam.worldView.x) * sc, y = (me.y + me.h / 2 - cam.worldView.y) * sc;
+    // 월드 → 화면(CSS px): 카메라 스크롤·확대(카메라 기준점 왼쪽 위) → 캔버스 px → 화면에 보이는 크기.
+    // (2026-12-02 고침: 예전엔 확대 배율을 두 번 곱해서, 화면이 클수록·오른쪽 구석으로 갈수록 중심이 캐릭터에서 벗어났음)
+    const cam = this.cameras.main, rc = canvasRect(), me = this.deps.session.me(), prev = this.deps.session.prevPos(), a = this.deps.session.alpha;
+    const kx = rc.w / cam.width, ky = rc.h / cam.height, sc = cam.zoom * ky;
+    const wx = prev.x + (me.x - prev.x) * a + me.w / 2, wy = prev.y + (me.y - prev.y) * a + me.h / 2;
+    const x = (wx - cam.scrollX) * cam.zoom * kx, y = (wy - cam.scrollY) * cam.zoom * ky;
     const st = this.vigEl.style;
     st.display = 'block'; st.left = `${rc.x}px`; st.top = `${rc.y}px`; st.width = `${rc.w}px`; st.height = `${rc.h}px`;
     st.background = `radial-gradient(circle at ${x.toFixed(0)}px ${y.toFixed(0)}px, rgba(20,4,36,0) ${(clear * sc).toFixed(0)}px, rgba(${Math.round(14 + 34 * this.auraRed)},2,${Math.round(28 - 22 * this.auraRed)},${alpha.toFixed(2)}) ${(edge * sc).toFixed(0)}px)`;
