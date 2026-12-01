@@ -665,7 +665,7 @@ export const MAPS: Record<MapId, MapDef> = {
     name: '붉은 바람 협곡', width: CANYON.width, bgColor: 0x5a2c22, top: -150,
     platforms: [{ x: 520, y: 360, w: 220 }, { x: 980, y: 300, w: 200 }, { x: 1460, y: 360, w: 220 }, { x: 1880, y: 300, w: 200 }],
     portals: [
-      { x: 70, to: 'hideout_store', toX: 1150, label: '까마귀단 아지트' },
+      { x: 70, to: 'hideout_store', toX: 950, label: '까마귀단 아지트' },
       // 그레이븐 뒤: 저기 아래 수문 관리소 (던전)
       { x: CANYON.sluice, to: 'sluice1', toX: 140, label: '버려진 옛 수문 관리소', when: { quest: 'c1q15', state: 'done' } },
       { x: CANYON.gate, to: 'outpost', toX: 200, label: '폐허 감시초소', confirm: '강력한 기운이 느껴집니다. 이동하시겠습니까?', boss: 'graven' },
