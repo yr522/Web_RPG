@@ -31,7 +31,7 @@ import { VFX, createVfxAnims, preloadVfx, vfxKey } from './vfx';
 import { AVATAR_HEAD, AVATAR_SCALE, ClassAvatar, PlayerAvatar, makeStaticAvatar, poseStaticAvatar, preloadAvatar } from './PlayerAvatar';
 import { CutscenePlayer, type Stage } from '../story/CutscenePlayer';
 import type { FxKind, Motion } from '@shared/data/cutscenes';
-import type { ClassId } from '@shared/data/classes';
+import { ALLY_AI } from '@shared/data/allies';
 import type { EliteAffix } from '@shared/data/monsters';
 import { QUESTS } from '@shared/data/quests';
 import { companionNpc, npcPlace, questTarget } from '@shared/rules/quests';
@@ -41,7 +41,7 @@ import { SpeechBubble } from './SpeechBubble';
 import { NPC_BUBBLE_RANGE, TALK_NPCS } from '@shared/data/npcs';
 import slimeUrl from '../../../assets/img/sprites/enemies/01_slime/slime.png';
 import honeySlimeUrl from '../../../assets/img/sprites/enemies/03_honeySlime/Honey_slime.png';
-import { BOSS_ORB, ELITE, GOLEM_AI, GOLEM_NORMAL, COIN, COIN_ANIM, COIN_KINDS, MONSTERS, coinKind, type MonsterId } from '@shared/data/monsters';
+import { BOSS_ORB, CORVUS_AI, ELITE, GOLEM_AI, GOLEM_NORMAL, COIN, COIN_ANIM, COIN_KINDS, MONSTERS, coinKind, type MonsterId } from '@shared/data/monsters';
 import { GOLEM_ART_H, GOLEM_DEATH_BOOM, GOLEM_DEATH_CRACK, GOLEM_DEATH_TIME, GOLEM_PARTS, golemPose, type GolemState } from './golemRig';
 import coinBronze from '../../../assets/img/icon/coin/bronze_coin.png';
 import coinIron from '../../../assets/img/icon/coin/iron_coin.png';
@@ -119,7 +119,7 @@ interface Actor {
 /** 컷신 임시 연출 (fx 단계): 종류, 자리, 지난 시간 */
 interface CutFx { kind: FxKind; x: number; to: number | null; y: number | null; t: number; life: number }
 /** 컷신 fx 길이 (초) */
-const CUT_FX_LIFE: Record<FxKind, number> = { boom: 0.7, smoke: 2.2, pulse: 1.2, paper: 1.0, flag: 0.9, arrow: 0.35, rift: 3.2, wave: 0.6, shot: 3 };
+const CUT_FX_LIFE: Record<FxKind, number> = { boom: 0.7, smoke: 2.2, pulse: 1.2, paper: 1.0, flag: 0.9, arrow: 0.35, rift: 6, wave: 0.6, shot: 3 };
 /** 컷신 점프: 높이(px), 시간(초) / 연출용 몬스터 머리 높이 (말풍선 위치) */
 const ACTOR_JUMP = { h: 50, time: 0.5 };
 const MOB_HEAD = 46;
@@ -223,7 +223,7 @@ export class GameScene extends Phaser.Scene implements Stage {
   private cutFxs: CutFx[] = [];
   private cutG!: Phaser.GameObjects.Graphics;
   /** 같이 싸우는 동급생 그림 (ally id → 그림·이름표) */
-  private allyViews = new Map<string, { av: ClassAvatar; label: Phaser.GameObjects.Text; swung: boolean }>();
+  private allyViews = new Map<string, { av: ClassAvatar | null; root: Phaser.GameObjects.Container; label: Phaser.GameObjects.Text; swung: boolean; walkT: number }>();
   /** 세로로 긴 맵의 카메라 위쪽 y (맵에 들어오면 다시 맞춤) */
   private camYNow: number | null = null;
   private mapSig = '';
@@ -533,7 +533,7 @@ export class GameScene extends Phaser.Scene implements Stage {
     this.camYNow = null;
     this.fade = 1;
     this.placeCompanion();
-    for (const v of this.allyViews.values()) { v.av.root.destroy(); v.label.destroy(); }
+    for (const v of this.allyViews.values()) { v.root.destroy(); v.label.destroy(); }
     this.allyViews.clear();
     // 들어오면 나오는 컷신 (맵 enterScene)
     const sc = (map.enterScene ?? []).find(e => checkCond(save, e.when));
@@ -916,16 +916,29 @@ export class GameScene extends Phaser.Scene implements Stage {
       live.add(a.id);
       let v = this.allyViews.get(a.id);
       if (!v) {
-        v = { av: new ClassAvatar(this, a.cls as ClassId), label: this.text(TALK_NPCS[a.npc]?.name ?? a.npc, 12, '#fff').setOrigin(0.5, 0).setDepth(4.9), swung: false };
-        v.av.root.setDepth(4.9);
+        const talk = TALK_NPCS[a.npc];
+        // 동급생 = 그 직업 플레이어 그림, 이야기 NPC(녹스 등) = 그 NPC 의 임시 뼈대 그림
+        const av = a.cls ? new ClassAvatar(this, a.cls) : null;
+        const root = av ? av.root : makeStaticAvatar(this, a.x, GROUND_Y, 1);
+        if (!av && talk?.tint !== undefined) for (const sp of root.list as Phaser.GameObjects.Sprite[]) sp.setTint(talk.tint);
+        v = { av, root, label: this.text(talk?.name ?? a.npc, 12, '#fff').setOrigin(0.5, 0).setDepth(4.9), swung: false, walkT: 0 };
+        root.setDepth(4.9);
         this.allyViews.set(a.id, v);
       }
-      if (a.swing > 0 && !v.swung) v.av.attack();
+      if (v.av) {
+        if (a.swing > 0 && !v.swung) v.av.attack();
+        v.av.update(dt, a.x, GROUND_Y, a.face, a.walking ? 'walk' : 'idle');
+      } else {
+        // 공격: 앞으로 살짝 찌르기
+        v.walkT = a.walking ? v.walkT + dt : 0;
+        poseStaticAvatar(v.root, a.walking ? v.walkT : null, true);
+        const lunge = a.swing > 0 ? Math.sin((a.swing / ALLY_AI.swing) * Math.PI) * 10 * a.face : 0;
+        v.root.setPosition(a.x + lunge, GROUND_Y).setScale(AVATAR_SCALE * a.face, AVATAR_SCALE);
+      }
       v.swung = a.swing > 0;
-      v.av.update(dt, a.x, GROUND_Y, a.face, a.walking ? 'walk' : 'idle');
       v.label.setPosition(a.x, GROUND_Y + 6);
     }
-    for (const [id, v] of this.allyViews) if (!live.has(id)) { v.av.root.destroy(); v.label.destroy(); this.allyViews.delete(id); }
+    for (const [id, v] of this.allyViews) if (!live.has(id)) { v.root.destroy(); v.label.destroy(); this.allyViews.delete(id); }
   }
   mobRemove(id: string) {
     const a = this.actors.get(`mob:${id}`);
@@ -1216,6 +1229,16 @@ export class GameScene extends Phaser.Scene implements Stage {
       g.fillStyle(0x2a3a5a).fillRect(o.x - 26, o.y - 40, 52, 14);
       g.fillStyle(0x6ec8ff, o.dir ? 1 : 0.75).fillCircle(o.x, o.y, 16);
       g.lineStyle(2, 0xe0f6ff).strokeCircle(o.x, o.y, 16);
+    }
+    // 코르버스 칼날 부메랑: 도는 칼날 (임시 그림)
+    for (const b of world.blades) {
+      const r = CORVUS_AI.boomSize, y = GROUND_Y - (CORVUS_AI.boomTop + CORVUS_AI.boomBottom) / 2, a = this.time.now / 45;
+      g.fillStyle(0x8a40c8, 0.35).fillCircle(b.x, y, r + 4);
+      for (let i = 0; i < 4; i++) {
+        const t = a + (i * Math.PI) / 2, t2 = t + 0.5;
+        g.fillStyle(0xd8d8e8).fillTriangle(b.x, y, b.x + Math.cos(t) * r, y + Math.sin(t) * r, b.x + Math.cos(t2) * r * 0.5, y + Math.sin(t2) * r * 0.5);
+      }
+      g.fillStyle(0x2a0a3a).fillCircle(b.x, y, 4);
     }
     for (const s of world.orbShots) {
       g.fillStyle(0x6ec8ff).fillCircle(s.x, s.y, BOSS_ORB.r);
@@ -1671,6 +1694,25 @@ export class GameScene extends Phaser.Scene implements Stage {
       r(5 + sw * 2, 2, 16, 14, ol); r(6 + sw * 2, 3, 14, 12, mouth);
       r(8 + sw * 2, 7, 10, f === 2 ? 6 : 3, '#2a0a14');
       r(9 + sw * 2, 7, 2, 2, '#f0e8d0'); r(15 + sw * 2, 7, 2, 2, '#f0e8d0');
+    });
+    // 코르버스 (1장, 2026-12-01): 검은 코트의 도적 두목, 어깨에 검은 기운, 오른손에 칼. 2 = 준비 자세 (낮추고 칼을 뒤로)
+    // 몬스터 그림은 왼쪽을 봄 → 오른쪽 보고 그린 좌표를 뒤집어서
+    make('corvus_x', 30, 50, (r0, f) => {
+      const r = (x: number, y: number, w: number, h: number, c: string) => r0(30 - x - w, y, w, h, c);
+      const ol = '#100a14', coat = '#3a2a3e', coat2 = '#2a1e2e', skin = '#d8b090', hair = '#5a4a4a', aura = '#7a3ab0', blade = '#c8c8d8';
+      const d = f === 2 ? 4 : 0, st = f === 1 ? 1 : 0;
+      // 검은 기운 (어깨 위)
+      r(3, 10 + d, 6, 4, aura); r(20, 9 + d, 6, 5, aura); r(5, 7 + d, 3, 3, aura); r(22, 6 + d, 3, 3, aura);
+      // 머리
+      r(10, 2 + d, 11, 11, ol); r(11, 3 + d, 9, 9, skin); r(11, 3 + d, 9, 3, hair); r(11, 9 + d, 9, 3, hair);
+      r(17, 6 + d, 2, 2, f === 2 ? '#ff3a6a' : '#2a0a2a');
+      // 몸 (코트)
+      r(8, 13 + d, 15, 20 - d, ol); r(9, 14 + d, 13, 18 - d, coat); r(9, 14 + d, 4, 18 - d, coat2);
+      // 다리
+      r(9 + st, 33, 5, 17, ol); r(17 - st, 33, 5, 17, ol); r(10 + st, 33, 3, 16, coat2); r(18 - st, 33, 3, 16, coat2);
+      // 칼 (오른쪽 = 앞)
+      if (f === 2) { r(1, 14, 10, 3, ol); r(1, 15, 9, 1, blade); }
+      else { r(21, 20, 3, 5, ol); r(23, 8, 3, 16, ol); r(24, 9, 1, 14, blade); }
     });
     // 광산 두더지: 둥근 몸 + 큰 앞발톱 + 헬멧 램프
     make('mine_mole', 34, 26, (r, f) => {

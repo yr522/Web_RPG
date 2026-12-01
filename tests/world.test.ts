@@ -523,3 +523,48 @@ describe('튜토리얼 합동 훈련실: 같이 싸우는 동급생', () => {
     expect(w.allies).toHaveLength(0);
   });
 });
+
+describe('코르버스 (1장 Q14, 2026-12-01)', () => {
+  const setup = () => {
+    const w = new World('hideout_store', 3);
+    const s = newSave('t', 'warrior', 'M');
+    s.level = 13;
+    const p = w.addPlayer('p', s, 300);
+    p.hp = 1e6; p.stats.maxHp = 1e6;
+    const id = w.spawnStory(700, null, 'c1_corvus', false, 'corvus_x');
+    return { w, p, e: w.enemies.find(o => o.id === id)! };
+  };
+  it('세 패턴을 다 씀 (휘두르기·달려들기·부메랑)', () => {
+    const { w, p, e } = setup();
+    const seen = new Set<string>();
+    for (let i = 0; i < 40 / TICK; i++) {
+      p.invT = 0; w.step(new Map());
+      if (e.pat) seen.add(e.pat);
+      // 가까이 · 멀리 번갈아 (2초마다)
+      p.x = Math.floor(i * TICK / 2) % 2 ? Math.max(0, e.x - 450) : e.x - 60;
+    }
+    expect([...seen].sort()).toEqual(['boom', 'lunge', 'slash']);
+  });
+  it('칼날 부메랑은 앉으면 안 맞고, 뒤쪽은 안전', () => {
+    for (const crouch of [false, true]) {
+      const { w, p, e } = setup();
+      e.dir = -1; e.leap = 'crouch'; e.pat = 'boom'; e.leapT = 0.01; e.leapCd = 99;
+      p.x = e.x - 200; p.onGround = true;
+      const hp0 = p.hp;
+      for (let i = 0; i < 0.6 / TICK; i++) {
+        const c = emptyCommand(); c.down = crouch;
+        e.x = 700 - e.w / 2; e.leapCd = 99;
+        w.step(new Map([['p', c]]));
+        p.x = e.x - 200;
+      }
+      expect(p.hp < hp0).toBe(!crouch);
+    }
+    const { w, p, e } = setup();
+    e.dir = -1; e.leap = 'crouch'; e.pat = 'boom'; e.leapT = 0.01;
+    p.x = e.x + 150;
+    const hp0 = p.hp;
+    for (let i = 0; i < 0.5 / TICK; i++) { p.invT = 0; e.leapCd = 99; e.vx = 0; w.step(new Map()); p.x = e.x + 150; }
+    expect(w.blades.length).toBe(1);
+    expect(p.hp).toBe(hp0);
+  });
+});

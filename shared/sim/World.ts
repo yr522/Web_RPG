@@ -9,10 +9,10 @@ import { GATHER, GATHER_NODES } from '../data/gather';
 import { rollOptions } from '../rules/gear';
 import { questDef, type QuestDef } from '../data/quests';
 import { autoReport, isAuto, newlyReady, questReadyText, questState, questsOnGather, questsOnKill, questsOnVisit, readyQuestIds } from '../rules/quests';
-import { mapNpcs, mapPickups, mapPortals } from '../rules/story';
+import { checkCond, mapNpcs, mapPickups, mapPortals } from '../rules/story';
 import { DIFFICULTIES, type Difficulty } from '../data/bosses';
 import { type EliteAffix } from '../data/monsters';
-import { MONSTERS, MONSTER_AI, SLIME_AI, SNAIL_AI, SLOW_DEBUFF, CHARGER_AI, FLYER_AI, GOLEM_AI, GOLEM_NORMAL, GOLEM_HARD, BOSS_ORB, ELITE, ELITE_AFFIXES, DUMMY, COIN, ITEM_DROP, expGapMult, type MonsterId } from '../data/monsters';
+import { MONSTERS, MONSTER_AI, CORVUS_AI, CROUCH_TOP, SLIME_AI, SNAIL_AI, SLOW_DEBUFF, CHARGER_AI, FLYER_AI, GOLEM_AI, GOLEM_NORMAL, GOLEM_HARD, BOSS_ORB, ELITE, ELITE_AFFIXES, DUMMY, COIN, ITEM_DROP, expGapMult, type MonsterId } from '../data/monsters';
 import { stepBody, overlaps, JUMP_VELOCITY, type Bounds, type Solid } from './physics';
 import { emptyCommand, type Command, type EntityId, type Fx, type GameEvent } from './types';
 import { deriveStats, type DerivedStats, type SaveData } from './save';
@@ -23,7 +23,7 @@ import { CLASS_SKILLS } from './skills';
 import { CHARGE_SKILLS, startGrapple } from './skills/archer';
 import { mulberry32, type Rng } from './rng';
 import { HIT_COMBO, comboExpMult } from '../data/combo';
-import { ALLY, ALLY_AI } from '../data/allies';
+import { ALLY, ALLY_AI, NPC_ALLY } from '../data/allies';
 import { CLASSMATE } from '../data/npcs';
 import type { ClassId } from '../data/classes';
 import { SUB } from '../data/substats';
@@ -79,6 +79,8 @@ export class World implements SkillWorld {
   wave = 0;
   private waveT = -1;
   cleared = true;
+  /** 코르버스 칼날 부메랑: 나간 거리(dist)가 max 가 되면 되돌아옴(back), 주인에게 닿으면 사라짐. hit = 이번 방향에 맞은 플레이어 */
+  blades: { id: string; owner: string; x: number; dir: 1 | -1; dist: number; max: number; back: boolean; hit: Set<string> }[] = [];
   /** 보안장치가 쏜 탄 */
   orbShots: { id: string; x: number; y: number; vx: number; vy: number }[] = [];
   private nextId = 1;
@@ -231,6 +233,7 @@ export class World implements SkillWorld {
     for (const g of this.gathers) if (g.t > 0) g.t = Math.max(0, g.t - dt);
     this.stepWaves(dt);
     this.stepOrb(dt);
+    this.stepBlades(dt);
     this.stepTimers(dt);
     this.stepCoins(dt);
     const out = this.events;
@@ -713,14 +716,30 @@ export class World implements SkillWorld {
    * 동급생: 가까운 몬스터에게 다가가 쿨마다 한 대 (고정 피해, 잡으면 경험치는 플레이어).
    * 몬스터가 없거나 컷신으로 붙잡혀 있으면 플레이어 뒤를 따라감
    */
+  /** 이야기 NPC 동료 (맵 allyNpcs): 조건이 맞으면 나타나고, 안 맞으면 사라짐 */
+  private syncNpcAllies() {
+    const list = this.map.allyNpcs, p = this.players.values().next().value as PlayerState | undefined;
+    if (!list || !p) return;
+    for (const a of list) {
+      const want = !a.when || checkCond(p.data, a.when), has = this.allies.find(o => o.cls === null && o.npc === a.npc);
+      if (want && !has) {
+        const at = mapNpcs(p.data, this.mapId).find(n => n.id === a.npc)?.x ?? cx(p) - p.face * ALLY_AI.follow;
+        this.allies.push({ id: `n_${a.npc}`, cls: null, npc: a.npc, x: at, face: 1, cd: 0.6, swing: 0, walking: false });
+      } else if (!want && has) this.allies = this.allies.filter(o => o !== has);
+    }
+  }
+
+  private allyStat(a: Ally) { return a.cls ? ALLY[a.cls] : NPC_ALLY[a.npc] ?? ALLY.warrior; }
+
   private stepAllies(dt: number) {
+    this.syncNpcAllies();
     if (!this.allies.length) return;
     const p = this.players.values().next().value as PlayerState | undefined;
     this.allies.forEach((a, i) => {
       a.cd = Math.max(0, a.cd - dt);
       a.swing = Math.max(0, a.swing - dt);
       a.walking = false;
-      const st = ALLY[a.cls];
+      const st = this.allyStat(a);
       let target: Enemy | null = null, best = ALLY_AI.sight;
       for (const e of this.enemies) {
         if (e.dead || e.held || MONSTERS[e.mob].ai === 'dummy') continue;
@@ -749,14 +768,14 @@ export class World implements SkillWorld {
   }
 
   private allyHit(a: Ally, e: Enemy) {
-    const st = ALLY[a.cls];
+    const st = this.allyStat(a);
     a.cd = st.every; a.swing = ALLY_AI.swing;
     const d = Math.max(1, Math.round(st.dmg * (0.92 + this.rng() * 0.16) * (e.elite?.includes('iron') ? ELITE.affixes.iron.taken : 1)));
     e.hp -= d;
-    const col = a.cls === 'mage' ? '#c8b8ff' : a.cls === 'archer' ? '#b8f0a0' : '#ffd8a0';
+    const col = a.cls === null ? NPC_ALLY[a.npc]?.color ?? '#ffffff' : a.cls === 'mage' ? '#c8b8ff' : a.cls === 'archer' ? '#b8f0a0' : '#ffd8a0';
     this.float(cx(e), e.y - 8, `${d}`, col, 17);
     // 원거리: 날아가는 선 (임시 연출)
-    if (a.cls !== 'warrior') this.fx({ kind: 'line', x1: a.x, y1: GROUND_Y - 34, x2: cx(e), y2: cy(e), color: col, w: a.cls === 'mage' ? 4 : 2, life: 0.18 });
+    if (a.cls === 'mage' || a.cls === 'archer') this.fx({ kind: 'line', x1: a.x, y1: GROUND_Y - 34, x2: cx(e), y2: cy(e), color: col, w: a.cls === 'mage' ? 4 : 2, life: 0.18 });
     else this.fx({ kind: 'ring', x: cx(e), y: cy(e), color: col, r0: 6, r1: 30, life: 0.2 });
     if (!MONSTERS[e.mob].boss && !e.elite?.includes('iron')) { e.vx = a.face * ALLY_AI.kb; e.stun = Math.max(e.stun, 0.15); }
     if (e.elite?.includes('rage') && !e.raged && e.hp > 0 && e.hp < e.maxHp * ELITE.affixes.rage.below) {
@@ -980,6 +999,7 @@ export class World implements SkillWorld {
         else if (ai === 'snail') this.snailAi(e, target, dt);
         else if (ai === 'flyer') this.flyerAi(e, target, dt);
         else if (ai === 'golem') this.golemAi(e, target, dt);
+        else if (ai === 'corvus') this.corvusAi(e, target, dt);
         else this.groundAi(e, target, dt);
       }
       // 출혈: 스스로 움직이는 옆 이동이 느려짐 (보스 제외, 맞아서 밀려나는 건 그대로)
@@ -1179,6 +1199,101 @@ export class World implements SkillWorld {
     }
     else if (near || this.rng() < GOLEM_AI.chargeChance) { e.slams = 0; e.pat = 'charge'; e.chargeDir = e.dir; e.leap = 'crouch'; e.leapT = GOLEM_AI.chargeWindup; e.vx = 0; }
     else e.leapCd = this.range(GOLEM_AI.chargeSkipCd);
+  }
+
+  /** 코르버스 (CORVUS_AI): 걸어서 다가옴 → 칼 휘두르기 / 달려들기 / 칼날 부메랑 */
+  private corvusAi(e: Enemy, target: PlayerState | null, dt: number) {
+    const A = CORVUS_AI, dx = target ? cx(target) - cx(e) : 0;
+    const done = (rec: number) => { e.leap = 'leap'; e.leapT = rec; };
+    if (e.leap === 'crouch') {
+      e.vx = 0;
+      e.leapT -= dt;
+      if (e.leapT > 0) return;
+      if (e.pat === 'slash') { this.corvusHit(e, this.corvusArea(e, A.slashW, A.slashH), A.slashDmg); done(A.slashRecover); }
+      else if (e.pat === 'boom') {
+        this.blades.push({ id: `b${this.nextId++}`, owner: e.id, x: cx(e), dir: e.dir, dist: 0, max: (this.bounds.r - this.bounds.l) * A.boomRange, back: false, hit: new Set() });
+        done(A.boomRecover);
+      } else if (e.pat === 'lunge') {
+        // 준비가 끝난 순간의 플레이어 자리를 기억 → 그쪽으로 달려감
+        const to = target ? cx(target) : cx(e) + e.dir * A.lungeMax;
+        e.dir = to >= cx(e) ? 1 : -1;
+        e.lungeX = cx(e) + Math.max(-A.lungeMax, Math.min(A.lungeMax, to - cx(e))) - e.dir * 30;
+        e.leap = 'leap'; e.leapT = 99;
+      }
+      return;
+    }
+    if (e.leap === 'leap') {
+      if (e.pat === 'lunge' && e.leapT > 50) {
+        const left = (e.lungeX ?? cx(e)) - cx(e), wall = e.dir > 0 ? e.x >= this.bounds.r - e.w - 1 : e.x <= this.bounds.l + 1;
+        if (Math.abs(left) > 8 && Math.sign(left) === e.dir && !wall) { e.vx = e.dir * A.lungeSpeed; return; }
+        e.vx = 0;
+        this.corvusHit(e, this.corvusArea(e, A.lungeW, A.lungeH, 40), A.lungeDmg);
+        e.leapT = A.lungeRecover;
+        return;
+      }
+      e.vx = 0;
+      e.leapT -= dt;
+      if (e.leapT <= 0) { e.leap = 'none'; e.pat = undefined; e.leapCd = this.range(A.every); }
+      return;
+    }
+    if (target && Math.abs(dx) > MONSTER_AI.chaseDeadZone) e.dir = dx > 0 ? 1 : -1;
+    e.vx = target && Math.abs(dx) > A.slashRange * 0.6 ? e.dir * e.speed : 0;
+    if (!target || e.leapCd > 0 || !e.onGround) return;
+    const near = Math.abs(dx) < A.slashRange + e.w / 2;
+    e.vx = 0; e.leap = 'crouch';
+    if (near) e.pat = this.rng() < A.nearSlash ? 'slash' : 'lunge';
+    else e.pat = this.rng() < A.farBoom ? 'boom' : 'lunge';
+    if (e.pat === 'slash') { e.leapT = A.slashWindup; this.warn2(this.corvusArea(e, A.slashW, A.slashH), A.slashWindup, '#c040ff'); }
+    else if (e.pat === 'boom') {
+      e.leapT = A.boomWindup;
+      const len = (this.bounds.r - this.bounds.l) * A.boomRange;
+      this.warn2({ x: e.dir > 0 ? cx(e) : cx(e) - len, y: GROUND_Y - A.boomTop, w: len, h: A.boomTop - A.boomBottom }, A.boomWindup, '#c040ff');
+    } else e.leapT = A.lungeWindup;
+  }
+
+  /** 코르버스 칼 범위: 몸 가운데(back 만큼 뒤)부터 앞쪽 w, 바닥에서 h */
+  private corvusArea(e: Enemy, w: number, h: number, back = 0) {
+    const x0 = cx(e) - e.dir * back;
+    return { x: e.dir > 0 ? x0 : x0 - w, y: GROUND_Y - h, w, h };
+  }
+
+  private corvusHit(e: Enemy, area: Rect, dmg: number) {
+    this.fx({ kind: 'flame', x: area.x, y: GROUND_Y, w: area.w, h: Math.min(area.h, 90), color: '#8a40c8', life: 0.25 });
+    this.fx({ kind: 'ring', x: area.x + area.w / 2, y: GROUND_Y - 50, color: '#c080ff', r0: 10, r1: area.w * 0.6, life: 0.25 });
+    this.events.push({ type: 'shake', amount: 6 });
+    for (const p of this.players.values()) {
+      if (!overlaps(p, area) || (p.invT > 0 && !p.touchInv) || (p.action && p.action.inv)) continue;
+      this.hurtPlayer(p, this.mobDmg(dmg), Math.sign(cx(p) - cx(e)) || e.dir);
+    }
+  }
+
+  /** 칼날 부메랑: 나갔다가 주인 쪽으로 되돌아옴. 앉은 플레이어는 몸 위쪽이 낮아서 안 맞음 */
+  private stepBlades(dt: number) {
+    const A = CORVUS_AI;
+    // 패턴 예고 상자 시간 (보안장치가 있는 방은 stepRubble 이 셈)
+    if (!this.orb) { for (const w of this.warns) w.t += dt; this.warns = this.warns.filter(w => w.t < w.life); }
+    for (const b of this.blades) {
+      const owner = this.enemies.find(o => o.id === b.owner && !o.dead);
+      if (!owner) { b.dist = -1; continue; }
+      const step = A.boomSpeed * dt;
+      if (!b.back) {
+        b.x += b.dir * step; b.dist += step;
+        if (b.dist >= b.max || b.x <= this.bounds.l || b.x >= this.bounds.r) { b.back = true; b.hit.clear(); }
+      } else {
+        const d = cx(owner) - b.x;
+        if (Math.abs(d) <= step + 10) { b.dist = -1; continue; }
+        b.x += Math.sign(d) * step;
+      }
+      const box = { x: b.x - A.boomSize, y: GROUND_Y - A.boomTop, w: A.boomSize * 2, h: A.boomTop - A.boomBottom };
+      for (const p of this.players.values()) {
+        if (b.hit.has(p.id) || (p.invT > 0 && !p.touchInv) || (p.action && p.action.inv)) continue;
+        const body = p.crouch ? { x: p.x, y: p.y + p.h * CROUCH_TOP, w: p.w, h: p.h * (1 - CROUCH_TOP) } : p;
+        if (!overlaps(body, box)) continue;
+        b.hit.add(p.id);
+        this.hurtPlayer(p, this.mobDmg(A.boomDmg), b.back ? Math.sign(cx(owner) - b.x) || 1 : b.dir);
+      }
+    }
+    this.blades = this.blades.filter(b => b.dist >= 0);
   }
 
   /** 골렘 전방 내려치기: 앞쪽 범위 안 플레이어에게 피해 */

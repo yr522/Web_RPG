@@ -89,8 +89,9 @@ export interface PlayerState extends Body {
 /** 같이 싸우는 동급생 (맵 allies, 무적). x = 몸 가운데, 발은 땅 */
 export interface Ally {
   id: EntityId;
-  cls: import('../data/classes').ClassId;
-  /** 이름·그림을 빌리는 동급생 NPC id */
+  /** 동급생이면 직업, 이야기 NPC(녹스 등, NPC_ALLY)면 null */
+  cls: import('../data/classes').ClassId | null;
+  /** 이름·그림을 빌리는 NPC id */
   npc: string;
   x: number;
   face: 1 | -1;
@@ -129,7 +130,9 @@ export interface Enemy extends Body {
   /** 이번 틱에 소용돌이에 끌려감 (스스로 움직이지 않음) */
   pulled: boolean;
   /** 보스 패턴 (골렘: 내려치기 / 돌진) */
-  pat?: 'slam' | 'charge' | 'quake';
+  pat?: 'slam' | 'charge' | 'quake' | 'slash' | 'lunge' | 'boom';
+  /** 코르버스 달려들기: 기억한 플레이어 자리 */
+  lungeX?: number;
   /** 대지 붕괴를 쓴 횟수 (GOLEM_NORMAL.quakeAt 순서) */
   quakes?: number;
   /** 돌진 방향 (예고할 때 고정) */

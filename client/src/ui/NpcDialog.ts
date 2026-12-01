@@ -42,6 +42,7 @@ import crowMalePortrait from '../../../assets/img/portrait/crow_male.png';
 import crowFemalePortrait from '../../../assets/img/portrait/crow_female.png';
 import selenaPortrait from '../../../assets/img/portrait/selena.png';
 import sunaPortrait from '../../../assets/img/portrait/suna.png';
+import veilPortrait from '../../../assets/img/portrait/veil.png';
 import garonPortrait from '../../../assets/img/portrait/garon.png';
 import standSwordsman from '../../../assets/img/standing/swordsman/swordsman_male_neutral.png';
 import standMagician from '../../../assets/img/standing/magician/magician_female_neutral.png';
@@ -63,7 +64,7 @@ const NPC_PORTRAIT: Record<string, string> = {
   lord: fumbletonPortrait, pamal: pamalPortrait, nox: noxPortrait, liam: liamPortrait, mori: moriPortrait,
   crow1: crowMalePortrait, crow2: crowFemalePortrait, crow3: crowMalePortrait, crow4: crowFemalePortrait, selena: selenaPortrait, garon: garonPortrait, suna: sunaPortrait,
   // 1장 중부 아지트 (2026-12-01): 단원들은 까마귀단 공용 그림 (브람은 그림 없음)
-  crow_guard: crowMalePortrait, crow_folded: crowFemalePortrait, crow_grumble: crowMalePortrait, crow_old: crowMalePortrait, crow_young: crowMalePortrait, crow_supplier: crowMalePortrait };
+  crow_guard: crowMalePortrait, crow_folded: crowFemalePortrait, crow_grumble: crowMalePortrait, crow_old: crowMalePortrait, crow_young: crowMalePortrait, crow_supplier: crowMalePortrait, veil: veilPortrait };
 
 /** 교수님 메뉴에 나오는 퀘스트 */
 

@@ -2,7 +2,8 @@
 
 /** 몬스터 종류 */
 export type MonsterId = 'training_doll' | 'training_doll_x' | 'slime' | 'slime_elem' | 'honey_slime' | 'beast' | 'guard_a' | 'guard_b' | 'guard_c' | 'guard_d' | 'golem' | 'guard_boss' | 'dummy'
-  | 'swamp_frog' | 'swamp_vine' | 'mine_mole' | 'stone_crab' | 'manaphone';
+  | 'swamp_frog' | 'swamp_vine' | 'mine_mole' | 'stone_crab' | 'manaphone'
+  | 'corvus_x';
 
 /**
  * 움직임 종류
@@ -12,9 +13,10 @@ export type MonsterId = 'training_doll' | 'training_doll_x' | 'slime' | 'slime_e
  * - flyer: 공중에 떠서 플레이어 쪽으로 날아옴, 부딪히기만 (FLYER_AI)
  * - golem: 보스. 천천히 쫓아오며 내려치기·돌진 (GOLEM_AI, 보안장치 오브 BOSS_ORB)
  * - snail: 꿀 슬라임(달팽이). 천천히 다가오다가 가까우면 제자리에서 점액을 휘두름, 맞으면 둔화 (SNAIL_AI)
+ * - corvus: 1장 코르버스. 걸어서 다가오며 칼 휘두르기 · 달려들기 · 칼날 부메랑 (CORVUS_AI)
  * - dummy: 훈련장 허수아비. 제자리에 서 있고, 안 밀리고, 안 죽고, 부딪혀도 피해 없음. 머리 위에 초당 피해 (DUMMY)
  */
-export type MonsterAi = 'slime' | 'snail' | 'walker' | 'charger' | 'flyer' | 'golem' | 'dummy';
+export type MonsterAi = 'slime' | 'snail' | 'walker' | 'charger' | 'flyer' | 'golem' | 'corvus' | 'dummy';
 
 export interface MonsterDef {
   name: string;
@@ -108,6 +110,9 @@ export const MONSTERS: Record<MonsterId, MonsterDef> = {
     drops: [{ item: 'plain_stone', chance: 0.8, group: 'crab' }, { item: 'colorless_ore', chance: 0.2, group: 'crab' }] },
   // 광산 뒷갱도 중층 발판: 마나폰 (특별 패턴 없음, 체력만 높은 일반 몬스터)
   manaphone: { name: '마나폰', level: 12, hp: 9000, exp: 600, touch: 30, gold: [150, 220], w: 40, h: 52, ai: 'walker', speed: [25, 35], chase: 1.2 },
+  // ---- 메인스토리 1장 중부 (2026-12-01). 그림 없음 → 코드로 그린 임시 그림, 수치 임시 ----
+  // 아지트 안쪽 창고: 코르버스 (미완성 각성). 스토리 전용 1회성 보스 (보스 메뉴 없음, 녹스가 같이 싸움). 패턴 CORVUS_AI
+  corvus_x: { name: '코르버스', level: 13, hp: 14000, exp: 1200, touch: 26, gold: [0, 0], w: 40, h: 66, ai: 'corvus', speed: [80, 80], chase: 1, boss: true },
   // 훈련장 허수아비 (그림 임시). HP 는 표시용이 아니라 맞은 피해를 세는 그릇 (매 틱 다시 채움)
   dummy: { name: '허수아비', hp: 1e9, exp: 0, touch: 0, gold: [0, 0], w: 34, h: 64, ai: 'dummy', speed: [0, 0], chase: 0 },
 };
@@ -234,6 +239,24 @@ export const GOLEM_NORMAL = {
   rubbleW: 64,
   rubbleDmg: 26,
 };
+
+/**
+ * 코르버스 (2026-12-01 유저 패턴). 걸어서 다가오다가 every 초마다 패턴 하나:
+ * 1. 칼 휘두르기: 가까우면(slashRange). 예고(앞쪽 상자) slashWindup 초 → 앞쪽 slashW × slashH (높아서 점프로 못 피함, 가로가 짧음)
+ * 2. 달려들기: 준비 자세 lungeWindup 초 (예고 상자 없음) → 그 순간 플레이어 자리를 기억해서 lungeSpeed 로 달려가 휘두름 (lungeW 넉넉)
+ * 3. 칼날 부메랑: 예고(낮은 띠) boomWindup 초 → 보는 방향으로 맵 폭 × boomRange 까지 날아갔다 되돌아옴. 띠 높이는 앉으면 피함 (서 있는 머리·가슴 높이), 뒤쪽은 안전
+ * 고르는 법: 가까우면 휘두르기 nearSlash · 아니면 달려들기, 멀면 부메랑 farBoom · 아니면 달려들기
+ */
+export const CORVUS_AI = {
+  every: [1.2, 2] as const,
+  slashRange: 130,
+  slashWindup: 0.4, slashW: 120, slashH: 170, slashDmg: 40, slashRecover: 0.45,
+  lungeWindup: 0.8, lungeSpeed: 640, lungeMax: 560, lungeW: 180, lungeH: 120, lungeDmg: 48, lungeRecover: 0.6,
+  boomWindup: 0.9, boomRange: 0.5, boomSpeed: 540, boomTop: 48, boomBottom: 26, boomSize: 22, boomDmg: 36, boomRecover: 0.3,
+  nearSlash: 0.6, farBoom: 0.55,
+};
+/** 앉으면 플레이어 몸 위쪽이 이만큼(키 비율) 내려간 것으로 침 (칼날 부메랑 피하기) */
+export const CROUCH_TOP = 0.55;
 
 /** 하드에서만 바뀌는 골렘 패턴: 잔해에 맞으면 rubbleStun 초 기절, 대지 붕괴는 즉사 (점프로 피하는 건 같음) */
 export const GOLEM_HARD = { rubbleStun: 1, quakeKill: true };

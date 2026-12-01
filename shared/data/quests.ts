@@ -281,7 +281,13 @@ export const QUESTS: QuestDef[] = [
   },
   {
     id: 'c1q13', name: '아지트 뒷길', main: true, desc: '녹스가 아는 아지트 뒷길로 돌아서 안쪽 창고 진입로까지 가자.', giver: 'nox', where: 'hideout_back',
-    goals: [{ kind: 'flags', flags: ['c1_hole'], label: '안쪽 창고 진입로 도달' }], reward: { exp: 600 },
+    goals: [{ kind: 'flags', flags: ['c1_hole'], label: '안쪽 창고 진입로 도달' }], reward: { exp: 600 }, next: 'c1q14',
+  },
+  {
+    // 스토리 전용 1회성 보스 (보스 메뉴 없음). 들어가면 컷신 → 코르버스(이름표 c1_corvus)와 싸움, 녹스가 같이 싸움 → 쓰러뜨리면 베일·균열 컷신
+    id: 'c1q14', name: '아지트 창고의 격돌과 균열', main: true, desc: '덤불 뒤 개구멍으로 안쪽 창고에 들어가 결정체를 쥔 코르버스를 막자.', giver: 'nox', where: 'hideout_store',
+    goals: [{ kind: 'kill', n: 1, tag: 'c1_corvus', text: '코르버스 (미완성 각성) 제압' }], reward: { exp: 2300, gold: 2000 },
+    readyScene: { map: 'hideout_store', x: 560, cutscene: 'c1_store_end' },
   },
 
   // ---- 교수님 일일 퀘스트 (2026-11-21, 예전 반복 퀘스트 q1·q2 대신. 범용 하나: 아무 몬스터나. 마릿수·보상 임시) ----

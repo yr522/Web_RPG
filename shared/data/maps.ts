@@ -36,7 +36,7 @@ export type MapId = 'school' | 'field' | 'field2' | 'crossroad' | 'guard_a' | 'g
   | 'dungeon1' | 'dungeon2' | 'dungeon3' | 'training' | 'town' | 'honey_field' | 'gather_test'
   | 'auditorium' | 'training_wing' | 'training_room' | 'training_joint' | 'training_joint2'
   | 'swamp' | 'mine_entry' | 'mine_mid' | 'refinery'
-  | 'hideout_gate' | 'hideout' | 'hideout_back';
+  | 'hideout_gate' | 'hideout' | 'hideout_back' | 'hideout_store';
 
 export interface MapDef {
   name: string;
@@ -91,6 +91,8 @@ export interface MapDef {
    * 컷신 중에는 안 함
    */
   dress?: { when: Cond; to: MapId; toX: number; say: string; /** 외치는 NPC 후보 (없으면 아무나) */ by?: string[] };
+  /** 같이 싸우는 이야기 NPC (allies.ts NPC_ALLY): when 이 맞는 동안 (맞게 되면 그 NPC 자리·플레이어 뒤에 나타남, 무적) */
+  allyNpcs?: { npc: string; when?: Cond }[];
   /** 동급생 둘(내 직업이 아닌 두 직업)이 같이 싸움 (무적, 수치 allies.ts) */
   allies?: boolean;
   platforms: Platform[];
@@ -592,11 +594,37 @@ export const MAPS: Record<MapId, MapDef> = {
   hideout_back: {
     name: '까마귀단 아지트 뒷길', width: 1300, walk: [0, 1180], safe: true, bgColor: 0x16201a,
     platforms: [],
-    portals: [{ x: 70, to: 'hideout', toX: 160, label: '아지트 생활구역' }],
+    portals: [
+      { x: 70, to: 'hideout', toX: 160, label: '아지트 생활구역' },
+      // 화살이 알려 준 덤불 뒤 개구멍 → 안쪽 창고
+      { x: 1140, to: 'hideout_store', toX: 140, label: '개구멍', when: { quest: 'c1q13', state: 'done' } },
+    ],
     npcs: [{ id: 'nox', x: 260, when: { quest: 'c1q13', state: 'active' } }],
     signs: [],
     spawns: [],
     enterScene: [{ when: { all: [{ quest: 'c1q13', state: 'active' }, { flag: 'c1_hole', lt: 1 }] }, cutscene: 'c1_back' }],
+  },
+  // 안쪽 창고: 붉은 마법진. Q14 코르버스(미완성 각성) 스토리 보스전 (1회성, 녹스가 같이 싸움) → 베일·차원 균열
+  hideout_store: {
+    name: '까마귀단 아지트 안쪽 창고', width: 1300, indoor: true, bgColor: 0x2a1418,
+    platforms: [],
+    portals: [{ x: 70, to: 'hideout_back', toX: 1080, label: '개구멍' }],
+    npcs: [
+      { id: 'nox', x: 380, when: { any: [{ all: [{ quest: 'c1q14', state: 'active' }, { flag: 'c1_cv', lt: 1 }] }, { quest: 'c1q14', state: 'ready' }, { quest: 'c1q14', state: 'done' }] } },
+      { id: 'corvus', x: 900, when: { any: [{ all: [{ quest: 'c1q14', state: 'active' }, { flag: 'c1_cv', lt: 1 }] }, { all: [{ quest: 'c1q14', state: 'ready' }, { flag: 'c1_gone', lt: 1 }] }] } },
+      { id: 'veil', x: 1200, when: { all: [{ quest: 'c1q14', state: 'ready' }, { flag: 'c1_veil', gte: 1 }, { flag: 'c1_gone', lt: 1 }] } },
+      // 전투 뒤 계단에서 뛰어 내려오는 브람과 단원들 (왼쪽 끝에서 들어옴)
+      ...(['bram', 'crow_old', 'crow_folded', 'crow_young'] as const).map((id, i) => ({ id, x: 20 + i * 30, when: { any: [{ quest: 'c1q14', state: 'ready' }, { quest: 'c1q14', state: 'done' }] } as Cond })),
+    ],
+    signs: [],
+    spawns: [],
+    allyNpcs: [{ npc: 'nox', when: { all: [{ quest: 'c1q14', state: 'active' }, { flag: 'c1_cv', gte: 1 }] } }],
+    respawn: { map: 'hideout_back', x: 1000 },
+    enterScene: [
+      { when: { all: [{ quest: 'c1q14', state: 'active' }, { flag: 'c1_cv', lt: 1 }] }, cutscene: 'c1_store' },
+      // 졌다가 다시 들어오면 바로 싸움
+      { when: { all: [{ quest: 'c1q14', state: 'active' }, { flag: 'c1_cv', gte: 1 }] }, cutscene: 'c1_store_fight' },
+    ],
   },
   gather_test: {
     name: '채집 공간', width: GATHER_MAP.width, safe: true, top: -150, bgColor: 0x24302a,

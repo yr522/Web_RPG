@@ -1053,6 +1053,12 @@ export const TALK_NPCS: Record<string, TalkNpcDef> = {
   crow_grumble: { name: '까마귀단 단원', icon: '🐦‍⬛', tint: 0x4a4a50, dialogue: [{ line: '상회 놈들이랑 틀어졌다더라. 이제 광산 단물도 끝이지 뭐.' }] },
   crow_old: { name: '까마귀단 늙은 단원', icon: '🐦‍⬛', tint: 0x6a6460, dialogue: [{ line: '……예전 두목은 저런 눈빛이 아니었는데. 몇 달 전 그 순례자 계집이 다녀간 뒤로……. 쉿, 못 들은 걸로 해.' }] },
   crow_young: { name: '까마귀단 젊은 단원', icon: '🐦‍⬛', tint: 0x40485a, dialogue: [{ line: '녹스 도련님이 데려온 신입이라고? 도련님이 사람 데려온 건 처음 보네.' }] },
+  // ---- Q14 안쪽 창고 (컷신에만 말함) ----
+  // 까마귀단 두목 코르버스 (녹스의 아버지). 싸울 때는 몬스터 corvus_x
+  corvus: { name: '코르버스', icon: '🐦‍⬛', tint: 0x4a3a52, scale: 1.12, dialogue: [] },
+  // 교단 「심연의 순례자」 여성 사제 베일. 그림자 속 목소리(veil_voice)로 먼저
+  veil: { name: '베일', icon: '🕯️', tint: 0xf0ecf8, dialogue: [] },
+  veil_voice: { name: '??? (여자의 목소리)', icon: '❔', dialogue: [] },
   // 조달자 (상인): 물건은 items.ts NPC_SHOPS
   crow_supplier: { name: '까마귀단 조달자', icon: '🎒', tint: 0x5a5040, dialogue: [{ line: '필요한 거 있으면 사 가. 출처는 묻지 말고.' }, { open: 'npcShop' }] },
   // 습격 컷신에만 나오는 사람들
@@ -1203,6 +1209,73 @@ export const TALK_NPCS: Record<string, TalkNpcDef> = {
         { do: { flag: 'c1_hole', set: 1 } },
         { do: { quest: 'report', id: 'c1q13' } },
       ], { quest: 'c1q13', state: 'active' }),
+      // ---- Q14: 안쪽 창고, 싸우기 전 (c1_store, 토막 c1_sc) ----
+      chunk('c1_sc', 0, [
+        { line: '……아버지.', who: 'nox' },
+        { line: '녹스? ……뒤에 그 꼬맹이들은 뭐냐. 신입이라더니, 냄새가 다르군.', who: 'corvus' },
+        { line: '아버지, 그 결정체 내려놔요. 그걸 몸에 넣으면 아버지는 아버지가 아니게 돼요.', who: 'nox' },
+        { line: '……상회 놈들이 등을 돌렸다. 이제 우리 같은 놈들을 누가 상대해 주겠냐. 힘이 있어야 해. 이게 있으면 다신 아무한테도 얕보이지 않아.', who: 'corvus' },
+        { line: '예전 아버지는 그런 거 신경 안 썼잖아요! 갈 데 없는 사람들 거둬서 밥 먹이던 게 아버지였잖아!', who: 'nox' },
+        { line: '……오지 마라, 녹스.', who: 'corvus' },
+        { line: '안 가요. 대신 그거 저한테 줘요.', who: 'nox' },
+      ], { quest: 'c1q14', state: 'active' }),
+      chunk('c1_sc', 1, [
+        { line: '……어머나. 아드님이 당신의 힘을 빼앗으려 하네요, 코르버스 씨. 지금 놓치면 두 번 다시 기회는 없을 텐데.', who: 'veil_voice' },
+        { line: '닥쳐…… 닥쳐……! 이건 내 거다……!', who: 'corvus' },
+      ], { quest: 'c1q14', state: 'active' }),
+      chunk('c1_sc', 2, [
+        { line: '아버지!!', who: 'nox' },
+        { line: '비켜라, 녹스! 네놈도…… 그 애송이들도…… 내 앞길을 막는 놈은 전부……!!', who: 'corvus' },
+        { line: '……저 검은 기운, 보통 마력이 아니야. 조심해!', who: 'cls:warrior' },
+        { line: '(……이 느낌. 입학식 날 훈련실 인형에서 흘러나오던 것과 똑같아.)', who: 'player', cls: ['warrior'] },
+      ], { quest: 'c1q14', state: 'active' }),
+      // ---- Q14: 코르버스를 쓰러뜨린 뒤 (c1_store_end, 토막 c1_se) ----
+      chunk('c1_se', 0, [
+        { line: '크윽…… 이, 이럴 리가 없는데…… 아직…… 덜 섞여서……!', who: 'corvus' },
+      ], { quest: 'c1q14', state: 'ready' }),
+      chunk('c1_se', 1, [
+        { line: '녹스! 방금 그 소리 뭐야?! ……두목?!', who: 'bram' },
+        { line: '두, 두목…… 그 몰골은 대체…….', who: 'crow_old' },
+        { line: '형, 아버지 좀 말려 줘! 결정체를 몸에 넣으려고 해!', who: 'nox' },
+        { line: '두목. 나요, 브람. ……그거 내려놓읍시다. 요 몇 달 두목 이상해진 거, 다들 알면서 말 못 했어. 이제 그만해요.', who: 'bram' },
+        { line: '상회 놈들 없어도 돼요, 두목! 예전처럼 우리끼리 하면 되잖아!', who: 'crow_folded' },
+        { line: '두목…… 도련님 우는 거 처음 봐요. 제발요.', who: 'crow_young' },
+        { line: '……너희…… 나는…… 나는…….', who: 'corvus' },
+      ], { quest: 'c1q14', state: 'ready' }),
+      chunk('c1_se', 2, [
+        { line: '어머나, 감동적인 장면이네요. 하지만 곤란해요. 그릇이 아직 덜 익었는데, 여기서 식어 버리면 안 되거든요.', who: 'veil' },
+        { line: '……아까 그 목소리. 너였구나.', who: 'cls:archer' },
+        { line: '그저 길을 잃은 어린 양에게 작은 선물을 건네준 지나가던 순례자일 뿐이에요. 자, 코르버스 씨. 진짜 무대는 따로 마련해 두었답니다.', who: 'veil' },
+      ], { quest: 'c1q14', state: 'ready' }),
+      chunk('c1_se', 3, [
+        { line: '아버지한테서 손 떼!!', who: 'nox' },
+      ], { quest: 'c1q14', state: 'ready' }),
+      chunk('c1_se', 4, [
+        { line: '녹스!!', who: 'bram' },
+        { line: '……아버지……!', who: 'nox' },
+        { line: '…………힘…… 힘이…… 필요해…….', who: 'corvus' },
+      ], { quest: 'c1q14', state: 'ready' }),
+      chunk('c1_se', 5, [
+        { line: '저, 저건 공간 왜곡 파동?! 고대 유물을 강제로 깨뜨려서 차원문을 열었어!', who: 'cls:mage' },
+      ], { quest: 'c1q14', state: 'ready' }),
+      chunk('c1_se', 6, [
+        { line: '그럼, 진짜 축제의 막이 오르는 곳에서 다시 뵙죠. 후후…….', who: 'veil' },
+      ], { quest: 'c1q14', state: 'ready' }),
+      chunk('c1_se', 7, [
+        { line: '녹스! 괜찮아?!', who: 'cls:mage' },
+        { line: '……괜찮아. ……아버지가 날 봤는데, 날 못 알아봤어.', who: 'nox' },
+        { line: '……그 여자. 저번에 아지트에 왔던 순례자야. 그날부터 두목이 이상해졌어.', who: 'bram' },
+        { line: '……생각해, 생각해……. 아버지가 결정체를 완전히 삼키려면 남들 눈에 안 띄고, 마력을 모아 둘 수 있는 곳이 필요해.', who: 'nox' },
+        { line: '……수문 관리소. 붉은 바람 협곡 너머 버려진 옛 수문 관리소야! 예전에 경비대한테 쫓길 때 아버지가 날 데리고 숨었던 곳이야. 지하에 커다란 저수조가 있어.', who: 'nox' },
+        { line: '……처음엔 결정체만 뺏으면 된다고 했지. 미안, 그건 이제 안 될 것 같아. 이제는 진짜 위험해. 너희가 다칠 수도 있어.', who: 'nox' },
+        { line: '그래도…… 제발 도와줘. 나 혼자서는 아버지를 못 멈춰.', who: 'nox' },
+        { line: '……배후에 교단 같은 조직까지 얽혀 있었어. 이제 단순한 도난 사건이 아니야. 여기서 빠질 생각 없어.', who: 'cls:warrior' },
+        { line: '당연하지! 여기까지 왔는데 어떻게 돌아가!', who: 'cls:mage' },
+        { line: '……네 아버지를 살려서 멈추는 거, 끝까지 같이 하자.', who: 'cls:archer' },
+        { line: '협곡 지름길, 내가 가르쳐 준 거 기억하지? 아지트에 남은 두목 패거리는 우리가 붙잡아 둔다. 뒤는 신경 끄고 가, 꼬맹이.', who: 'bram' },
+        { line: '……머리 만지지 마. ……고마워, 형. 가자! 붉은 바람 협곡 지름길로 가면 수문 관리소까지 제일 빨라!', who: 'nox' },
+        { do: { quest: 'report', id: 'c1q14' } },
+      ], { quest: 'c1q14', state: 'ready' }),
       // ---- Q10: 저마다의 밤 (기숙사 침대, c1_night) ----
       {
         when: { quest: 'c1q10', state: 'ready' },

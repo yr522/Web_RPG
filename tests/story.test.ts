@@ -389,6 +389,23 @@ describe('메인스토리 1장 상부: 습격 → Q1 ~ Q5', () => {
       // Q13: 뒷길에 들어가면 화살 컷신
       enterScenes(s, 'hideout_back');
       expect(questState(s, 'c1q13')).toBe('done');
+      // Q14: 개구멍 → 안쪽 창고 컷신 → 코르버스(이름표) → 베일·균열 컷신
+      expect(questState(s, 'c1q14')).toBe('active');
+      expect(mapPortals(s, 'hideout_back').some(pt => pt.to === 'hideout_store')).toBe(true);
+      expect(visible(s, 'hideout_store', 'corvus')).toBe(true);
+      enterScenes(s, 'hideout_store');
+      expect(s.flags.c1_cv).toBe(1);
+      expect(visible(s, 'hideout_store', 'corvus')).toBe(false);
+      expect(visible(s, 'hideout_store', 'nox')).toBe(false);
+      expect(checkCond(s, MAPS.hideout_store.allyNpcs![0].when!)).toBe(true);
+      questsOnKill(s, 'corvus_x', 'c1_corvus');
+      expect(questState(s, 'c1q14')).toBe('ready');
+      expect(visible(s, 'hideout_store', 'corvus')).toBe(true);
+      expect(checkCond(s, MAPS.hideout_store.allyNpcs![0].when!)).toBe(false);
+      playCut(s, questDef('c1q14')!.readyScene!.cutscene);
+      expect(questState(s, 'c1q14')).toBe('done');
+      expect(visible(s, 'hideout_store', 'corvus')).toBe(false);
+      expect(visible(s, 'hideout_store', 'veil')).toBe(false);
       // 치장을 낀 채로는 못 버림
       expect(applyAction(s, { type: 'unlook', slot: 'hat' }, 0).ok).toBe(true);
       expect(checkCond(s, MAPS.hideout.dress!.when)).toBe(false);
