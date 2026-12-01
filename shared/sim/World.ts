@@ -13,7 +13,7 @@ import { checkCond, mapNpcs, mapPickups, mapPortals } from '../rules/story';
 import { DIFFICULTIES, type Difficulty } from '../data/bosses';
 import { type EliteAffix } from '../data/monsters';
 import { MONSTERS, MONSTER_AI, CORVUS_AI, CROUCH_TOP, GRAVEN_AI, TRUE_CORVUS, SLIME_AI, SNAIL_AI, SLOW_DEBUFF, CHARGER_AI, FLYER_AI, GOLEM_AI, GOLEM_NORMAL, GOLEM_HARD, BOSS_ORB, ELITE, ELITE_AFFIXES, DUMMY, COIN, ITEM_DROP, expGapMult, type MonsterId } from '../data/monsters';
-import { stepBody, overlaps, JUMP_VELOCITY, type Bounds, type Solid } from './physics';
+import { stepBody, overlaps, JUMP_VELOCITY, GRAVITY, type Bounds, type Solid } from './physics';
 import { emptyCommand, type Command, type EntityId, type Fx, type GameEvent } from './types';
 import { deriveStats, type DerivedStats, type SaveData } from './save';
 import { gainExp, keySkill, learned, passiveLv, skillKeyOf, skillLevel } from '../rules/progress';
@@ -1245,27 +1245,29 @@ export class World implements SkillWorld {
         for (const d of p2 ? [1, -1] as const : [e.dir]) this.blades.push({ id: `b${this.nextId++}`, owner: e.id, x: cx(e), dir: d, dist: 0, max: (this.bounds.r - this.bounds.l) * A.boomRange, back: false, hit: new Set() });
         done(A.boomRecover);
       } else if (e.pat === 'lunge') {
-        // 준비가 끝난 순간의 플레이어 자리를 기억 → 그쪽으로 달려감
-        const to = target ? cx(target) : cx(e) + e.dir * A.lungeMax;
+        // 준비 시작 때 기억한 자리(붉은 예고)로 점프해서 뛰어듦
+        const to = e.lungeX ?? cx(e);
         e.dir = to >= cx(e) ? 1 : -1;
-        e.lungeX = cx(e) + Math.max(-A.lungeMax, Math.min(A.lungeMax, to - cx(e))) - e.dir * 30;
-        e.leap = 'leap'; e.leapT = 99; e.stabs = isTrue ? T.lungeHits : 1;
+        e.vx = (to - cx(e)) / A.lungeAir; e.vy = -GRAVITY * A.lungeAir / 2; e.onGround = false;
+        e.leap = 'leap'; e.leapT = 99; e.stabs = isTrue ? T.lungeHits : 1; e.lungeT = A.lungeAir;
       }
       return;
     }
     if (e.leap === 'leap') {
       if (e.pat === 'lunge' && e.leapT > 50) {
-        const left = (e.lungeX ?? cx(e)) - cx(e), wall = e.dir > 0 ? e.x >= this.bounds.r - e.w - 1 : e.x <= this.bounds.l + 1;
-        if (Math.abs(left) > 8 && Math.sign(left) === e.dir && !wall) { e.vx = e.dir * A.lungeSpeed; return; }
+        // 공중: 떨어져 땅에 닿을 때까지 그대로 날아감
+        e.lungeT = (e.lungeT ?? 0) - dt;
+        if (!(e.onGround && e.lungeT < A.lungeAir - 0.1)) return;
         e.vx = 0;
         e.leapT = 0;
+        this.events.push({ type: 'shake', amount: 8 });
       }
       // 달려들기 연타 (진 코르버스 3연타): 남은 타수만큼 lungeGap 마다 찌름
       if (e.pat === 'lunge' && (e.stabs ?? 0) > 0) {
         e.vx = 0;
         e.leapT -= dt;
         if (e.leapT > 0) return;
-        this.corvusHit(e, this.corvusArea(e, A.lungeW, A.lungeH, 40), dmg(A.lungeDmg));
+        this.corvusHit(e, this.lungeArea(e), dmg(A.lungeDmg));
         e.stabs = (e.stabs ?? 1) - 1;
         e.leapT = e.stabs > 0 ? T.lungeGap : 0.0001;
         if (e.stabs === 0) e.leapT = A.lungeRecover;
@@ -1296,7 +1298,19 @@ export class World implements SkillWorld {
       e.leapT = wind(A.boomWindup);
       const len = (this.bounds.r - this.bounds.l) * A.boomRange;
       for (const d of p2 ? [1, -1] : [e.dir]) this.warn2({ x: d > 0 ? cx(e) : cx(e) - len, y: GROUND_Y - A.boomTop, w: len, h: A.boomTop - A.boomBottom }, e.leapT, '#c040ff');
-    } else e.leapT = wind(A.lungeWindup);
+    } else {
+      // 달려들기: 지금 플레이어 자리를 기억 → 붉은 예고 (준비 + 공중 시간 동안)
+      e.leapT = wind(A.lungeWindup);
+      const to = cx(e) + Math.max(-A.lungeMax, Math.min(A.lungeMax, cx(target) - cx(e)));
+      e.lungeX = Math.max(this.bounds.l + e.w / 2, Math.min(this.bounds.r - e.w / 2, to));
+      this.warn2(this.lungeArea(e), e.leapT + A.lungeAir, '#ff2020');
+    }
+  }
+
+  /** 달려들기 맞는 자리: 기억한 자리(lungeX) 가운데 */
+  private lungeArea(e: Enemy) {
+    const A = CORVUS_AI, x = e.lungeX ?? cx(e);
+    return { x: x - A.lungeW / 2, y: GROUND_Y - A.lungeH, w: A.lungeW, h: A.lungeH };
   }
 
   /** 이야기로 처음 깨는 중인지 (1장 Q16 하는 중): 녹스·경비대·브람 협력, 2페이즈 컷신 */

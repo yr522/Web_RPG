@@ -255,7 +255,7 @@ export const GOLEM_NORMAL = {
 /**
  * 코르버스 (2026-12-01 유저 패턴). 걸어서 다가오다가 every 초마다 패턴 하나:
  * 1. 칼 휘두르기: 가까우면(slashRange). 예고(앞쪽 상자) slashWindup 초 → 앞쪽 slashW × slashH (높아서 점프로 못 피함, 가로가 짧음)
- * 2. 달려들기: 준비 자세 lungeWindup 초 (예고 상자 없음) → 그 순간 플레이어 자리를 기억해서 lungeSpeed 로 달려가 휘두름 (lungeW 넉넉)
+ * 2. 달려들기: 준비 시작 때 플레이어 자리를 기억(최대 lungeMax) → 그 자리에 붉은 예고(폭 lungeW) → 준비 lungeWindup 초 → 점프해서 lungeAir 초 뒤 그 자리에 내려찍음
  * 3. 칼날 부메랑: 예고(낮은 띠) boomWindup 초 → 보는 방향으로 맵 폭 × boomRange 까지 날아갔다 되돌아옴. 띠 높이는 앉으면 피함 (서 있는 머리·가슴 높이), 뒤쪽은 안전
  * 고르는 법: 가까우면 휘두르기 nearSlash · 아니면 달려들기, 멀면 부메랑 farBoom · 아니면 달려들기
  */
@@ -263,7 +263,7 @@ export const CORVUS_AI = {
   every: [1.2, 2] as const,
   slashRange: 130,
   slashWindup: 0.4, slashW: 120, slashH: 170, slashDmg: 40, slashRecover: 0.45,
-  lungeWindup: 0.8, lungeSpeed: 640, lungeMax: 560, lungeW: 180, lungeH: 120, lungeDmg: 48, lungeRecover: 0.6,
+  lungeWindup: 1.3, lungeAir: 0.55, lungeMax: 560, lungeW: 180, lungeH: 120, lungeDmg: 48, lungeRecover: 0.6,
   boomWindup: 0.9, boomRange: 0.5, boomSpeed: 540, boomTop: 64, boomBottom: 34, boomSize: 22, boomDmg: 36, boomRecover: 0.3,
   nearSlash: 0.6, farBoom: 0.55,
 };
