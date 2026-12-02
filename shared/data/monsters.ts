@@ -3,7 +3,7 @@
 /** 몬스터 종류 */
 export type MonsterId = 'training_doll' | 'training_doll_x' | 'slime' | 'slime_elem' | 'honey_slime' | 'beast' | 'guard_a' | 'guard_b' | 'guard_c' | 'guard_d' | 'golem' | 'guard_boss' | 'dummy'
   | 'swamp_frog' | 'swamp_vine' | 'mine_mole' | 'stone_crab' | 'manaphone'
-  | 'corvus_x' | 'canyon_crow' | 'graven' | 'crow_elite' | 'true_corvus'
+  | 'corvus_x' | 'canyon_crow' | 'graven' | 'crow_elite' | 'true_corvus' | 'magi_crow' | 'magi_seal'
   | 'angry_bee' | 'worker_bee';
 
 /**
@@ -18,7 +18,7 @@ export type MonsterId = 'training_doll' | 'training_doll_x' | 'slime' | 'slime_e
  * - graven: 1장 중간 보스 그레이븐. 걸어서 다가오며 쪼기 · 급강하 · 깃털 날리기 · 폭풍 날갯짓 (GRAVEN_AI)
  * - dummy: 훈련장 허수아비. 제자리에 서 있고, 안 밀리고, 안 죽고, 부딪혀도 피해 없음. 머리 위에 초당 피해 (DUMMY)
  */
-export type MonsterAi = 'slime' | 'snail' | 'walker' | 'charger' | 'flyer' | 'golem' | 'corvus' | 'graven' | 'dummy';
+export type MonsterAi = 'slime' | 'snail' | 'walker' | 'charger' | 'flyer' | 'golem' | 'corvus' | 'graven' | 'dummy' | 'seal';
 
 export interface MonsterDef {
   name: string;
@@ -131,6 +131,9 @@ export const MONSTERS: Record<MonsterId, MonsterDef> = {
     drops: [{ item: 'crow_feather', chance: 0.3 }] },
   // 수문 관리소 3구역 지하 배수 저수조: 「(진) 코르버스」 1장 최종 보스 (2페이즈, 첫 전설행동, 보스 메뉴). AI = corvus + TRUE_CORVUS
   true_corvus: { name: '「(진) 코르버스」', level: 18, hp: 40000, exp: 4000, touch: 36, gold: [900, 1200], w: 70, h: 126, ai: 'corvus', speed: [80, 80], chase: 1, boss: true, look: 'corvus_x' },
+  // (진) 코르버스 하드 2페이즈 (CORVUS_HARD): 마기 까마귀(부딪히면 침식 +1, 체력은 검사 평타 8번쯤) · 결계 구체(검사 평타 5번쯤, 안 움직임·피해 없음)
+  magi_crow: { name: '마기 까마귀', level: 18, hp: 800, exp: 0, touch: 14, gold: [0, 0], w: 40, h: 34, ai: 'flyer', speed: [120, 140], chase: 1.3, look: 'canyon_crow' },
+  magi_seal: { name: '푸른 구체', level: 18, hp: 500, exp: 0, touch: 0, gold: [0, 0], w: 44, h: 44, ai: 'seal', speed: [0, 0], chase: 0, look: 'dummy' },
   // ---- 들꽃 양봉장 (서브퀘스트 「꿀벌 파업」, 2026-12-01). 그림 없음 → 코드로 그린 임시 그림, 수치 임시 ----
   // 열받은 꿀벌: 첫 비행형 사냥터 몹. 꿀 슬라임 서식지 옆이라 꿀 슬라임과 같은 Lv 8
   angry_bee: { name: '열받은 꿀벌', level: 8, hp: 380, exp: 18, touch: 14, gold: [12, 18], w: 34, h: 28, ai: 'flyer', speed: [60, 80], chase: 1.5,
@@ -339,6 +342,39 @@ export const TRUE_CORVUS = {
    *  박힌 채 dagStay 초 뒤 코르버스가 손을 뻗어(dagRecallWindup, 단검이 떨림) 회수: 직선으로 dagBackSpeed 로 돌아오며 맞으면 dagDmg. 회수 전까지 코르버스는 휘두르기만 씀. 쿨 dagEvery 초 */
   dagEvery: [13, 17] as const, dagWindup: 0.8, dagSpeed: 820, dagSize: 14, dagDmg: 54, dagRecover: 0.35, dagStay: 2.6, dagRecallWindup: 1.0, dagBackSpeed: 1100,
   volleyEvery: 15, volleyRoot: 2, volleyDmg: 600, cutStagger: 2.5,
+};
+
+/**
+ * 「(진) 코르버스」 하드 리메이크 (2026-12-02 유저 구상, 하드·하드(열화판) 2페이즈만). 1페이즈와 스토리·이지·노멀은 TRUE_CORVUS 그대로.
+ * 큰 패턴 2개(마기 파도 ↔ 결계 즉사)가 bigGap 초 간격으로 번갈아 나옴 (첫 번째는 2페이즈 bigFirst 초 뒤 마기 파도).
+ * 큰 패턴 도중엔 까마귀·정화 구슬·대흡입·끌어당기기 타이머가 멈춤. 작은 파도·단검 던지기는 없음.
+ */
+export const CORVUS_HARD = {
+  bigFirst: 10, bigGap: 35,
+  /** 마기 침식: 쌓이는 속도 = TRUE_CORVUS.hpRot.gain × gainMul (노멀의 절반). 오라 밖이어도 안 풀림:
+   *  마지막으로 쌓이고 decayDelay 초 뒤부터 decayEvery 초마다 1씩 줄어듦 (새로 쌓이면 다시 처음부터) */
+  rot: { gainMul: 0.3, decayDelay: 2, decayEvery: 2 },
+  /** 마기 실드: 하드는 깎기 빡셈 (공격 1번당 shieldHit, 탈진 중 shieldHitTired), 마기 파도에서 충전 안 됨. 결계 즉사 중 1단계(1/3) 충전.
+   *  하드(열화판)는 lite 값 (Lv 20 체험용) */
+  shield: { hit: 0.004, hitTired: 0.03, lite: { hit: 0.012, hitTired: 0.1 }, charge: 1 / 3 },
+  /** 마기 기둥: 맵에 평균 pillarAvg 개쯤 있게 계속 솟아남 (솟아 있는 + 예고 중 수가 적으면 pillarEvery 초마다 1개), 최대 HP pillarHpPct 피해 */
+  pillarAvg: 3, pillarEvery: [0.25, 0.6] as const, pillarHpPct: 0.2,
+  /** 끌어당기기(단순): 이 거리 밖이면 씀 */
+  pullFrom: 240,
+  /** 대흡입 마지막 공격: 코르버스 둘레 바닥 넓게 (양옆 vortexR, 높이 vortexH: 점프로 피함), 맞으면 vortexStun 초 기절 */
+  vortexR: 330, vortexH: 40, vortexStun: 1.5,
+  /** 전설행동 마기 파도: 양옆 기둥 벽(각각 맵 폭의 wallPct, 닿으면 최대 HP wallHpPct 피해 + 안쪽으로 튕김) →
+   *  waves 번: 왼쪽·오른쪽 중 랜덤으로 텔레포트(tpTime) → 팔 들기(raise) → 즉사 파도.
+   *  파도 사이 간격 = 점프 여유 gap(랜덤) (반대쪽에서 쏘면 파도가 맵을 건너는 시간만큼 더 기다림 → 어디 서 있든 두 파도가 gap 초 이상 떨어져 옴) */
+  wave: { wallPct: 0.15, wallHpPct: 0.7, wallPush: 520, waves: 5, tpTime: 0.35, raise: 0.5, gap: [0.9, 1.6] as const, rise: 1.0 },
+  /** 결계 즉사: 코르버스가 중앙 위(liftY px 위)로 떠오름 → 맵 랜덤 자리(땅에서 sealY 위)에 파란 구체(magi_seal) →
+   *  charge 초 준비(까마귀떼 환상이 좌우에서 몰려옴) → attack 초 동안 결계 밖 플레이어 즉사 (기둥 잠깐 꺼짐) → 착지 land 초.
+   *  구체를 깨면 반지름 barrierR 결계: 안은 무적 + 초당 cleanse 중첩 정화 */
+  purge: { liftY: 330, rise: 1.0, sealY: 70, charge: 8, attack: 5, land: 1.2, barrierR: 110, cleanse: 8 },
+  /** 정화 구슬: every 초마다 허공에 1개 (큰 패턴 시작 noBefore 초 전부터는 안 나옴), speed px/s 로 천천히 다가옴, 먹으면 침식 −cleanse */
+  orb: { every: 25, noBefore: 5, speed: 70, r: 16, cleanse: 10, life: 20 },
+  /** 까마귀 날리기: every 초마다 n 마리 (맵에 최대 max), 부딪히면 침식 +1 */
+  crows: { every: 20, n: 2, max: 4 },
 };
 
 /** 앉으면 플레이어 몸 위쪽이 이만큼(키 비율) 내려간 것으로 침 (칼날 부메랑 피하기) */

@@ -1,7 +1,7 @@
 // 게임 판(World)을 화면 없이 돌려 보는 테스트: 드롭·줍기·방어력·던전 클리어
 import { describe, expect, it } from 'vitest';
 import { World, TICK } from '../shared/sim/World';
-import { MONSTERS, TRUE_CORVUS, corvusAuraRadius, corvusAuraOut } from '../shared/data/monsters';
+import { MONSTERS, TRUE_CORVUS, CORVUS_HARD, corvusAuraRadius, corvusAuraOut } from '../shared/data/monsters';
 import { DEFENSE } from '../shared/data/classes';
 import { addItem, countItem, takeBagEntry, toggleEquip } from '../shared/rules/inventory';
 import { GROUND_Y } from '../shared/data/maps';
@@ -976,8 +976,8 @@ describe('「(진) 코르버스」 (1장 Q16, 2026-12-01)', () => {
     expect(w.daggers.length).toBe(0);
     void slashedWhileOut;
   });
-  it('마기 침식: 노멀부터 오라 안에서 중첩이 쌓여 최대 HP 가 줄고(노멀 30%·하드 50%), 밖에서 줄어듦. 스토리는 없음', () => {
-    for (const diff of ['story', 'normal', 'hard'] as const) {
+  it('마기 침식: 노멀부터 오라 안에서 중첩이 쌓여 최대 HP 가 줄고(노멀 30%), 밖에서 줄어듦. 스토리는 없음 (하드는 아래 따로)', () => {
+    for (const diff of ['story', 'normal'] as const) {
       const w = new World('reservoir', 7, diff);
       const p = w.addPlayer('p', newSave('t', 'warrior', 'M'), 300);
       const e = w.enemies.find(o => o.mob === 'true_corvus')!;
@@ -987,7 +987,7 @@ describe('「(진) 코르버스」 (1장 Q16, 2026-12-01)', () => {
       p.invT = 9999; p.x = e.x - 100;
       const max = p.stats.maxHp;
       for (let i = 0; i < 14 / TICK; i++) { hold(); w.step(new Map()); p.x = e.x - 100; }
-      const cut = { story: 0, normal: 0.3, hard: 0.5 }[diff];
+      const cut = { story: 0, normal: 0.3 }[diff];
       expect(p.rot).toBeGreaterThan(diff === 'story' ? -1 : 19);
       if (diff === 'story') { expect(p.rot).toBe(0); expect(p.hpCut).toBe(0); continue; }
       expect(p.hpCut).toBeCloseTo(cut, 2);
@@ -1001,6 +1001,121 @@ describe('「(진) 코르버스」 (1장 Q16, 2026-12-01)', () => {
       for (let i = 0; i < 2 / TICK; i++) { hold(); e.pat = 'tired'; e.phT = 99; w.step(new Map()); p.x = e.x - 600; }
       expect(p.rot).toBeLessThan(10);
     }
+  });
+  describe('하드 2페이즈 리메이크 (CORVUS_HARD, 2026-12-02)', () => {
+    const hardSetup = (diff: 'hard' | 'hard_lite' = 'hard') => {
+      const w = new World('reservoir', 11, diff);
+      const p = w.addPlayer('p', newSave('t', 'warrior', 'M'), 300);
+      const e = w.enemies.find(o => o.mob === 'true_corvus')!;
+      p.hp = p.stats.maxHp;
+      toP2(w, e);
+      return { w, p, e };
+    };
+    it('침식: 쌓이는 속도는 노멀의 절반, 오라 밖이어도 마지막으로 쌓이고 2초 뒤부터 2초마다 1씩만 줄어듦 (최대 HP 50%)', () => {
+      const { w, p, e } = hardSetup();
+      const hold = () => { e.leapCd = 99; e.pillarT = 99; e.bigT = 99; e.orbT = 99; e.crowT = 99; e.pullT = 99; e.vortexT = 99; e.boomT = 99; e.speed = 0; e.shield = 0.2; };
+      p.invT = 9999;
+      for (let i = 0; i < 10 / TICK; i++) { hold(); w.step(new Map()); p.x = e.x - 100; }
+      const r10 = p.rot;
+      expect(r10).toBeGreaterThan(TRUE_CORVUS.hpRot.gain[1] * CORVUS_HARD.rot.gainMul * 10 - 0.5);
+      expect(r10).toBeLessThan(TRUE_CORVUS.hpRot.gain[1] * TRUE_CORVUS.hpRot.gainMul * 10 - 2);
+      p.rot = 20;
+      for (let i = 0; i < 1 / TICK; i++) { hold(); w.step(new Map()); p.x = e.x - 100; }
+      expect(p.hpCut).toBeCloseTo(0.5, 2);
+      for (let i = 0; i < 4.1 / TICK; i++) { hold(); w.step(new Map()); p.x = e.x - 700; }
+      expect(p.rot).toBe(18);
+    });
+    it('까마귀에 부딪히면 침식 +1, 정화 구슬을 먹으면 −10', () => {
+      const { w, p, e } = hardSetup();
+      e.crowT = 0; e.leapCd = 99; e.bigT = 99; e.pillarT = 99;
+      w.step(new Map());
+      const crows = w.enemies.filter(o => o.mob === 'magi_crow' && !o.dead);
+      expect(crows.length).toBe(CORVUS_HARD.crows.n);
+      p.rot = 5; p.invT = 0; crows[0].x = p.x; crows[0].y = p.y;
+      w.step(new Map());
+      expect(Math.floor(p.rot)).toBeGreaterThanOrEqual(6);
+      p.rot = 15;
+      w.cleanseOrbs.push({ id: 'o', x: p.x + p.w / 2, y: p.y + p.h / 2, t: 0 });
+      w.step(new Map());
+      expect(p.rot).toBeLessThan(6);
+    });
+    it('큰 패턴 순환: 마기 파도(벽 + 텔레포트 5번 즉사 파도) → 탈진 → 35초 뒤 결계 즉사 (구체를 깨고 결계 안이면 삶) → 착지', () => {
+      const { w, p, e } = hardSetup();
+      e.bigT = 0; e.leapCd = 0;
+      let waves = 0, sawWalls = false, sides = new Set<number>(), sawTired = false;
+      for (let i = 0; i < 30 / TICK; i++) {
+        p.hp = p.stats.maxHp; p.invT = 9999; p.rot = 0;
+        const n = w.shockwaves.length;
+        w.step(new Map());
+        if (w.shockwaves.length > n) { waves++; sides.add(Math.sign(w.shockwaves[w.shockwaves.length - 1].dir)); }
+        if (w.magiWalls) sawWalls = true;
+        if (e.pat === 'tired' || (e.pat === 'legend' && e.ph === 7)) sawTired = true;
+        if (sawTired && !e.pat) break;
+      }
+      expect(waves).toBe(CORVUS_HARD.wave.waves);
+      expect(sawWalls).toBe(true);
+      expect(w.magiWalls).toBeNull();
+      expect(sawTired).toBe(true);
+      expect(e.bigNext).toBe('purge');
+      // 결계 즉사
+      e.bigT = 0; e.leapCd = 0; e.pat = undefined; e.leap = 'none';
+      let started = false;
+      for (let i = 0; i < 3 / TICK && !started; i++) { p.hp = p.stats.maxHp; w.step(new Map()); started = e.pat === 'purge'; }
+      expect(started).toBe(true);
+      const seal = w.enemies.find(o => o.mob === 'magi_seal' && !o.dead)!;
+      expect(seal).toBeTruthy();
+      e.shield = 0.3; const sh0 = 0.3;
+      // 구체를 깸 → 결계 안에 서 있음
+      for (let i = 0; i < 2 / TICK; i++) w.step(new Map());
+      expect(e.y).toBeLessThan(GROUND_Y - e.h - 200);
+      (w as unknown as { kill(e: Enemy, p: PlayerState): void }).kill(seal, p);
+      expect(w.barrier).toBeTruthy();
+      let died = false, attacked = false;
+      for (let i = 0; i < 16 / TICK && e.pat === 'purge'; i++) {
+        p.x = w.barrier!.x - p.w / 2; p.y = GROUND_Y - p.h; p.rot = Math.max(p.rot, 0);
+        w.step(new Map());
+        if (w.crowStorm?.ph === 'attack') attacked = true;
+        if (p.hp <= 0) died = true;
+      }
+      expect(attacked).toBe(true);
+      expect(died).toBe(false);
+      expect(e.pat).toBeUndefined();
+      expect(e.y).toBe(GROUND_Y - e.h);
+      expect((e.shield ?? 0) - sh0).toBeCloseTo(CORVUS_HARD.shield.charge, 1);
+    });
+    it('결계 즉사: 구체를 못 깨면 즉사', () => {
+      const { w, p, e } = hardSetup();
+      e.bigT = 0; e.bigNext = 'purge'; e.leapCd = 0;
+      let died = false;
+      for (let i = 0; i < 20 / TICK && !died; i++) { p.invT = 9999; w.step(new Map()); if (p.hp <= 0 || p.downT > 0) died = true; }
+      expect(died).toBe(true);
+    });
+    it('마기 실드: 하드는 깎기 빡세고 마기 파도에서 다시 안 참, 하드(열화판)는 노멀만큼 깎임', () => {
+      for (const diff of ['hard', 'hard_lite'] as const) {
+        const { w, p, e } = hardSetup(diff);
+        e.shield = 0.5; e.bigT = 0; e.leapCd = 0;
+        for (let i = 0; i < 1 / TICK; i++) { p.invT = 9999; w.step(new Map()); }
+        expect(e.pat).toBe('hwave');
+        expect(e.shield).toBe(0.5);
+        const hit = diff === 'hard' ? CORVUS_HARD.shield.hit : CORVUS_HARD.shield.lite.hit;
+        expect(hit).toBe(diff === 'hard' ? CORVUS_HARD.shield.hit : TRUE_CORVUS.shieldHit);
+      }
+      expect(CORVUS_HARD.shield.hit).toBeLessThan(TRUE_CORVUS.shieldHit);
+    });
+    it('2페이즈에서 단검 던지기·작은 파도 없음', () => {
+      const { w, p, e } = hardSetup();
+      let dag = false, small = false;
+      for (let i = 0; i < 90 / TICK; i++) {
+        p.hp = p.stats.maxHp; p.invT = 9999; p.rot = 0;
+        w.step(new Map());
+        if (w.daggers.length) dag = true;
+        if (w.shockwaves.some(s => s.small)) small = true;
+        if (w.barrier === null && e.pat === 'purge' && e.ph === 1) { const s2 = w.enemies.find(o => o.mob === 'magi_seal' && !o.dead); if (s2) (w as unknown as { kill(e: Enemy, p: PlayerState): void }).kill(s2, p); }
+        if (w.barrier) { p.x = w.barrier.x - p.w / 2; p.y = GROUND_Y - p.h; }
+      }
+      expect(dag).toBe(false);
+      expect(small).toBe(false);
+    });
   });
   it('하드: 침식 20중첩이면 코르버스가 자힐, 노멀은 자힐 없음', () => {
     for (const diff of ['normal', 'hard'] as const) {

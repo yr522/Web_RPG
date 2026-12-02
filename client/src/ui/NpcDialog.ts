@@ -177,6 +177,7 @@ export class NpcDialog {
     if (text) body.appendChild(el('p', 'line', esc(text)));
     const opts = el('div', 'opts');
     for (const d of DIFFICULTY_ORDER) {
+      if (DIFFICULTIES[d].only && !DIFFICULTIES[d].only!.includes(bossId)) continue;
       const btn = el('button', 'opt', DIFFICULTIES[d].name, () => { this.host.close(); this.session.enterBoss(bossId, d); }) as HTMLButtonElement;
       const need = b.open[d];
       btn.disabled = !!need && !checkCond(this.session.save, need);

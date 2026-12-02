@@ -41,7 +41,7 @@ import { SpeechBubble } from './SpeechBubble';
 import { NPC_BUBBLE_RANGE, TALK_NPCS } from '@shared/data/npcs';
 import slimeUrl from '../../../assets/img/sprites/enemies/01_slime/slime.png';
 import honeySlimeUrl from '../../../assets/img/sprites/enemies/03_honeySlime/Honey_slime.png';
-import { BOSS_ORB, CORVUS_AI, GRAVEN_AI, TRUE_CORVUS, corvusAuraRadius, ELITE, GOLEM_AI, GOLEM_NORMAL, COIN, COIN_ANIM, COIN_KINDS, MONSTERS, coinKind, type MonsterId } from '@shared/data/monsters';
+import { BOSS_ORB, CORVUS_AI, CORVUS_HARD, GRAVEN_AI, TRUE_CORVUS, corvusAuraRadius, ELITE, GOLEM_AI, GOLEM_NORMAL, COIN, COIN_ANIM, COIN_KINDS, MONSTERS, coinKind, type MonsterId } from '@shared/data/monsters';
 import { CORVUS_ART_H, CORVUS_BLADE, CORVUS_PARTS, corvusPose, type CorvusState } from './corvusRig';
 import { GOLEM_ART_H, GOLEM_DEATH_BOOM, GOLEM_DEATH_CRACK, GOLEM_DEATH_TIME, GOLEM_PARTS, golemPose, type GolemState } from './golemRig';
 import coinBronze from '../../../assets/img/icon/coin/bronze_coin.png';
@@ -1182,7 +1182,7 @@ export class GameScene extends Phaser.Scene implements Stage {
       sp.setScale(slime ? SLIME_DRAW * e.h : e.h / sp.frame.height);
       // 그레이븐: 하늘에 떠 있으면 날개 편 그림(2), 사라졌으면 안 보임
       if (e.air) frame = 2;
-      sp.setFrame(frame).setVisible(!rigged && !e.hidden).setAlpha(alpha)
+      sp.setFrame(frame).setVisible(!rigged && !e.hidden && e.mob !== 'magi_seal').setAlpha(alpha)
         .setPosition(e.x + e.w / 2 + (honey ? 0 : shiver), e.y + e.h + 1)
         .setFlipX(honey ? e.dir < 0 : e.dir > 0);
       // (진) 코르버스: 몸에 마기 빛, 전설행동 중엔 붉은 오라
@@ -1228,6 +1228,7 @@ export class GameScene extends Phaser.Scene implements Stage {
       }
       if (fl > 0) sp.setTintFill(0xffffff);
       else if (e.mob === 'true_corvus') sp.setTint(this.auraRed > 0.5 ? 0xffb0b0 : e.phase === 2 ? 0xd0a0ff : 0xe0c8ff);
+      else if (e.mob === 'magi_crow') sp.setTint(0xff6a6a);
       else if (e.elem) sp.setTint(hex(ELEMENTS[e.elem].color));
       else if (e.groggy && e.groggy > 0) sp.setTint(0x8090b0);
       else sp.clearTint();
@@ -1394,6 +1395,9 @@ export class GameScene extends Phaser.Scene implements Stage {
     for (const [id, t] of this.enemyLabels) if (!alive.has(id)) t.setVisible(false);
     for (const [id, t] of this.dpsLabels) if (!alive.has(id)) t.setVisible(false);
     for (const [id, sp] of this.enemySprites) if (!alive.has(id)) sp.setVisible(false);
+    this.drawCorvusHard(g);
+    // 하드 코르버스: 침식이 쌓일수록 시야가 어두워짐 (20중첩 = 3단계)
+    if (world.difficulty === 'hard' || world.difficulty === 'hard_lite') vigTarget = Math.max(vigTarget, 3 * Math.floor(this.deps.session.me().rot) / TRUE_CORVUS.hpRot.stackMax);
     this.updateVignette(dt, vigTarget);
     for (const [id, r] of this.corvusRigs) if (!alive.has(id) || !world.enemies.some(e => e.id === id && !e.dead)) r.c.setVisible(false);
     for (const [id, r] of this.golemRigs) if (!alive.has(id) || !world.enemies.some(e => e.id === id)) r.c.setVisible(false);
@@ -1616,6 +1620,65 @@ export class GameScene extends Phaser.Scene implements Stage {
       for (let d = 0; d < R; d += 16) {
         const e = Math.min(R, d + 10);
         g.lineBetween(ox + Math.cos(ang) * d, oy + Math.sin(ang) * d, ox + Math.cos(ang) * e, oy + Math.sin(ang) * e);
+      }
+    }
+  }
+
+  /** (진) 코르버스 하드 (임시 그림): 마기 파도 기둥 벽 · 정화 구슬 · 결계 구체 · 결계 · 까마귀떼 환상 */
+  private drawCorvusHard(g: Phaser.GameObjects.Graphics) {
+    const world = this.deps.session.world, now = this.time.now / 1000, top = world.map.top ?? 0, H = GROUND_Y - top;
+    const W = world.magiWalls;
+    if (W) {
+      const hh = H * W.rise;
+      for (const [x0, x1] of [[world.bounds.l - 400, W.l], [W.r, world.bounds.r + 400]] as const) {
+        g.fillStyle(0x2a0a1a, 0.88).fillRect(x0, GROUND_Y - hh, x1 - x0, hh);
+        g.fillStyle(0x9a1030, 0.45).fillRect(x0 === world.bounds.l - 400 ? x1 - 24 : x0, GROUND_Y - hh, 24, hh);
+        const edge = x0 === world.bounds.l - 400 ? x1 - 12 : x0 + 12;
+        for (let k = 0; k < 3; k++) {
+          g.lineStyle(3, 0xff4060, 0.6);
+          g.beginPath();
+          for (let y = 0; y <= hh; y += 12) {
+            const x = edge + Math.sin(now * 7 - y * 0.05 + k * 2.1) * 14;
+            if (y === 0) g.moveTo(x, GROUND_Y - y); else g.lineTo(x, GROUND_Y - y);
+          }
+          g.strokePath();
+        }
+      }
+    }
+    for (const o of world.cleanseOrbs) {
+      const r = CORVUS_HARD.orb.r, pul = 1 + 0.12 * Math.sin(now * 6);
+      g.fillStyle(0x6ec8ff, 0.25).fillCircle(o.x, o.y, r * 2 * pul);
+      g.fillStyle(0x6ec8ff, 0.95).fillCircle(o.x, o.y, r);
+      g.fillStyle(0xe8f8ff).fillCircle(o.x - r * 0.3, o.y - r * 0.3, r * 0.35);
+    }
+    for (const e of world.enemies) {
+      if (e.mob !== 'magi_seal' || e.dead) continue;
+      const x = e.x + e.w / 2, y = e.y + e.h / 2, r = e.w / 2, pul = 1 + 0.08 * Math.sin(now * 5);
+      g.fillStyle(0x3a8aff, 0.2).fillCircle(x, y, r * 1.8 * pul);
+      g.fillStyle(0x4aa8ff, 0.9).fillCircle(x, y, r);
+      g.lineStyle(2, 0xe0f6ff).strokeCircle(x, y, r);
+      g.lineStyle(2, 0xbfe8ff, 0.7).strokeCircle(x, y, r * 0.6 + 4 * Math.sin(now * 4));
+    }
+    if (world.barrier) {
+      const b = world.barrier, R = CORVUS_HARD.purge.barrierR, k = Math.min(1, b.t / 0.3);
+      g.fillStyle(0x6ec8ff, 0.22).beginPath();
+      g.arc(b.x, GROUND_Y, R * k, Math.PI, 0, false); g.closePath(); g.fillPath();
+      g.lineStyle(3, 0xbfe8ff, 0.8).beginPath(); g.arc(b.x, GROUND_Y, R * k, Math.PI, 0, false); g.strokePath();
+    }
+    const st = world.crowStorm;
+    if (st) {
+      // 좌우 바깥에서 검붉은 까마귀떼가 서로 엇갈려 몰려옴 (준비 중엔 점점 많아짐, 시전 중엔 화면 가득 + 붉게)
+      const L = world.bounds.l, Wd = world.bounds.r - L, atk = st.ph === 'attack';
+      if (atk) g.fillStyle(0x5a0010, 0.35 + 0.08 * Math.sin(now * 12)).fillRect(L - 400, top - 200, Wd + 800, H + 400);
+      const n = atk ? 70 : Math.round(8 + 50 * Math.min(1, st.t / st.len));
+      for (let i = 0; i < n; i++) {
+        const dir = i % 2 ? 1 : -1, sp = 0.18 + ((i * 37) % 17) / 100, k = ((now * sp + i * 0.137) % 1);
+        const x = dir > 0 ? L - 300 + k * (Wd + 600) : L + Wd + 300 - k * (Wd + 600);
+        const y = top + 40 + ((i * 53) % 100) / 100 * (H - 120) + Math.sin(now * 3 + i) * 12;
+        const s = 7 + (i % 3) * 3, flap = Math.sin(now * 14 + i) * s * 0.5;
+        g.fillStyle(atk ? 0x3a0008 : 0x2a0a14, 0.85).fillTriangle(x + dir * s, y, x - dir * s, y - s * 0.6 - flap, x - dir * s * 0.4, y + 2);
+        g.fillTriangle(x + dir * s, y, x - dir * s, y + s * 0.3 + flap * 0.4, x - dir * s * 0.4, y - 2);
+        g.fillStyle(0xff2a2a, 0.9).fillCircle(x + dir * s * 0.7, y - 1, 1.5);
       }
     }
   }

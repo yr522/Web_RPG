@@ -2,19 +2,22 @@
 import type { Cond } from './npcs';
 import type { MapId } from './maps';
 
-export type Difficulty = 'story' | 'easy' | 'normal' | 'hard';
-export const DIFFICULTY_ORDER: Difficulty[] = ['story', 'easy', 'normal', 'hard'];
+export type Difficulty = 'story' | 'easy' | 'normal' | 'hard' | 'hard_lite';
+export const DIFFICULTY_ORDER: Difficulty[] = ['story', 'easy', 'normal', 'hard', 'hard_lite'];
 
 /**
  * 난이도별 배수 (보스 방 안의 몬스터 전부에 적용, 보통 = 몬스터 표 그대로)
  * hp: 체력, dmg: 플레이어가 받는 피해(몸통·패턴·보안장치), exp: 경험치, gold: 골드 (0 = 안 떨어뜨림)
  * extra: 노멀부터 추가 패턴 (골렘: 대지 붕괴·천장 잔해, GOLEM_NORMAL)
+ * only: 이 보스들의 입장 포탈에서만 보임
  */
-export const DIFFICULTIES: Record<Difficulty, { name: string; hp: number; dmg: number; exp: number; gold: number; extra?: boolean }> = {
+export const DIFFICULTIES: Record<Difficulty, { name: string; hp: number; dmg: number; exp: number; gold: number; extra?: boolean; only?: string[] }> = {
   story: { name: '스토리', hp: 0.7, dmg: 0.7, exp: 1, gold: 0 },
   easy: { name: '이지', hp: 1, dmg: 1, exp: 0.8, gold: 0.7 },
   normal: { name: '노멀', hp: 1.4, dmg: 1.25, exp: 1, gold: 1, extra: true },
   hard: { name: '하드', hp: 2, dmg: 1.5, exp: 2, gold: 2, extra: true },
+  // 하드(열화판) (2026-12-02, 임시): (진) 코르버스 하드에서 마기 실드만 약하게 (Lv 20 캐릭터 체험용, CORVUS_HARD.shield.lite)
+  hard_lite: { name: '하드(열화판)', hp: 2, dmg: 1.5, exp: 2, gold: 2, extra: true, only: ['true_corvus'] },
 };
 
 /**
@@ -22,12 +25,12 @@ export const DIFFICULTIES: Record<Difficulty, { name: string; hp: number; dmg: n
  * 여기 없는 몬스터는 위 DIFFICULTIES 의 hp·dmg 를 씀. 보스 방의 일반 몬스터 피해도 그 방 보스의 dmg 를 따름
  */
 export const BOSS_DIFF: Record<string, Record<Difficulty, { hp: number; dmg: number }>> = {
-  guard_boss: { story: { hp: 0.7, dmg: 0.7 }, easy: { hp: 1, dmg: 1 }, normal: { hp: 1.4, dmg: 1.25 }, hard: { hp: 2, dmg: 1.5 } },
-  golem: { story: { hp: 0.7, dmg: 0.7 }, easy: { hp: 1, dmg: 1 }, normal: { hp: 1.4, dmg: 1.25 }, hard: { hp: 2, dmg: 1.5 } },
-  corvus_x: { story: { hp: 0.7, dmg: 0.7 }, easy: { hp: 1, dmg: 1 }, normal: { hp: 1.4, dmg: 1.25 }, hard: { hp: 2, dmg: 1.5 } },
-  graven: { story: { hp: 0.7, dmg: 0.7 }, easy: { hp: 1, dmg: 1 }, normal: { hp: 1.4, dmg: 1.25 }, hard: { hp: 2, dmg: 1.5 } },
+  guard_boss: { story: { hp: 0.7, dmg: 0.7 }, easy: { hp: 1, dmg: 1 }, normal: { hp: 1.4, dmg: 1.25 }, hard: { hp: 2, dmg: 1.5 }, hard_lite: { hp: 2, dmg: 1.5 } },
+  golem: { story: { hp: 0.7, dmg: 0.7 }, easy: { hp: 1, dmg: 1 }, normal: { hp: 1.4, dmg: 1.25 }, hard: { hp: 2, dmg: 1.5 }, hard_lite: { hp: 2, dmg: 1.5 } },
+  corvus_x: { story: { hp: 0.7, dmg: 0.7 }, easy: { hp: 1, dmg: 1 }, normal: { hp: 1.4, dmg: 1.25 }, hard: { hp: 2, dmg: 1.5 }, hard_lite: { hp: 2, dmg: 1.5 } },
+  graven: { story: { hp: 0.7, dmg: 0.7 }, easy: { hp: 1, dmg: 1 }, normal: { hp: 1.4, dmg: 1.25 }, hard: { hp: 2, dmg: 1.5 }, hard_lite: { hp: 2, dmg: 1.5 } },
   // 노멀·하드는 실드 파괴+탈진 때 피해 2배(TRUE_CORVUS.tiredMult)를 감안해 체력을 더 높임
-  true_corvus: { story: { hp: 0.7, dmg: 0.7 }, easy: { hp: 1, dmg: 1 }, normal: { hp: 1.89, dmg: 1.25 }, hard: { hp: 2.7, dmg: 1.5 } },
+  true_corvus: { story: { hp: 0.7, dmg: 0.7 }, easy: { hp: 1, dmg: 1 }, normal: { hp: 1.89, dmg: 1.25 }, hard: { hp: 2.7, dmg: 1.5 }, hard_lite: { hp: 2.7, dmg: 1.5 } },
 };
 
 /** 보스 방에 보스 메뉴가 아닌 길(이야기 포탈 등)로 들어가면 스토리 난이도 */
@@ -78,6 +81,7 @@ export const BOSSES: BossEntry[] = [
       easy: { quest: 'c1q16', state: 'done' },
       normal: { quest: 'c1q16', state: 'done' },
       hard: { quest: 'c1q16', state: 'done' },
+      hard_lite: { quest: 'c1q16', state: 'done' },
     },
   },
 ];
