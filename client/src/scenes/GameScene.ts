@@ -1665,7 +1665,7 @@ export class GameScene extends Phaser.Scene implements Stage {
     }
     for (const e of world.enemies) {
       if (e.mob !== 'magi_seal' || e.dead) continue;
-      const x = e.x + e.w / 2, y = e.y + e.h / 2, r = e.w / 2, pul = 1 + 0.08 * Math.sin(now * 5);
+      const x = e.x + e.w / 2, r = CORVUS_HARD.purge.orbR, y = GROUND_Y - CORVUS_HARD.purge.sealY - r - 8 * Math.sin(now * 2.2 + e.x * 0.01), pul = 1 + 0.08 * Math.sin(now * 5);
       g.fillStyle(0x3a8aff, 0.2).fillCircle(x, y, r * 1.8 * pul);
       g.fillStyle(0x4aa8ff, 0.9).fillCircle(x, y, r);
       g.lineStyle(2, 0xe0f6ff).strokeCircle(x, y, r);
@@ -1702,7 +1702,7 @@ export class GameScene extends Phaser.Scene implements Stage {
   private shoutEl: HTMLDivElement | null = null;
   private updateBossAlert(a: { text: string; shout?: string } | null) {
     const mk = (css: string) => { const d = document.createElement('div'); d.style.cssText = `position:fixed;pointer-events:none;z-index:6;display:none;${css}`; document.body.appendChild(d); return d; };
-    this.alertEl ??= mk('text-align:center;font-weight:700;font-family:Pretendard,sans-serif;color:#fff2f0;text-shadow:0 0 6px #c01818,0 0 3px #000,0 2px 2px #000;transform:translateX(-50%);white-space:nowrap;');
+    this.alertEl ??= mk('text-align:center;font-weight:700;font-family:Pretendard,sans-serif;color:#fff2f0;text-shadow:0 0 6px #c01818,0 0 3px #000,0 2px 2px #000;transform:translateX(-50%);white-space:pre;');
     this.shoutEl ??= mk('background:rgba(16,22,40,.82);border:2px solid #6ec8ff;border-radius:6px;padding:10px 18px;font-weight:700;font-family:Pretendard,sans-serif;color:#6ec8ff;text-shadow:0 1px 2px #000;');
     this.alertEl.style.display = a ? 'block' : 'none';
     this.shoutEl.style.display = a?.shout ? 'block' : 'none';

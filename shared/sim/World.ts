@@ -2013,9 +2013,9 @@ export class World implements SkillWorld {
     e.pat = 'purge'; e.ph = 0; e.phT = P.rise; e.leap = 'none'; e.vx = 0; e.stabs = 0; e.air = true;
     this.blades = [];
     const sx = this.bounds.l + 120 + this.rng() * (this.bounds.r - this.bounds.l - 240), sd = MONSTERS.magi_seal;
-    const seal = this.spawnEnemy('magi_seal', sx - sd.w / 2, null, GROUND_Y - P.sealY - sd.h);
+    const seal = this.spawnEnemy('magi_seal', sx - sd.w / 2, null, GROUND_Y - sd.h);
     seal.once = true; e.sealId = seal.id;
-    this.fx({ kind: 'ring', x: sx, y: GROUND_Y - P.sealY - sd.h / 2, color: '#6ec8ff', r0: 6, r1: 80, life: 0.6 });
+    this.fx({ kind: 'ring', x: sx, y: GROUND_Y - P.sealY - P.orbR, color: '#6ec8ff', r0: 6, r1: 80, life: 0.6 });
     this.crowStorm = { ph: 'charge', t: 0, len: P.rise + P.charge };
     this.bossAlert = { text: CORVUS_HARD.alert.purge, shout: CORVUS_HARD.alert.purgeShout };
     this.float(cx(e), e.y - 30, '!!', '#ff3030', 32, 1.5);
