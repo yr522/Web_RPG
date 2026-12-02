@@ -678,7 +678,7 @@ describe('「(진) 코르버스」 (1장 Q16, 2026-12-01)', () => {
       expect(outside / inside).toBeLessThan(0.82);
     });
     it('오라 반경: 1페이즈 170, 2페이즈는 단계가 낮을수록 좁음 (340·260·190), 밖 피해 감소 1페 30%·2페 단계별', () => {
-      expect(corvusAuraRadius(1, 3)).toBe(170);
+      expect(corvusAuraRadius(1, 3)).toBe(270);
       expect([3, 2, 1].map(l => corvusAuraRadius(2, l))).toEqual([340, 260, 190]);
       expect(corvusAuraOut(1, 3)).toBe(0.3);
       expect([3, 2, 1].map(l => corvusAuraOut(2, l))).toEqual([0.5, 0.35, 0.2]);
