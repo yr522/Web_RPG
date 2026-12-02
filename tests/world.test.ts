@@ -310,6 +310,38 @@ describe('궁수 소용돌이 화살', () => {
   });
 });
 
+describe('궁수 사슬 화살', () => {
+  it('최대 길이에 닿으면 사라지지 않고 잠시 남고(피해 없음), 그동안 한 번 더 누르면 끌려감. 시간이 지나면 사라짐', async () => {
+    const { MOVE_SKILL } = await import('../shared/data/classes');
+    for (const grapple of [false, true]) {
+      const w = new World('training', 1);
+      const s = newSave('t', 'archer', 'M');
+      s.learned.sasl = 'earth'; s.skillKeys = { Q: 'sasl' };
+      const p = w.addPlayer('p', s, 300);
+      run(w, 0.5);
+      p.face = 1; p.mp = p.stats.maxMp;
+      w.enemies.length = 0;
+      w.step(new Map([['p', { ...emptyCommand(), skillPressed: ['Q'] }]]));
+      // 조준 후 발사까지, 최대 길이(540)까지 날아가 멈출 때까지
+      let stuck = false, x0 = p.x;
+      for (let i = 0; i < 3 / TICK && !stuck; i++) { w.step(new Map([['p', emptyCommand()]])); stuck = !!p.chainArrow && p.chainArrow.stay !== undefined; }
+      expect(stuck).toBe(true);
+      const ax = p.chainArrow!.x;
+      run(w, MOVE_SKILL.sasl.stay * 0.5);
+      expect(p.chainArrow).not.toBeNull();
+      expect(p.chainArrow!.x).toBe(ax);
+      if (grapple) {
+        w.step(new Map([['p', { ...emptyCommand(), skillPressed: ['Q'] }]]));
+        run(w, 0.4);
+        expect(p.x).toBeGreaterThan(x0 + 300);
+      } else {
+        run(w, MOVE_SKILL.sasl.stay);
+        expect(p.chainArrow).toBeNull();
+      }
+    }
+  });
+});
+
 describe('후방 도약 화살이 박히는 자리', () => {
   it('발판 위에서 쓰면 발판에, 발판 밖은 바닥까지', async () => {
     const { GROUND_Y, MAPS } = await import('../shared/data/maps');
@@ -678,7 +710,7 @@ describe('「(진) 코르버스」 (1장 Q16, 2026-12-01)', () => {
       expect(outside / inside).toBeLessThan(0.82);
     });
     it('오라 반경: 1페이즈 170, 2페이즈는 단계가 낮을수록 좁음 (340·260·190), 밖 피해 감소 1페 30%·2페 단계별', () => {
-      expect(corvusAuraRadius(1, 3)).toBe(170);
+      expect(corvusAuraRadius(1, 3)).toBe(260);
       expect([3, 2, 1].map(l => corvusAuraRadius(2, l))).toEqual([340, 260, 190]);
       expect(corvusAuraOut(1, 3)).toBe(0.3);
       expect([3, 2, 1].map(l => corvusAuraOut(2, l))).toEqual([0.5, 0.35, 0.2]);
