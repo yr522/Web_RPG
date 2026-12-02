@@ -301,7 +301,7 @@ export const CORVUS_AI = {
 export const TRUE_CORVUS = {
   lungeHits: 3, lungeGap: 0.32,
   p2At: 0.5, p2Speed: 0.6, p2Windup: 0.8, p2Dmg: 1.25,
-  pillarEvery: [2.5, 4] as const, pillarN: [1, 2] as const, pillarWarn: 0.9, pillarW: 84, pillarStay: 0.45, pillarHpPct: 0.3, pillarLift: -670,
+  pillarEvery: [2.5, 4] as const, pillarN: [1, 2] as const, pillarWarn: 0.9, pillarW: 84, pillarStay: 0.45, pillarHpPct: 0.3, pillarDmg: 70, pillarLift: -670,
   pullFrom: 340, pullCd: [8, 11] as const, pullWindup: 1.1, pullStop: 70,
   /** 끌어당기기: 손을 뻗고 떨다가(pullWindup) → pullDrag 초 동안 점점 빨리 끌려감 (px/s: 시작도 플레이어 걷는 속도(260)보다 빨라서 반대로 걸어도 끌려가고, 끝으로 갈수록 빨려듦) */
   pullDrag: 1.8, pullV0: 280, pullV1: 900,

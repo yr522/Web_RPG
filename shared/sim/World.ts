@@ -1534,7 +1534,9 @@ export class World implements SkillWorld {
       for (const p of this.players.values()) {
         if (p.data.riding || p.downT > 0 || !overlaps(p, area) || (p.invT > 0 && !p.touchInv) || (p.action && p.action.inv)) continue;
         pl.hit.add(p.id);
-        this.hurtPlayer(p, Math.round(p.stats.maxHp * T.pillarHpPct), Math.sign(cx(p) - pl.x) || 1, true);
+        // 노멀부터 최대 HP 비율 피해, 스토리·이지는 일반 공격처럼 고정 피해 (방어력·난이도 배율 적용)
+        if (this.diff.extra) this.hurtPlayer(p, Math.round(p.stats.maxHp * T.pillarHpPct), Math.sign(cx(p) - pl.x) || 1, true);
+        else this.hurtPlayer(p, this.mobDmg(T.pillarDmg), Math.sign(cx(p) - pl.x) || 1);
         p.vy = T.pillarLift; p.onGround = false; p.vx *= 0.3;
       }
     }
@@ -1700,6 +1702,12 @@ export class World implements SkillWorld {
         const px = cx(p);
         if ((px - prev) * w.dir < -p.w / 2 || (px - w.x) * w.dir > p.w / 2) continue;
         w.hit.add(p.id);
+        // 노멀부터 즉사 (받아내기·슈퍼아머로도 못 버팀, 점프로 피함)
+        if (this.diff.extra) {
+          this.float(cx(p), p.y - 10, `-${Math.ceil(p.hp)}`, '#ff3030', 26, 1.2);
+          p.hp = 0; p.action = null;
+          continue;
+        }
         this.hurtPlayer(p, Math.round(p.stats.maxHp * T.legendHpPct), w.dir, true);
         // 기절한 채 두 번째 파동까지 맞지 않게 (한 번 맞으면 그 전설행동은 끝)
         p.action = null; p.stunT = Math.max(p.stunT, T.legendStun); p.invT = Math.max(p.invT, T.legendGap * 2 + 0.4);

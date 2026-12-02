@@ -768,6 +768,34 @@ describe('「(진) 코르버스」 (1장 Q16, 2026-12-01)', () => {
       } else expect(hits).toBe(0);
     }
   });
+  it('마기 기둥 피해: 스토리는 고정 피해(방어력·난이도 배율), 노멀부터 최대 HP 30%', () => {
+    for (const diff of ['story', 'normal'] as const) {
+      const w = new World('reservoir', 7, diff);
+      const p = w.addPlayer('p', newSave('t', 'warrior', 'M'), 1000);
+      const e = w.enemies.find(o => o.mob === 'true_corvus')!;
+      p.stats.def = 0;
+      const max = p.stats.maxHp;
+      e.leapCd = 99; e.pillarT = 99; e.legendT = 99; e.speed = 0;
+      p.invT = 0; p.x = 1000 - p.w / 2; p.y = GROUND_Y - p.h; p.vy = 0; p.hp = max;
+      (w as unknown as { pillars: { x: number; t: number }[] }).pillars.push({ x: 1000, t: 0 });
+      let lost = 0;
+      for (let i = 0; i < (TRUE_CORVUS.pillarWarn + 0.3) / TICK; i++) { e.pillarT = 99; e.legendT = 99; e.leapCd = 99; const h = p.hp; w.step(new Map()); lost = Math.max(lost, h - p.hp); }
+      if (diff === 'story') expect(lost).toBe(Math.round(TRUE_CORVUS.pillarDmg * 0.7));
+      else expect(lost).toBe(Math.round(max * TRUE_CORVUS.pillarHpPct));
+    }
+  });
+  it('전설행동 파동: 노멀부터 맞으면 즉사 (점프로 피하면 무사), 스토리는 기절', () => {
+    for (const diff of ['story', 'normal'] as const) {
+      const w = new World('reservoir', 7, diff);
+      const p = w.addPlayer('p', newSave('t', 'warrior', 'M'), 300);
+      p.hp = p.stats.maxHp;
+      p.invT = 0; p.y = GROUND_Y - p.h; p.onGround = true;
+      (w.shockwaves as { x: number; dir: number; hit: Set<string> }[]).push({ x: p.x - 30, dir: 1, hit: new Set() });
+      for (let i = 0; i < 0.3 / TICK; i++) w.step(new Map());
+      if (diff === 'story') { expect(p.hp).toBeGreaterThan(0); expect(p.stunT).toBeGreaterThan(0); }
+      else expect(p.hp).toBeLessThanOrEqual(0);
+    }
+  });
   it('마기 침식: 노멀부터 오라 안에서 중첩이 쌓여 최대 HP 가 줄고(노멀 30%·하드 50%), 밖에서 줄어듦. 스토리는 없음', () => {
     for (const diff of ['story', 'normal', 'hard'] as const) {
       const w = new World('reservoir', 7, diff);
