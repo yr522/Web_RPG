@@ -318,7 +318,7 @@ export const TRUE_CORVUS = {
   /** 마기 오라 (원형, 반지름 auraR): 안 = 시야 디버프(비네팅), 밖 = 내가 주는 피해 감소 (단계별 auraOut[단계]). 1페이즈는 3단계 고정, 2페이즈는 마기 실드 남은 양으로 3·2·1단계 (0이면 해제), 탈진 중엔 꺼짐 */
   auraR: 340, auraOut: [0, 0.2, 0.35, 0.5] as const,
   /** 2페이즈 오라 단계별 반경 (3단계 = 마기 실드 가득 = 넓음, 약해질수록 좁아져 안으로 들어가야 딜이 됨) · 1페이즈는 반경 auraP1.r, 밖 피해 감소 auraP1.out, 침식 없음 */
-  auraRs: [0, 260, 300, 340] as const, auraP1: { r: 270, out: 0.3 },
+  auraRs: [0, 190, 260, 340] as const, auraP1: { r: 260, out: 0.3 },
   /** 마기 침식 (노멀부터, 오라 안): 오라 안에 있으면 초당 gain[오라 단계] 중첩이 쌓임 (최대 stackMax), 오라 밖이면 초당 decay 줄어듦 (코르버스가 탈진한 동안은 어디서든 decayTired). 가득 쌓이면 최대 HP 가 maxCut 만큼 줄어듦 (단계와 상관없이 같음, 중첩 비례) */
   hpRot: { stackMax: 20, gain: [0, 3, 2, 1] as const, gainMul: 0.6, decay: 4, decayTired: 6, maxCut: { normal: 0.3, hard: 0.5 } as Partial<Record<string, number>>,
     /** 하드 전용: 20중첩이 되면 코르버스가 초당 최대 HP healPct 만큼 자힐 → 오락가락하며 20중첩을 막아야 함 (쌓임 gainMul·풀림 decay 는 노멀과 같음) */
