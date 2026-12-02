@@ -1832,6 +1832,8 @@ export class World implements SkillWorld {
         this.events.push({ type: 'shake', amount: 8 });
         this.float(cx(e), e.y - 20, '…', '#d0d0d0', 26, 1.2);
       } else if (e.phT <= 0) {
+        // 하드: 탈진을 못 시키면 마기 실드 회복
+        if (this.hardCorvus) { e.shield = Math.min(1, (e.shield ?? 0) + CORVUS_HARD.shield.failRegen); this.fx({ kind: 'ring', x: cx(e), y: cy(e), color: '#b060ff', r0: 10, r1: 140, life: 0.5 }); }
         e.pat = undefined; e.ph = 0; e.leap = 'none'; e.leapCd = this.range(CORVUS_AI.every);
       }
     }

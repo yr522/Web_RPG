@@ -351,12 +351,12 @@ export const TRUE_CORVUS = {
  */
 export const CORVUS_HARD = {
   bigFirst: 10, bigGap: 35,
-  /** 마기 침식: 쌓이는 속도 = TRUE_CORVUS.hpRot.gain × gainMul (노멀의 절반). 오라 밖이어도 안 풀림:
+  /** 마기 침식: 쌓이는 속도 = TRUE_CORVUS.hpRot.gain × gainMul (노멀의 0.75배, 2026-12-02 0.3 → 0.45 상향). 오라 밖이어도 안 풀림:
    *  마지막으로 쌓이고 decayDelay 초 뒤부터 decayEvery 초마다 1씩 줄어듦 (새로 쌓이면 다시 처음부터) */
-  rot: { gainMul: 0.3, decayDelay: 2, decayEvery: 2 },
-  /** 마기 실드: 하드는 깎기 빡셈 (공격 1번당 shieldHit, 탈진 중 shieldHitTired), 마기 파도에서 충전 안 됨. 결계 즉사 중 1단계(1/3) 충전.
+  rot: { gainMul: 0.45, decayDelay: 2, decayEvery: 2 },
+  /** 마기 실드: 하드는 깎기 빡셈 (공격 1번당 shieldHit, 탈진 중 shieldHitTired), 마기 파도에서 충전 안 됨. 결계 즉사 중 charge 만큼(2026-12-02 1단계 → 2단계) 충전. 마기 파도 뒤 탈진을 못 시키면 failRegen(2단계) 회복.
    *  하드(열화판)는 lite 값 (Lv 20 체험용) */
-  shield: { hit: 0.004, hitTired: 0.03, lite: { hit: 0.012, hitTired: 0.1 }, charge: 1 / 3 },
+  shield: { hit: 0.004, hitTired: 0.03, lite: { hit: 0.012, hitTired: 0.1 }, charge: 2 / 3, failRegen: 2 / 3 },
   /** 마기 기둥: 맵에 평균 pillarAvg 개쯤 있게 계속 솟아남 (솟아 있는 + 예고 중 수가 적으면 pillarEvery 초마다 1개), 최대 HP pillarHpPct 피해 */
   pillarAvg: 2, pillarEvery: [0.25, 0.6] as const, pillarHpPct: 0.2,
   /** 끌어당기기(단순): 이 거리 밖이면 씀 */

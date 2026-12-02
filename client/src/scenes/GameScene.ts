@@ -1669,13 +1669,15 @@ export class GameScene extends Phaser.Scene implements Stage {
       g.lineStyle(3, 0xbfe8ff, 0.8).beginPath(); g.arc(b.x, GROUND_Y, R * k, Math.PI, 0, false); g.strokePath();
     }
     const st = world.crowStorm;
-    if (st) {
-      // 좌우 바깥에서 검붉은 까마귀떼가 서로 엇갈려 몰려옴 (준비 중엔 점점 많아짐, 시전 중엔 화면 가득 + 붉게)
-      const L = world.bounds.l, Wd = world.bounds.r - L, atk = st.ph === 'attack';
-      if (atk) g.fillStyle(0x5a0010, 0.35 + 0.08 * Math.sin(now * 12)).fillRect(L - 400, top - 200, Wd + 800, H + 400);
-      const n = atk ? 150 : Math.round(8 + 70 * Math.min(1, st.t / st.len));
+    if (st?.ph === 'attack') {
+      // 즉사 공격이 시작되면 좌우 바깥에서 검붉은 까마귀떼가 엇갈리며 날아들어 화면을 덮음 (준비 중엔 코르버스 혼자 떠 있음, 2026-12-02 유저)
+      const L = world.bounds.l, Wd = world.bounds.r - L, atk = true;
+      g.fillStyle(0x5a0010, Math.min(1, st.t / 0.6) * (0.35 + 0.08 * Math.sin(now * 12))).fillRect(L - 400, top - 200, Wd + 800, H + 400);
+      const n = 150;
       for (let i = 0; i < n; i++) {
-        const dir = i % 2 ? 1 : -1, sp = 0.18 + ((i * 37) % 17) / 100, k = ((now * sp + i * 0.137) % 1);
+        const dir = i % 2 ? 1 : -1, sp = 0.18 + ((i * 37) % 17) / 100, k0 = st.t * sp * 1.6 - ((i * 0.137) % 1) * 0.5;
+        if (k0 < 0) continue;
+        const k = k0 % 1;
         const x = dir > 0 ? L - 300 + k * (Wd + 600) : L + Wd + 300 - k * (Wd + 600);
         const y = top + 40 + ((i * 53) % 100) / 100 * (H - 120) + Math.sin(now * 3 + i) * 12;
         const s = (7 + (i % 3) * 3) * 4, flap = Math.sin(now * 14 + i) * s * 0.5;
