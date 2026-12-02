@@ -318,9 +318,9 @@ export const TRUE_CORVUS = {
   /** 2페이즈 오라 단계별 반경 (3단계 = 마기 실드 가득 = 넓음, 약해질수록 좁아져 안으로 들어가야 딜이 됨) · 1페이즈는 반경 auraP1.r, 밖 피해 감소 auraP1.out, 침식 없음 */
   auraRs: [0, 190, 260, 340] as const, auraP1: { r: 170, out: 0.3 },
   /** 마기 침식 (노멀부터, 오라 안): 오라 안에 있으면 초당 gain[오라 단계] 중첩이 쌓임 (최대 stackMax), 오라 밖이면 초당 decay 줄어듦 (코르버스가 탈진한 동안은 어디서든 decayTired). 가득 쌓이면 최대 HP 가 maxCut 만큼 줄어듦 (단계와 상관없이 같음, 중첩 비례) */
-  hpRot: { stackMax: 20, gain: [0, 3, 2, 1] as const, decay: 2, decayTired: 6, maxCut: { normal: 0.3, hard: 0.5 } as Partial<Record<string, number>>,
-    /** 하드 전용: 쌓이는 속도는 느리고(gainMul) 풀리는 속도는 빠르며(decay), 20중첩이 되면 코르버스가 초당 최대 HP healPct 만큼 자힐 → 오락가락하며 20중첩을 막아야 함 */
-    hard: { gainMul: 0.6, decay: 4, healPct: 0.004 } },
+  hpRot: { stackMax: 20, gain: [0, 3, 2, 1] as const, gainMul: 0.6, decay: 4, decayTired: 6, maxCut: { normal: 0.3, hard: 0.5 } as Partial<Record<string, number>>,
+    /** 하드 전용: 20중첩이 되면 코르버스가 초당 최대 HP healPct 만큼 자힐 → 오락가락하며 20중첩을 막아야 함 (쌓임 gainMul·풀림 decay 는 노멀과 같음) */
+    hard: { healPct: 0.004 } },
   /** 마기 실드 (2페이즈부터): 내 공격 1번당 줄어드는 양 (0~1), 탈진 중엔 shieldHitTired. 다음 전설행동 시작 때 가득 참 */
   shieldHit: 0.012, shieldHitTired: 0.1,
   /** 대흡입 (노멀부터 새 패턴, 끌어당기기와 별개): 손 뻗어 떨기(vortexWindup) → vortexDrag 초 동안 길게 점점 빨려듦 (vortexV0 → vortexV1 px/s, 코앞 pullStop 까지) →

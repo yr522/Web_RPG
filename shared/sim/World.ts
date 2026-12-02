@@ -1536,8 +1536,8 @@ export class World implements SkillWorld {
       const lv = boss?.aura ?? 0;
       const inside = !!boss && boss.phase === 2 && lv > 0 && cutMax > 0 && p.downT <= 0 && this.inCorvusAura(boss, p);
       const hard = this.difficulty === 'hard' ? R.hard : undefined;
-      if (inside) p.rot = Math.min(R.stackMax, p.rot + R.gain[lv] * (hard?.gainMul ?? 1) * dt);
-      else p.rot = Math.max(0, p.rot - (boss?.pat === 'tired' ? R.decayTired : hard?.decay ?? R.decay) * dt);
+      if (inside) p.rot = Math.min(R.stackMax, p.rot + R.gain[lv] * R.gainMul * dt);
+      else p.rot = Math.max(0, p.rot - (boss?.pat === 'tired' ? R.decayTired : R.decay) * dt);
       if (hard && boss && Math.floor(p.rot) >= R.stackMax) healBoss = true;
       p.hpCut = cutMax * Math.floor(p.rot) / R.stackMax;
       if (p.hpCut > 0 && p.downT <= 0) p.hp = Math.min(p.hp, Math.max(1, Math.round(p.stats.maxHp * (1 - p.hpCut))));
