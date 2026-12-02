@@ -1,7 +1,7 @@
 // 플레이어에게 걸린 버프·디버프 (체력 바 위 아이콘 줄). 아이콘 그림이 생기기 전까지는 색 네모
 import type { Enemy, PlayerState } from '../sim/entities';
 import { HAEBANG_TIME } from '../sim/skills/mage';
-import { GOLEM_AI, SLOW_DEBUFF, TRUE_CORVUS } from './monsters';
+import { GOLEM_AI, SLOW_DEBUFF, corvusAuraRadius } from './monsters';
 
 export type BuffId = 'haebang' | 'stun' | 'slow' | 'magi_in' | 'magi_out' | 'magi_rot';
 
@@ -26,7 +26,7 @@ export function playerBuffs(p: PlayerState, enemies: readonly Enemy[] = []): { i
   // 마기 오라: 단계가 있는 동안 계속 (남은 시간 없음)
   const c = enemies.find(e => e.mob === 'true_corvus' && !e.dead && (e.aura ?? 0) > 0);
   if (c) {
-    const inside = Math.hypot(p.x + p.w / 2 - (c.x + c.w / 2), p.y + p.h / 2 - (c.y + c.h / 2)) <= TRUE_CORVUS.auraR;
+    const inside = Math.hypot(p.x + p.w / 2 - (c.x + c.w / 2), p.y + p.h / 2 - (c.y + c.h / 2)) <= corvusAuraRadius(c.phase, c.aura ?? 0);
     out.push({ id: inside ? 'magi_in' : 'magi_out', t: 1, max: 1, level: c.aura });
   }
   return out;

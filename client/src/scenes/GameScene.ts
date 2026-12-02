@@ -41,7 +41,7 @@ import { SpeechBubble } from './SpeechBubble';
 import { NPC_BUBBLE_RANGE, TALK_NPCS } from '@shared/data/npcs';
 import slimeUrl from '../../../assets/img/sprites/enemies/01_slime/slime.png';
 import honeySlimeUrl from '../../../assets/img/sprites/enemies/03_honeySlime/Honey_slime.png';
-import { BOSS_ORB, CORVUS_AI, GRAVEN_AI, TRUE_CORVUS, ELITE, GOLEM_AI, GOLEM_NORMAL, COIN, COIN_ANIM, COIN_KINDS, MONSTERS, coinKind, type MonsterId } from '@shared/data/monsters';
+import { BOSS_ORB, CORVUS_AI, GRAVEN_AI, TRUE_CORVUS, corvusAuraRadius, ELITE, GOLEM_AI, GOLEM_NORMAL, COIN, COIN_ANIM, COIN_KINDS, MONSTERS, coinKind, type MonsterId } from '@shared/data/monsters';
 import { CORVUS_ART_H, CORVUS_BLADE, CORVUS_PARTS, corvusPose, type CorvusState } from './corvusRig';
 import { GOLEM_ART_H, GOLEM_DEATH_BOOM, GOLEM_DEATH_CRACK, GOLEM_DEATH_TIME, GOLEM_PARTS, golemPose, type GolemState } from './golemRig';
 import coinBronze from '../../../assets/img/icon/coin/bronze_coin.png';
@@ -1188,7 +1188,10 @@ export class GameScene extends Phaser.Scene implements Stage {
       // (진) 코르버스: 몸에 마기 빛, 전설행동 중엔 붉은 오라
       if (e.mob === 'true_corvus' && !e.dead) {
         // 마기 오라: 원형, 단계가 낮을수록 옅음 (탈진 중엔 꺼짐). 안에 있으면 시야가 어두워짐 (비네팅)
-        const lv = e.aura ?? 0, R = TRUE_CORVUS.auraR, ox = e.x + e.w / 2, oy = e.y + e.h / 2;
+        const lv = e.aura ?? 0, Rt = corvusAuraRadius(e.phase, lv), ox = e.x + e.w / 2, oy = e.y + e.h / 2;
+        // 반경은 부드럽게 변함 (2페이즈 전환 때 펼쳐지고, 마기 실드가 줄면 좁아짐)
+        this.auraRad = this.auraRad > 0 ? this.auraRad + (Rt - this.auraRad) * Math.min(1, dt * 3) : Rt;
+        const R = this.auraRad;
         this.auraK += (lv - this.auraK) * Math.min(1, dt * 4);
         // 2페이즈 전환: 오라가 짙은 붉은색으로 변하며 일렁임 (전환 중 0 → 1, 2페이즈는 계속 붉음)
         const trans = e.pat === 'transform', tk = trans ? 1 - Math.max(0, e.phT ?? 0) / TRUE_CORVUS.p2Transform : 0;
@@ -1218,7 +1221,7 @@ export class GameScene extends Phaser.Scene implements Stage {
           if (trans && Math.random() < 0.6) this.fxList.push({ f: { kind: 'flame', x: ox + (Math.random() - 0.5) * R * 1.4, y: GROUND_Y, w: 26, h: 50 + Math.random() * 80, color: tk > 0.5 ? '#c01818' : '#8a40c8', life: 0.5 }, t: 0 });
           const me = this.deps.session.me();
           // 전환 연출 중엔 비네팅을 끔 (변하는 모습이 보이게)
-          if (lv > 0 && !trans && Math.hypot(me.x + me.w / 2 - ox, me.y + me.h / 2 - oy) <= R) vigTarget = lv;
+          if (lv > 0 && !trans && Math.hypot(me.x + me.w / 2 - ox, me.y + me.h / 2 - oy) <= Rt) vigTarget = lv;
         }
         const pulse = 0.25 + 0.15 * Math.sin(this.time.now / 90);
         g.fillStyle(e.pat === 'legend' ? 0xff2020 : 0x7a2ab0, e.pat === 'legend' ? pulse + 0.2 : pulse).fillEllipse(e.x + e.w / 2, e.y + e.h / 2, e.w + 40, e.h + 30);
@@ -1608,6 +1611,7 @@ export class GameScene extends Phaser.Scene implements Stage {
 
   /** 마기 오라 안 시야 디버프: 플레이어 둘레만 보이는 어두운 보라 비네팅 (단계 0~3, 낮을수록 약함) */
   private auraK = 0;
+  private auraRad = 0;
   /** 오라 붉은 정도 (0 보라 → 1 짙은 붉은색) */
   private auraRed = 0;
   private vigLv = 0;

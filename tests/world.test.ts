@@ -1,7 +1,7 @@
 // 게임 판(World)을 화면 없이 돌려 보는 테스트: 드롭·줍기·방어력·던전 클리어
 import { describe, expect, it } from 'vitest';
 import { World, TICK } from '../shared/sim/World';
-import { MONSTERS, TRUE_CORVUS } from '../shared/data/monsters';
+import { MONSTERS, TRUE_CORVUS, corvusAuraRadius, corvusAuraOut } from '../shared/data/monsters';
 import { DEFENSE } from '../shared/data/classes';
 import { addItem, countItem, takeBagEntry, toggleEquip } from '../shared/rules/inventory';
 import { GROUND_Y } from '../shared/data/maps';
@@ -673,8 +673,15 @@ describe('「(진) 코르버스」 (1장 Q16, 2026-12-01)', () => {
       expect(e.aura).toBe(3);
       const avg = (x: number) => { let t = 0; for (let i = 0; i < 40; i++) { p.x = x; t += hit(w, p, e); } return t / 40; };
       const inside = avg(e.x - 100), outside = avg(e.x - 500);
-      expect(outside / inside).toBeGreaterThan(0.4);
-      expect(outside / inside).toBeLessThan(0.62);
+      // 1페이즈: 밖에서 -30%
+      expect(outside / inside).toBeGreaterThan(0.58);
+      expect(outside / inside).toBeLessThan(0.82);
+    });
+    it('오라 반경: 1페이즈 170, 2페이즈는 단계가 낮을수록 좁음 (340·260·190), 밖 피해 감소 1페 30%·2페 단계별', () => {
+      expect(corvusAuraRadius(1, 3)).toBe(170);
+      expect([3, 2, 1].map(l => corvusAuraRadius(2, l))).toEqual([340, 260, 190]);
+      expect(corvusAuraOut(1, 3)).toBe(0.3);
+      expect([3, 2, 1].map(l => corvusAuraOut(2, l))).toEqual([0.5, 0.35, 0.2]);
     });
     it('2페이즈: 실드가 생기고, 평소엔 조금씩, 탈진 중엔 크게 깎임. 실드가 줄면 오라 단계가 내려가고 0이면 해제', () => {
       const { w, p, e } = setup();
@@ -857,22 +864,24 @@ describe('「(진) 코르버스」 (1장 Q16, 2026-12-01)', () => {
       const w = new World('reservoir', 7, diff);
       const p = w.addPlayer('p', newSave('t', 'warrior', 'M'), 300);
       const e = w.enemies.find(o => o.mob === 'true_corvus')!;
-      e.leapCd = 99; e.pillarT = 99; e.speed = 0;
+      p.hp = p.stats.maxHp;
+      toP2(w, e);
+      const hold = () => { e.leapCd = 99; e.pillarT = 99; e.legendT = 99; e.pullT = 99; e.vortexT = 99; e.dagT = 99; e.boomT = 99; e.volleyT = 99; e.speed = 0; e.shield = 0.2; };
       p.invT = 9999; p.x = e.x - 100;
       const max = p.stats.maxHp;
-      for (let i = 0; i < 14 / TICK; i++) { e.leapCd = 99; w.step(new Map()); p.x = e.x - 100; }
+      for (let i = 0; i < 14 / TICK; i++) { hold(); w.step(new Map()); p.x = e.x - 100; }
       const cut = { story: 0, normal: 0.3, hard: 0.5 }[diff];
       expect(p.rot).toBeGreaterThan(diff === 'story' ? -1 : 19);
       if (diff === 'story') { expect(p.rot).toBe(0); expect(p.hpCut).toBe(0); continue; }
       expect(p.hpCut).toBeCloseTo(cut, 2);
       expect(p.hp).toBeLessThanOrEqual(Math.round(max * (1 - cut)));
       // 오라 밖으로: 초당 줄어듦
-      for (let i = 0; i < 4 / TICK; i++) { e.leapCd = 99; w.step(new Map()); p.x = e.x - 600; }
+      for (let i = 0; i < 4 / TICK; i++) { hold(); w.step(new Map()); p.x = e.x - 600; }
       expect(p.rot).toBeLessThan(13);
       expect(p.hpCut).toBeLessThan(cut);
       // 코르버스가 탈진하면 훨씬 빨리 풀림
       p.rot = 20; e.pat = 'tired'; e.phT = 99; e.leap = 'crouch';
-      for (let i = 0; i < 2 / TICK; i++) { e.pat = 'tired'; e.phT = 99; w.step(new Map()); p.x = e.x - 600; }
+      for (let i = 0; i < 2 / TICK; i++) { hold(); e.pat = 'tired'; e.phT = 99; w.step(new Map()); p.x = e.x - 600; }
       expect(p.rot).toBeLessThan(10);
     }
   });
@@ -881,10 +890,11 @@ describe('「(진) 코르버스」 (1장 Q16, 2026-12-01)', () => {
       const w = new World('reservoir', 7, diff);
       const p = w.addPlayer('p', newSave('t', 'warrior', 'M'), 300);
       const e = w.enemies.find(o => o.mob === 'true_corvus')!;
-      e.leapCd = 99; e.pillarT = 99; e.speed = 0; p.invT = 9999; p.rot = 20;
+      toP2(w, e);
+      p.invT = 9999; p.rot = 20;
       e.hp = e.maxHp * 0.8;
       const h0 = e.hp;
-      for (let i = 0; i < 3 / TICK; i++) { e.leapCd = 99; p.x = e.x - 100; p.rot = 20; w.step(new Map()); }
+      for (let i = 0; i < 3 / TICK; i++) { e.leapCd = 99; e.pillarT = 99; e.legendT = 99; e.pullT = 99; e.vortexT = 99; e.dagT = 99; e.boomT = 99; e.volleyT = 99; e.speed = 0; p.x = e.x - 100; p.rot = 20; w.step(new Map()); }
       if (diff === 'hard') expect(e.hp).toBeGreaterThan(h0 + e.maxHp * 0.004 * 2); else expect(e.hp).toBe(h0);
     }
   });

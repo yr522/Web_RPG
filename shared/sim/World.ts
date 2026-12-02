@@ -12,7 +12,7 @@ import { autoReport, isAuto, newlyReady, questReadyText, questState, questsOnGat
 import { checkCond, mapNpcs, mapPickups, mapPortals } from '../rules/story';
 import { DIFFICULTIES, type Difficulty } from '../data/bosses';
 import { type EliteAffix } from '../data/monsters';
-import { MONSTERS, MONSTER_AI, CORVUS_AI, CROUCH_TOP, GRAVEN_AI, TRUE_CORVUS, SLIME_AI, SNAIL_AI, SLOW_DEBUFF, CHARGER_AI, FLYER_AI, BEE_GATHER, GOLEM_AI, GOLEM_NORMAL, GOLEM_HARD, BOSS_ORB, ELITE, ELITE_AFFIXES, DUMMY, COIN, ITEM_DROP, expGapMult, type MonsterId } from '../data/monsters';
+import { MONSTERS, MONSTER_AI, CORVUS_AI, CROUCH_TOP, GRAVEN_AI, TRUE_CORVUS, corvusAuraRadius, corvusAuraOut, SLIME_AI, SNAIL_AI, SLOW_DEBUFF, CHARGER_AI, FLYER_AI, BEE_GATHER, GOLEM_AI, GOLEM_NORMAL, GOLEM_HARD, BOSS_ORB, ELITE, ELITE_AFFIXES, DUMMY, COIN, ITEM_DROP, expGapMult, type MonsterId } from '../data/monsters';
 import { stepBody, overlaps, JUMP_VELOCITY, GRAVITY, type Bounds, type Solid } from './physics';
 import { emptyCommand, type Command, type EntityId, type Fx, type GameEvent } from './types';
 import { deriveStats, type DerivedStats, type SaveData } from './save';
@@ -683,7 +683,7 @@ export class World implements SkillWorld {
     // (진) 코르버스: 오라 밖에서 때리면 피해 감소 · 2페이즈 마기 실드가 조금씩 깎임 (탈진 중엔 크게)
     if (e.mob === 'true_corvus') {
       const lv = e.aura ?? 0;
-      if (lv > 0 && !this.inCorvusAura(e, p)) base *= 1 - TRUE_CORVUS.auraOut[lv];
+      if (lv > 0 && !this.inCorvusAura(e, p)) base *= 1 - corvusAuraOut(e.phase, lv);
       if ((e.shield ?? 0) > 0) {
         e.shield = Math.max(0, (e.shield ?? 0) - (e.pat === 'tired' ? TRUE_CORVUS.shieldHitTired : TRUE_CORVUS.shieldHit));
         if (e.shield <= 0) this.float(cx(e), e.y - 44, '마기 실드 파괴!', '#c080ff', 22, 1.4);
@@ -1454,7 +1454,7 @@ export class World implements SkillWorld {
 
   /** 이 플레이어가 코르버스 오라 안에 있는지 (원형) */
   private inCorvusAura(e: Enemy, p: PlayerState) {
-    return Math.hypot(cx(p) - cx(e), cy(p) - cy(e)) <= TRUE_CORVUS.auraR;
+    return Math.hypot(cx(p) - cx(e), cy(p) - cy(e)) <= corvusAuraRadius(e.phase, e.aura ?? 0);
   }
 
   /** 대흡입 마지막 범위 공격: 코르버스 앞(1)·뒤(-1) 각각 */
@@ -1534,7 +1534,7 @@ export class World implements SkillWorld {
     let healBoss = false;
     for (const p of this.players.values()) {
       const lv = boss?.aura ?? 0;
-      const inside = !!boss && lv > 0 && cutMax > 0 && p.downT <= 0 && this.inCorvusAura(boss, p);
+      const inside = !!boss && boss.phase === 2 && lv > 0 && cutMax > 0 && p.downT <= 0 && this.inCorvusAura(boss, p);
       const hard = this.difficulty === 'hard' ? R.hard : undefined;
       if (inside) p.rot = Math.min(R.stackMax, p.rot + R.gain[lv] * (hard?.gainMul ?? 1) * dt);
       else p.rot = Math.max(0, p.rot - (boss?.pat === 'tired' ? R.decayTired : hard?.decay ?? R.decay) * dt);
