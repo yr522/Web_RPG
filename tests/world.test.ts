@@ -862,6 +862,63 @@ describe('「(진) 코르버스」 (1장 Q16, 2026-12-01)', () => {
       else { expect(small).toBeGreaterThanOrEqual(2); expect(small).toBeLessThanOrEqual(3); expect(lost).toBe(true); }
     }
   });
+  it('마기 기둥은 노멀부터 더 자주 생김', () => {
+    const count = (diff: 'story' | 'normal') => {
+      const w = new World('reservoir', 7, diff);
+      const p = w.addPlayer('p', newSave('t', 'warrior', 'M'), 300);
+      const e = w.enemies.find(o => o.mob === 'true_corvus')!;
+      p.invT = 9999; p.hp = p.stats.maxHp = 1e9;
+      e.hp = e.maxHp * 0.4;
+      for (let i = 0; i < 6 / TICK && e.phase !== 2; i++) w.step(new Map());
+      e.legendT = 99; e.pullT = 99; e.vortexT = 99; e.dagT = 99; e.boomT = 99; e.volleyT = 99; e.speed = 0; e.pillarT = 0;
+      let n = 0, prev = 0;
+      for (let i = 0; i < 60 / TICK; i++) {
+        e.legendT = 99; e.pullT = 99; e.vortexT = 99; e.dagT = 99; e.boomT = 99; e.volleyT = 99; p.x = 20;
+        w.step(new Map());
+        if (w.pillars.length > prev) n += w.pillars.length - prev;
+        prev = w.pillars.length;
+      }
+      return n;
+    };
+    expect(count('normal')).toBeGreaterThan(count('story') * 1.3);
+  });
+  it('탈진한 코르버스는 받는 피해가 2배 (골렘 기절처럼)', () => {
+    const dmg = (tired: boolean) => {
+      const w = new World('reservoir', 7, 'normal');
+      const p = w.addPlayer('p', newSave('t', 'warrior', 'M'), 300);
+      const e = w.enemies.find(o => o.mob === 'true_corvus')!;
+      p.x = e.x - 60; e.aura = 0; e.shield = 0;
+      if (tired) { e.pat = 'tired'; e.phT = 99; }
+      const hp0 = e.hp;
+      let total = 0;
+      for (let i = 0; i < 40; i++) { e.phT = 99; if (tired) e.pat = 'tired'; (w as unknown as { hitEnemy(e: Enemy, h: unknown): void }).hitEnemy(e, { owner: p, face: 1, coef: 1, elem: null, order: 0, chain: false, kb: 0, sm: 1, skill: 'basic' }); }
+      total = hp0 - e.hp;
+      return total;
+    };
+    expect(dmg(true) / dmg(false)).toBeGreaterThan(1.7);
+    expect(dmg(true) / dmg(false)).toBeLessThan(2.3);
+  });
+  it('마기 실드가 깨지면(2페이즈) 탈진이 아니어도 받는 피해 2배 (탈진과 겹쳐도 2배), 노멀·하드는 체력 계수가 더 곱해짐', () => {
+    const dmg = (shield: number, tired: boolean) => {
+      const w = new World('reservoir', 7, 'normal');
+      const p = w.addPlayer('p', newSave('t', 'warrior', 'M'), 300);
+      const e = w.enemies.find(o => o.mob === 'true_corvus')!;
+      p.x = e.x - 60; e.phase = 2; e.aura = 0; e.shield = shield;
+      if (tired) { e.pat = 'tired'; e.phT = 99; }
+      let total = 0;
+      for (let i = 0; i < 40; i++) { const h0 = e.hp; e.shield = shield; (w as unknown as { hitEnemy(e: Enemy, h: unknown): void }).hitEnemy(e, { owner: p, face: 1, coef: 1, elem: null, order: 0, chain: false, kb: 0, sm: 1, skill: 'basic' }); total += h0 - e.hp; }
+      return total;
+    };
+    const base = dmg(1, false);
+    expect(dmg(0, false) / base).toBeGreaterThan(1.7);
+    expect(dmg(0, false) / base).toBeLessThan(2.3);
+    expect(dmg(0, true) / base).toBeLessThan(2.3);
+    for (const [diff, k] of [['story', 0.7], ['easy', 1], ['normal', 1.89], ['hard', 2.7]] as const) {
+      const w = new World('reservoir', 7, diff);
+      const e = w.enemies.find(o => o.mob === 'true_corvus')!;
+      expect(e.maxHp).toBe(Math.round(MONSTERS.true_corvus.hp * k));
+    }
+  });
   it('단검 던지기: 노멀부터, 날아가 벽에 박히고 → 코르버스가 손 뻗어 회수 → 돌아오며 피해, 박힌 동안은 피해 없음', () => {
     const w = new World('reservoir', 7, 'normal');
     const p = w.addPlayer('p', newSave('t', 'warrior', 'M'), 300);

@@ -301,7 +301,7 @@ export const CORVUS_AI = {
 export const TRUE_CORVUS = {
   lungeHits: 3, lungeGap: 0.32,
   p2At: 0.5, p2Speed: 0.6, p2Windup: 0.8, p2Dmg: 1.25,
-  pillarEvery: [2.5, 4] as const, pillarN: [1, 2] as const, pillarWarn: 0.9, pillarW: 84, pillarStay: 0.45, pillarHpPct: 0.3, pillarDmg: 70, pillarLift: -2150, pillarGrav: 3,
+  pillarEvery: [2.5, 4] as const, pillarEveryExtra: [1.4, 2.4] as const, pillarN: [1, 2] as const, pillarWarn: 0.9, pillarW: 84, pillarStay: 0.45, pillarHpPct: 0.3, pillarDmg: 70, pillarLift: -2150, pillarGrav: 3,
   pullFrom: 340, pullCd: [8, 11] as const, pullWindup: 1.1, pullStop: 70,
   /** 끌어당기기: 손을 뻗고 떨다가(pullWindup) → pullDrag 초 동안 점점 빨리 끌려감 (px/s: 시작도 플레이어 걷는 속도(260)보다 빨라서 반대로 걸어도 끌려가고, 끝으로 갈수록 빨려듦) */
   pullDrag: 1.8, pullV0: 280, pullV1: 900,
@@ -331,6 +331,8 @@ export const TRUE_CORVUS = {
   /** 전설행동 작은 파동 (노멀부터): 대기(legendWindup) 동안 예고 없이 불규칙하게 smallN 번, 큰 파동보다 빠르고(smallSpeed) 낮음 (땅에서 smallH 안이면 맞음, 점프로 피함, 일반 피해 smallDmg).
    *  첫 파동 smallFirst 초 뒤, 그다음부터 smallGap 초 간격 (한 번 점프로 둘 다 못 넘는 일 없게 간격 ≥ 점프 시간), smallEnd 초 안에 끝 (큰 파동과 겹치지 않음) */
   smallN: [2, 3] as const, smallSpeed: 1300, smallH: 44, smallDmg: 60, smallFirst: [0.3, 0.7] as const, smallGap: [0.85, 1.3] as const, smallEnd: 2.15,
+  /** 마기 실드가 깨졌거나(2페이즈, 다음 전설행동에서 다시 참) 탈진한 코르버스가 받는 피해 배수 (겹쳐도 한 번만, 골렘 기절 GOLEM_AI.groggyMult 와 같은 극딜 구간) */
+  tiredMult: 2,
   /** 단검 던지기 (노멀부터 새 패턴, 칼날 부메랑과 별개): 준비 dagWindup(부메랑처럼 가로 예고) → 바라보는 쪽으로 단검 1개 dagSpeed 로 날아가 벽에 박힘 (날아갈 때만 피해 dagDmg, 높이는 부메랑과 같음) →
    *  박힌 채 dagStay 초 뒤 코르버스가 손을 뻗어(dagRecallWindup, 단검이 떨림) 회수: 직선으로 dagBackSpeed 로 돌아오며 맞으면 dagDmg. 회수 전까지 코르버스는 휘두르기만 씀. 쿨 dagEvery 초 */
   dagEvery: [13, 17] as const, dagWindup: 0.8, dagSpeed: 820, dagSize: 14, dagDmg: 54, dagRecover: 0.35, dagStay: 2.6, dagRecallWindup: 1.0, dagBackSpeed: 1100,

@@ -10,7 +10,7 @@ import { rollOptions } from '../rules/gear';
 import { questDef, type QuestDef } from '../data/quests';
 import { autoReport, isAuto, newlyReady, questReadyText, questState, questsOnGather, questsOnKill, questsOnVisit, readyQuestIds } from '../rules/quests';
 import { checkCond, mapNpcs, mapPickups, mapPortals } from '../rules/story';
-import { DIFFICULTIES, type Difficulty } from '../data/bosses';
+import { DIFFICULTIES, BOSS_DIFF, type Difficulty } from '../data/bosses';
 import { type EliteAffix } from '../data/monsters';
 import { MONSTERS, MONSTER_AI, CORVUS_AI, CROUCH_TOP, GRAVEN_AI, TRUE_CORVUS, corvusAuraRadius, corvusAuraOut, SLIME_AI, SNAIL_AI, SLOW_DEBUFF, CHARGER_AI, FLYER_AI, BEE_GATHER, GOLEM_AI, GOLEM_NORMAL, GOLEM_HARD, BOSS_ORB, ELITE, ELITE_AFFIXES, DUMMY, COIN, ITEM_DROP, expGapMult, type MonsterId } from '../data/monsters';
 import { stepBody, overlaps, JUMP_VELOCITY, GRAVITY, type Bounds, type Solid } from './physics';
@@ -219,9 +219,10 @@ export class World implements SkillWorld {
   private spawnEnemy(mob: MonsterId, x: number, elem: Element | null, y?: number) {
     const def = MONSTERS[mob];
     const sy = y ?? GROUND_Y - def.h;
+    const hpK = this.hpMul(mob);
     const e: Enemy = {
       id: `e${this.nextId++}`, mob, x, y: sy, w: def.w, h: def.h, vx: 0, vy: 0, onGround: false, drop: 0, plat: null,
-      elem, elemental: !!def.elemental, maxHp: Math.round(def.hp * this.diff.hp), hp: Math.round(def.hp * this.diff.hp),
+      elem, elemental: !!def.elemental, maxHp: Math.round(def.hp * hpK), hp: Math.round(def.hp * hpK),
       dir: this.rng() < 0.5 ? -1 : 1, turnT: 1 + this.rng() * 2, hopT: this.rng() * 2, stun: 0, record: null,
       dead: false, deadT: 0, spawnX: x, spawnY: sy, speed: this.range(def.speed), leap: 'none', leapT: 0,
       leapCd: this.patternCd(mob), pulled: false,
@@ -671,7 +672,7 @@ export class World implements SkillWorld {
     const p = h.owner;
     if (MONSTERS[e.mob].gather) this.angerWorker(e);
     // 기절(취약) 중인 보스는 피해 배수
-    const weak = e.groggy && e.groggy > 0 ? GOLEM_AI.groggyMult : 1;
+    const weak = e.groggy && e.groggy > 0 ? GOLEM_AI.groggyMult : e.mob === 'true_corvus' && (e.pat === 'tired' || (e.phase === 2 && (e.shield ?? 1) <= 0)) ? TRUE_CORVUS.tiredMult : 1;
     // 원소 공명 (마법사 패시브): 마지막으로 맞은 원소와 다른 원소
     const res = h.elem && e.record && e.record !== h.elem ? PASSIVE.gongmyeong.bonus * passiveLv(p.data, 'gongmyeong') : 0;
     // 치명타 (궁수 패시브)
@@ -916,7 +917,7 @@ export class World implements SkillWorld {
     const def = MONSTERS[mob];
     e.x += (e.w - def.w) / 2; e.y += e.h - def.h;
     e.mob = mob; e.w = def.w; e.h = def.h;
-    e.maxHp = e.hp = Math.round(def.hp * this.diff.hp);
+    e.maxHp = e.hp = Math.round(def.hp * this.hpMul(e.mob));
     e.speed = this.range(def.speed); e.leap = 'none'; e.leapCd = this.patternCd(mob);
   }
 
@@ -992,7 +993,7 @@ export class World implements SkillWorld {
     const def = MONSTERS[e.mob];
     e.elite = undefined; e.raged = false;
     e.x += (e.w - def.w) / 2; e.w = def.w; e.h = def.h;
-    e.maxHp = Math.round(def.hp * this.diff.hp);
+    e.maxHp = Math.round(def.hp * this.hpMul(e.mob));
     e.speed = this.range(def.speed);
   }
 
@@ -1520,7 +1521,7 @@ export class World implements SkillWorld {
     if (e.held) return;
     e.pillarT = (e.pillarT ?? 0) - dt;
     if (e.pillarT > 0) return;
-    e.pillarT = this.range(T.pillarEvery);
+    e.pillarT = this.range(this.diff.extra ? T.pillarEveryExtra : T.pillarEvery);
     const n = Math.round(this.range(T.pillarN)), target = this.players.values().next().value as PlayerState | undefined;
     for (let i = 0; i < n; i++) {
       // 하나는 플레이어 근처, 나머지는 아무 데나
@@ -1616,6 +1617,24 @@ export class World implements SkillWorld {
     this.float(cx(e), e.y - 30, '!!', '#ff3030', 32, 1.5);
   }
 
+  /** 작은 파동 나갈 시각들 (최대 n 개, deadline 초 안, 간격은 smallGap) */
+  private smallWaveTimes(n: number, deadline: number) {
+    const T = TRUE_CORVUS, at: number[] = [];
+    let t = this.range(T.smallFirst);
+    for (let i = n; i > 0 && t <= deadline; i--) { at.push(t); t += this.range(T.smallGap); }
+    return at;
+  }
+
+  /** 시각이 지난 작은 파동을 내보냄: 코르버스 쪽에서 나가거나 반대쪽 벽에서 옴 */
+  private spawnSmallWaves(e: Enemy, clock: number) {
+    while (e.smallAt?.length && e.smallAt[0] <= clock) {
+      e.smallAt.shift();
+      const fromMe = this.rng() < 0.5;
+      this.shockwaves.push(fromMe ? { x: cx(e) + e.dir * 30, dir: e.dir, hit: new Set(), small: true }
+        : { x: e.dir > 0 ? this.bounds.r : this.bounds.l, dir: (e.dir > 0 ? -1 : 1) as 1 | -1, hit: new Set(), small: true });
+    }
+  }
+
   /** 전설행동 · 지쳐 주저앉음 · 끌어당기기 */
   private trueCorvusSpecial(e: Enemy, target: PlayerState | null, dt: number) {
     const T = TRUE_CORVUS, mid = (this.bounds.l + this.bounds.r) / 2;
@@ -1702,23 +1721,14 @@ export class World implements SkillWorld {
       e.ph = 1; e.phT = T.legendWindup; e.leap = 'none'; e.hitN = 0;
       // 노멀부터: 대기 동안 예고 없는 작은 파동이 불규칙하게 (큰 파동이 나오기 전에 모두 지나감)
       if (this.diff.extra) {
-        const at: number[] = [];
-        let t = this.range(T.smallFirst);
-        for (let i = this.rng() < 0.5 ? 3 : 2; i > 0 && t <= T.smallEnd; i--) { at.push(t); t += this.range(T.smallGap); }
-        e.smallAt = at;
+        e.smallAt = this.smallWaveTimes(this.rng() < 0.5 ? 3 : 2, T.smallEnd);
       }
       return;
     }
     e.vx = 0;
     if (e.ph === 1 && e.smallAt?.length) {
       const clock = T.legendWindup - e.phT;
-      while (e.smallAt.length && e.smallAt[0] <= clock) {
-        e.smallAt.shift();
-        // 코르버스 쪽에서 나가거나 반대쪽 벽에서 옴
-        const fromMe = this.rng() < 0.5;
-        this.shockwaves.push(fromMe ? { x: cx(e) + e.dir * 30, dir: e.dir, hit: new Set(), small: true }
-          : { x: e.dir > 0 ? this.bounds.r : this.bounds.l, dir: (e.dir > 0 ? -1 : 1) as 1 | -1, hit: new Set(), small: true });
-      }
+      this.spawnSmallWaves(e, clock);
     }
     if ((e.ph === 1 || e.ph === 3) && e.phT <= 0) { e.ph = 2; e.phT = T.legendRaise; e.leap = 'crouch'; return; }
     if (e.ph === 2 && e.phT <= 0) {
@@ -2176,7 +2186,17 @@ export class World implements SkillWorld {
   private range([a, b]: readonly [number, number]) { return a + this.rng() * (b - a); }
 
   /** 몬스터가 주는 피해에 난이도 배수 */
-  private mobDmg(d: number) { return Math.max(1, Math.round(d * this.diff.dmg)); }
+  /** 몬스터 체력 배수: 보스는 보스별 표(BOSS_DIFF), 나머지는 난이도 공통 */
+  private hpMul(mob: MonsterId) {
+    const b = this.difficulty ? BOSS_DIFF[mob]?.[this.difficulty] : undefined;
+    return b ? b.hp : this.diff.hp;
+  }
+  /** 받는 피해 배수: 방에 있는 보스의 표(BOSS_DIFF), 없으면 난이도 공통 */
+  private dmgMul() {
+    if (this.difficulty) for (const e of this.enemies) { const b = BOSS_DIFF[e.mob]?.[this.difficulty]; if (b) return b.dmg; }
+    return this.diff.dmg;
+  }
+  private mobDmg(d: number) { return Math.max(1, Math.round(d * this.dmgMul())); }
 
   // ===================== 골드 =====================
   /** 큰 금액은 동전 2개로 나눠 튀어나옴 */
