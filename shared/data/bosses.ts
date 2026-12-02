@@ -2,8 +2,8 @@
 import type { Cond } from './npcs';
 import type { MapId } from './maps';
 
-export type Difficulty = 'story' | 'easy' | 'normal' | 'hard' | 'hard_lite';
-export const DIFFICULTY_ORDER: Difficulty[] = ['story', 'easy', 'normal', 'hard', 'hard_lite'];
+export type Difficulty = 'story' | 'normal' | 'hard' | 'hard_lite';
+export const DIFFICULTY_ORDER: Difficulty[] = ['story', 'normal', 'hard', 'hard_lite'];
 
 /**
  * 난이도별 배수 (보스 방 안의 몬스터 전부에 적용, 보통 = 몬스터 표 그대로)
@@ -13,7 +13,6 @@ export const DIFFICULTY_ORDER: Difficulty[] = ['story', 'easy', 'normal', 'hard'
  */
 export const DIFFICULTIES: Record<Difficulty, { name: string; hp: number; dmg: number; exp: number; gold: number; extra?: boolean; only?: string[] }> = {
   story: { name: '스토리', hp: 0.7, dmg: 0.7, exp: 1, gold: 0 },
-  easy: { name: '이지', hp: 1, dmg: 1, exp: 0.8, gold: 0.7 },
   normal: { name: '노멀', hp: 1.4, dmg: 1.25, exp: 1, gold: 1, extra: true },
   hard: { name: '하드', hp: 2, dmg: 1.5, exp: 2, gold: 2, extra: true },
   // 하드(열화판) (2026-12-02, 임시): (진) 코르버스 하드에서 마기 실드·체력·피해를 노멀보다 조금 높은 정도로 (Lv 20 캐릭터 체험용, CORVUS_HARD.shield.lite)
@@ -25,12 +24,12 @@ export const DIFFICULTIES: Record<Difficulty, { name: string; hp: number; dmg: n
  * 여기 없는 몬스터는 위 DIFFICULTIES 의 hp·dmg 를 씀. 보스 방의 일반 몬스터 피해도 그 방 보스의 dmg 를 따름
  */
 export const BOSS_DIFF: Record<string, Record<Difficulty, { hp: number; dmg: number }>> = {
-  guard_boss: { story: { hp: 0.7, dmg: 0.7 }, easy: { hp: 1, dmg: 1 }, normal: { hp: 1.4, dmg: 1.25 }, hard: { hp: 2, dmg: 1.5 }, hard_lite: { hp: 2, dmg: 1.5 } },
-  golem: { story: { hp: 0.7, dmg: 0.7 }, easy: { hp: 1, dmg: 1 }, normal: { hp: 1.4, dmg: 1.25 }, hard: { hp: 2, dmg: 1.5 }, hard_lite: { hp: 2, dmg: 1.5 } },
-  corvus_x: { story: { hp: 0.7, dmg: 0.7 }, easy: { hp: 1, dmg: 1 }, normal: { hp: 1.4, dmg: 1.25 }, hard: { hp: 2, dmg: 1.5 }, hard_lite: { hp: 2, dmg: 1.5 } },
-  graven: { story: { hp: 0.7, dmg: 0.7 }, easy: { hp: 1, dmg: 1 }, normal: { hp: 1.4, dmg: 1.25 }, hard: { hp: 2, dmg: 1.5 }, hard_lite: { hp: 2, dmg: 1.5 } },
+  guard_boss: { story: { hp: 0.7, dmg: 0.7 }, normal: { hp: 1.4, dmg: 1.25 }, hard: { hp: 2, dmg: 1.5 }, hard_lite: { hp: 2, dmg: 1.5 } },
+  golem: { story: { hp: 0.7, dmg: 0.7 }, normal: { hp: 1.4, dmg: 1.25 }, hard: { hp: 2, dmg: 1.5 }, hard_lite: { hp: 2, dmg: 1.5 } },
+  corvus_x: { story: { hp: 0.7, dmg: 0.7 }, normal: { hp: 1.4, dmg: 1.25 }, hard: { hp: 2, dmg: 1.5 }, hard_lite: { hp: 2, dmg: 1.5 } },
+  graven: { story: { hp: 0.7, dmg: 0.7 }, normal: { hp: 1.4, dmg: 1.25 }, hard: { hp: 2, dmg: 1.5 }, hard_lite: { hp: 2, dmg: 1.5 } },
   // 노멀·하드는 실드 파괴+탈진 때 피해 2배(TRUE_CORVUS.tiredMult)를 감안해 체력을 더 높임
-  true_corvus: { story: { hp: 0.7, dmg: 0.7 }, easy: { hp: 1, dmg: 1 }, normal: { hp: 1.89, dmg: 1.25 }, hard: { hp: 2.7, dmg: 1.5 }, hard_lite: { hp: 2.1, dmg: 1.35 } },
+  true_corvus: { story: { hp: 0.7, dmg: 0.7 }, normal: { hp: 1.89, dmg: 1.25 }, hard: { hp: 2.7, dmg: 1.5 }, hard_lite: { hp: 2.1, dmg: 1.35 } },
 };
 
 /** 잠든 보스(방 가운데)에게 상호작용한 뒤 싸움이 시작되기까지 (초) */
@@ -61,7 +60,6 @@ export const BOSSES: BossEntry[] = [
     id: 'golem', name: '마법 골렘', room: 'golem_room', roomX: 220, gate: { map: 'under', x: 600 },
     unlock: { quest: 'mg11', state: 'done' },
     open: {
-      easy: { quest: 'mg11', state: 'done' },
       normal: { quest: 'mg11', state: 'done' },
       hard: { quest: 'mg11', state: 'done' },
     },
@@ -71,7 +69,6 @@ export const BOSSES: BossEntry[] = [
     id: 'graven', name: '폭풍부리 그레이븐', room: 'outpost', roomX: 200, gate: { map: 'canyon', x: 2320 },
     unlock: { quest: 'c1q15', state: 'done' },
     open: {
-      easy: { quest: 'c1q15', state: 'done' },
       normal: { quest: 'c1q15', state: 'done' },
       hard: { quest: 'c1q15', state: 'done' },
     },
@@ -81,7 +78,6 @@ export const BOSSES: BossEntry[] = [
     id: 'true_corvus', name: '「(진) 코르버스」', room: 'reservoir', roomX: 200, gate: { map: 'sluice2', x: 1230 },
     unlock: { quest: 'c1q16', state: 'done' },
     open: {
-      easy: { quest: 'c1q16', state: 'done' },
       normal: { quest: 'c1q16', state: 'done' },
       hard: { quest: 'c1q16', state: 'done' },
       hard_lite: { quest: 'c1q16', state: 'done' },

@@ -1408,7 +1408,7 @@ export class GameScene extends Phaser.Scene implements Stage {
     for (const [id, sp] of this.enemySprites) if (!alive.has(id)) sp.setVisible(false);
     this.drawCorvusHard(g);
     // 하드 코르버스: 침식이 쌓일수록 시야가 어두워짐 (20중첩 = 3단계)
-    if (world.difficulty === 'hard' || world.difficulty === 'hard_lite') vigTarget = Math.max(vigTarget, 3 * Math.floor(this.deps.session.me().rot) / TRUE_CORVUS.hpRot.stackMax);
+    if (world.difficulty === 'story' || world.difficulty === 'hard' || world.difficulty === 'hard_lite') vigTarget = Math.max(vigTarget, 3 * Math.floor(this.deps.session.me().rot) / TRUE_CORVUS.hpRot.stackMax);
     this.updateVignette(dt, vigTarget);
     this.updateBossAlert(world.bossAlert);
     for (const [id, r] of this.corvusRigs) if (!alive.has(id) || !world.enemies.some(e => e.id === id && !e.dead)) r.c.setVisible(false);

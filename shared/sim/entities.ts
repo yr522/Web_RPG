@@ -177,6 +177,8 @@ export interface Enemy extends Body {
   wavesLeft?: number;
   nextSide?: 1 | -1;
   sealId?: string;
+  /** 스토리 결계 즉사: 이번 패턴에서 이미 피해를 받은 플레이어 id (한 번만) */
+  purgeHit?: string[];
   /** 전설행동 뒤 버티는 동안 받은 피해 (탈진 조건) */
   graceDmg?: number;
   /** 2페이즈 전환 연출 중 지킬 HP (무적) */

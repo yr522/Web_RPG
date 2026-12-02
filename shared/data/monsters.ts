@@ -386,6 +386,20 @@ export const CORVUS_HARD = {
   crows: { every: 20, n: 2, max: 4 },
 };
 
+/**
+ * 「(진) 코르버스」 스토리 난이도 (2026-12-02 유저 기획): 하드 2페이즈 구조(큰 패턴 마기 파도 ↔ 결계 즉사, 정화 구슬, 실드 실패 회복)를 쓰되 쉽게 덜어낸 판.
+ * 1페이즈: 달려들기 1회, 칼날 부메랑·단검 없음. 2페이즈: 대흡입·까마귀 없음, 끌어당기기·정화 구슬 있음, 침식은 시야 방해만 (최대 HP 안 줄고 자힐 없음).
+ * 오라 밖 피해 감소는 두 페이즈 모두 auraOut 고정. 마기 파도는 벽 없이 코르버스가 한쪽에 고정된 채 waves 번, 맞으면 최대 HP waveHpPct (방어력 무시, 기절 없음).
+ * 결계 즉사는 준비 purgeCharge 초, 즉사 대신 시전 중 처음 결계 밖에 있던 순간 한 번만 현재 HP 의 purgeHpPct 피해 (결계를 들락거려도 패턴당 1번)
+ */
+export const CORVUS_STORY = {
+  auraOut: 0.2,
+  shield: { hit: 0.025, hitTired: 0.1 },
+  pillarAvg: 1,
+  waves: 3, waveHpPct: 0.3,
+  purgeCharge: 10, purgeHpPct: 0.9,
+};
+
 /** 앉으면 플레이어 몸 위쪽이 이만큼(키 비율) 내려간 것으로 침 (칼날 부메랑 피하기) */
 export const CROUCH_TOP = 0.55;
 
