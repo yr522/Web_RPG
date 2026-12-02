@@ -862,29 +862,25 @@ describe('「(진) 코르버스」 (1장 Q16, 2026-12-01)', () => {
       else { expect(small).toBeGreaterThanOrEqual(2); expect(small).toBeLessThanOrEqual(3); expect(lost).toBe(true); }
     }
   });
-  it('마기 파동 패턴(노멀부터 2페이즈): 예고 없는 작은 파동이 3~4번 불규칙하게, 큰 파동과 안 겹침. 스토리는 안 씀', () => {
-    for (const diff of ['story', 'normal'] as const) {
+  it('마기 기둥은 노멀부터 더 자주 생김', () => {
+    const count = (diff: 'story' | 'normal') => {
       const w = new World('reservoir', 7, diff);
       const p = w.addPlayer('p', newSave('t', 'warrior', 'M'), 300);
       const e = w.enemies.find(o => o.mob === 'true_corvus')!;
       p.invT = 9999; p.hp = p.stats.maxHp = 1e9;
       e.hp = e.maxHp * 0.4;
       for (let i = 0; i < 6 / TICK && e.phase !== 2; i++) w.step(new Map());
-      e.legendT = 99; e.pillarT = 99; e.pullT = 99; e.vortexT = 99; e.dagT = 99; e.boomT = 99; e.volleyT = 99; e.leapCd = 0; e.waveT = 0; e.speed = 0; e.pat = undefined; e.leap = 'none';
-      let small = 0, prev = 0, seen = false, overlap = false;
-      for (let i = 0; i < 8 / TICK; i++) {
-        e.legendT = 99; e.pillarT = 99; e.pullT = 99; e.vortexT = 99; e.dagT = 99; e.boomT = 99; e.volleyT = 99; if (seen) e.waveT = 99;
-        w.step(new Map()); p.x = 20;
-        if (e.pat === 'magiwave') seen = true;
-        const sm = w.shockwaves.filter(x => x.small).length;
-        if (sm > prev) small += sm - prev;
-        prev = sm;
-        if (w.shockwaves.some(x => !x.small)) overlap = true;
+      e.legendT = 99; e.pullT = 99; e.vortexT = 99; e.dagT = 99; e.boomT = 99; e.volleyT = 99; e.speed = 0; e.pillarT = 0;
+      let n = 0, prev = 0;
+      for (let i = 0; i < 60 / TICK; i++) {
+        e.legendT = 99; e.pullT = 99; e.vortexT = 99; e.dagT = 99; e.boomT = 99; e.volleyT = 99; p.x = 20;
+        w.step(new Map());
+        if (w.pillars.length > prev) n += w.pillars.length - prev;
+        prev = w.pillars.length;
       }
-      expect(seen).toBe(diff === 'normal');
-      if (diff === 'normal') { expect(small).toBeGreaterThanOrEqual(3); expect(small).toBeLessThanOrEqual(4); } else expect(small).toBe(0);
-      expect(overlap).toBe(false);
-    }
+      return n;
+    };
+    expect(count('normal')).toBeGreaterThan(count('story') * 1.3);
   });
   it('탈진한 코르버스는 받는 피해가 2배 (골렘 기절처럼)', () => {
     const dmg = (tired: boolean) => {

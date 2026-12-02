@@ -1330,11 +1330,10 @@ export class World implements SkillWorld {
         this.stepVolley(e, dt);
         e.pullT = (e.pullT ?? 0) - dt;
         e.vortexT = (e.vortexT ?? 0) - dt;
-        e.waveT = (e.waveT ?? this.range(T.waveEvery) / 2) - dt;
         e.legendT = (e.legendT ?? 0) - dt;
       }
       if (e.rooted && e.rooted > 0) { e.rooted -= dt; e.vx = 0; return; }
-      if (e.pat === 'legend' || e.pat === 'tired' || e.pat === 'pull' || e.pat === 'vortex' || e.pat === 'magiwave') { this.trueCorvusSpecial(e, target, dt); return; }
+      if (e.pat === 'legend' || e.pat === 'tired' || e.pat === 'pull' || e.pat === 'vortex') { this.trueCorvusSpecial(e, target, dt); return; }
     }
     e.boomT = (e.boomT ?? this.range(A.boomEvery) / 2) - dt;
     if (isTrue) e.dagT = (e.dagT ?? this.range(T.dagEvery) / 2) - dt;
@@ -1419,10 +1418,6 @@ export class World implements SkillWorld {
       e.pat = 'dagger'; e.leap = 'crouch'; e.leapT = wind(T.dagWindup);
       const len = (this.bounds.r - this.bounds.l) * A.boomRange * 2;
       this.warn2({ x: e.dir > 0 ? cx(e) : cx(e) - len, y: GROUND_Y - A.boomTop, w: len, h: A.boomTop - A.boomBottom }, e.leapT, '#c040ff');
-      return;
-    }
-    if (p2 && this.diff.extra && (e.waveT ?? 0) <= 0) {
-      e.pat = 'magiwave'; e.ph = 0; e.phT = T.waveWindup; e.leap = 'none'; e.vx = 0; e.waveT = this.range(T.waveEvery);
       return;
     }
     if (p2 && this.diff.extra && (e.vortexT ?? 0) <= 0) {
@@ -1526,7 +1521,7 @@ export class World implements SkillWorld {
     if (e.held) return;
     e.pillarT = (e.pillarT ?? 0) - dt;
     if (e.pillarT > 0) return;
-    e.pillarT = this.range(T.pillarEvery);
+    e.pillarT = this.range(this.diff.extra ? T.pillarEveryExtra : T.pillarEvery);
     const n = Math.round(this.range(T.pillarN)), target = this.players.values().next().value as PlayerState | undefined;
     for (let i = 0; i < n; i++) {
       // 하나는 플레이어 근처, 나머지는 아무 데나
@@ -1644,19 +1639,6 @@ export class World implements SkillWorld {
   private trueCorvusSpecial(e: Enemy, target: PlayerState | null, dt: number) {
     const T = TRUE_CORVUS, mid = (this.bounds.l + this.bounds.r) / 2;
     e.phT = (e.phT ?? 0) - dt;
-    // 마기 파동 (노멀부터): 손을 모은 뒤 예고 없이 작은 파동이 불규칙하게 여러 번
-    if (e.pat === 'magiwave') {
-      e.vx = 0;
-      if (e.ph === 0) {
-        if (e.phT > 0) return;
-        e.ph = 1; e.phT = T.waveEnd + 0.9; e.smallAt = this.smallWaveTimes(Math.round(this.range(T.waveN)), T.waveEnd);
-        this.fx({ kind: 'ring', x: cx(e), y: cy(e), color: '#c060ff', r0: 10, r1: 70, life: 0.3 });
-        return;
-      }
-      this.spawnSmallWaves(e, T.waveEnd + 0.9 - e.phT);
-      if (e.phT <= 0 && !e.smallAt?.length && !this.shockwaves.length) { e.pat = undefined; e.ph = 0; e.leap = 'none'; e.leapCd = this.range(CORVUS_AI.every); }
-      return;
-    }
     if (e.pat === 'pull') {
       e.vx = 0;
       // 손을 뻗고 떠는 동안 (플레이어도 떨림 — 그림은 클라이언트)

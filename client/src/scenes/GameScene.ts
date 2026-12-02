@@ -1667,7 +1667,6 @@ export class GameScene extends Phaser.Scene implements Stage {
     else if (e.pat === 'transform') st.mode = 'cast';
     else if (e.pat === 'pull') { st.mode = 'pull'; st.p = e.ph ?? 0; }
     else if (e.pat === 'vortex') { st.mode = (e.ph ?? 0) < 2 ? 'pull' : 'cast'; st.p = (e.ph ?? 0) === 0 ? 0 : 1; }
-    else if (e.pat === 'magiwave') st.mode = 'cast';
     else if (e.pat === 'legend') st.mode = Math.abs(e.vx) > 1 ? 'walk' : 'cast';
     else if (e.pat === 'slash') { st.mode = e.leap === 'crouch' ? 'slashWind' : 'slashHit'; st.p = left(e.leap === 'crouch' ? A.slashWindup * slow : A.slashRecover); }
     else if (e.pat === 'recall') { st.mode = 'pull'; st.p = 0; }
