@@ -90,6 +90,8 @@ export class World implements SkillWorld {
   cleanseOrbs: { id: string; x: number; y: number; t: number }[] = [];
   barrier: { x: number; t: number } | null = null;
   crowStorm: { ph: 'charge' | 'attack'; t: number; len: number } | null = null;
+  /** 큰 패턴 준비 중 화면 위 경고 문구 · 왼쪽 대사 칸 (없으면 null) */
+  bossAlert: { text: string; shout?: string } | null = null;
   /** 코르버스 단검: fly 날아감 → stuck 벽에 박힘 → shake 떨림(회수 준비) → back 직선으로 돌아옴 */
   daggers: { id: string; owner: string; x: number; dir: 1 | -1; st: 'fly' | 'stuck' | 'shake' | 'back'; t: number; hit: Set<string> }[] = [];
   /** 그레이븐 깃털 (작은 탄) */
@@ -1904,26 +1906,46 @@ export class World implements SkillWorld {
   private startHardWave(e: Enemy) {
     const H = CORVUS_HARD.wave, w = (this.bounds.r - this.bounds.l) * H.wallPct;
     e.bigT = CORVUS_HARD.bigGap; e.bigNext = 'purge';
-    e.pat = 'hwave'; e.ph = 0; e.phT = H.rise; e.leap = 'none'; e.vx = 0; e.stabs = 0;
+    e.pat = 'hwave'; e.ph = 0; e.phT = CORVUS_HARD.wavePrep.close; e.leap = 'none'; e.vx = 0; e.stabs = 0;
     e.wavesLeft = H.waves; e.nextSide = this.rng() < 0.5 ? -1 : 1;
-    this.magiWalls = { l: this.bounds.l + w, r: this.bounds.r - w, rise: 0 };
+    // 벽은 맵 끝(폭 0)에서 시작해 좁혀 옴, 코르버스는 첫 자리(벽이 다 좁혀진 뒤의 안쪽)로 먼저 텔레포트
+    this.magiWalls = { l: this.bounds.l, r: this.bounds.r, rise: 1 };
+    e.diveX = w;
     this.blades = [];
-    this.float(cx(e), e.y - 30, '!!', '#ff3030', 32, 1.5);
+    this.bossAlert = { text: CORVUS_HARD.alert.wave };
+    this.fx({ kind: 'ring', x: cx(e), y: cy(e), color: '#ff3030', r0: 10, r1: 90, life: 0.35 });
+    const side = e.nextSide, l = this.bounds.l + w, r = this.bounds.r - w;
+    e.x = (side < 0 ? l + e.w / 2 + 6 : r - e.w / 2 - 6) - e.w / 2;
+    e.dir = side < 0 ? 1 : -1;
+    this.fx({ kind: 'ring', x: cx(e), y: cy(e), color: '#ff3030', r0: 10, r1: 110, life: 0.4 });
     this.events.push({ type: 'shake', amount: 10 });
   }
 
-  /** 마기 파도: 0 떠오름 → (1 텔레포트 → 2 팔 들기 → 내려찍기 → 3 기다림) × waves → 전설행동 끝부분(가운데로 와서 탈진)과 같음 */
+  /** 마기 파도: 0 벽이 좁혀 옴 → 8 발도 자세 → 9 붉은 예고 → (2 팔 들기 → 내려찍기 → 3 기다림 → 1 텔레포트) × waves → 전설행동 끝부분(가운데로 와서 탈진)과 같음 */
   private stepHardWave(e: Enemy, dt: number) {
-    const H = CORVUS_HARD.wave, T = TRUE_CORVUS, W = this.magiWalls;
+    const H = CORVUS_HARD.wave, P = CORVUS_HARD.wavePrep, T = TRUE_CORVUS, W = this.magiWalls;
     e.vx = 0;
     e.phT = (e.phT ?? 0) - dt;
     if (e.ph === 0) {
-      const k = 1 - Math.max(0, e.phT) / H.rise;
-      if (W) W.rise = k;
-      e.lift = T.legendLift * Math.sin(Math.min(1, k) * Math.PI / 2);
+      // 양옆 기둥 벽이 맵 끝에서 서서히 좁혀 옴
+      const k = Math.min(1, 1 - Math.max(0, e.phT) / P.close), w = (e.diveX ?? 0) * (1 - (1 - k) * (1 - k));
+      if (W) { W.l = this.bounds.l + w; W.r = this.bounds.r - w; }
       if (e.phT > 0) return;
-      e.ph = 1; e.phT = H.tpTime; e.hidden = true;
-      this.fx({ kind: 'ring', x: cx(e), y: cy(e), color: '#ff3030', r0: 10, r1: 90, life: 0.35 });
+      e.ph = 8; e.phT = P.draw; e.leap = 'crouch';
+      return;
+    }
+    if (e.ph === 8) {
+      // 자세를 낮추고 칼집에서 검을 뽑으려는 자세
+      if (e.phT > 0) return;
+      this.bossAlert = null;
+      const l = W ? W.l : this.bounds.l, r = W ? W.r : this.bounds.r;
+      this.warn2({ x: l, y: GROUND_Y - 120, w: r - l, h: 120 }, P.warnLead + H.raise, '#ff2020');
+      e.ph = 9; e.phT = P.warnLead;
+      return;
+    }
+    if (e.ph === 9) {
+      if (e.phT > 0) return;
+      e.ph = 2; e.phT = H.raise; e.leap = 'crouch';
       return;
     }
     if (e.ph === 1) {
@@ -1976,6 +1998,7 @@ export class World implements SkillWorld {
     seal.once = true; e.sealId = seal.id;
     this.fx({ kind: 'ring', x: sx, y: GROUND_Y - P.sealY - sd.h / 2, color: '#6ec8ff', r0: 6, r1: 80, life: 0.6 });
     this.crowStorm = { ph: 'charge', t: 0, len: P.rise + P.charge };
+    this.bossAlert = { text: CORVUS_HARD.alert.purge, shout: CORVUS_HARD.alert.purgeShout };
     this.float(cx(e), e.y - 30, '!!', '#ff3030', 32, 1.5);
   }
 
@@ -1998,6 +2021,7 @@ export class World implements SkillWorld {
       if (e.phT > 0) return;
       e.ph = 2; e.phT = P.attack;
       this.crowStorm = { ph: 'attack', t: 0, len: P.attack };
+      this.bossAlert = null;
       this.pillars = [];
       this.events.push({ type: 'shake', amount: 16 });
       return;
@@ -2044,7 +2068,7 @@ export class World implements SkillWorld {
   /** 보스가 죽으면 하드 패턴 정리 (까마귀·구체도 사라짐) */
   private clearCorvusHard() {
     for (const o of this.enemies) if (!o.dead && (o.mob === 'magi_crow' || o.mob === 'magi_seal')) { o.dead = true; o.deadT = 0; }
-    this.magiWalls = null; this.cleanseOrbs = []; this.barrier = null; this.crowStorm = null;
+    this.magiWalls = null; this.cleanseOrbs = []; this.barrier = null; this.crowStorm = null; this.bossAlert = null;
   }
 
   /** 기둥 벽 · 정화 구슬 · 결계 */

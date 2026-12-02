@@ -1083,6 +1083,22 @@ describe('「(진) 코르버스」 (1장 Q16, 2026-12-01)', () => {
       expect(e.y).toBe(GROUND_Y - e.h);
       expect((e.shield ?? 0) - sh0).toBeCloseTo(CORVUS_HARD.shield.charge, 1);
     });
+    it('마기 파도 준비: 경고 문구 → 벽이 맵 끝에서 좁혀 옴 → 발도 자세 → 가운데 붉은 예고 → 첫 파도', () => {
+      const { w, p, e } = hardSetup();
+      e.bigT = 0; e.bigNext = 'wave'; e.leapCd = 0;
+      for (let i = 0; i < 3 / TICK && e.pat !== 'hwave'; i++) { p.invT = 9999; w.step(new Map()); }
+      expect(e.pat).toBe('hwave');
+      expect(w.bossAlert?.text).toBe(CORVUS_HARD.alert.wave);
+      const l0 = w.magiWalls!.l;
+      for (let i = 0; i < 1.5 / TICK; i++) { p.invT = 9999; p.hp = p.stats.maxHp; w.step(new Map()); }
+      expect(w.magiWalls!.l).toBeGreaterThan(l0 + 20);
+      expect(w.shockwaves.length).toBe(0);
+      let t = 0;
+      for (let i = 0; i < 8 / TICK && !w.shockwaves.length; i++) { p.invT = 9999; p.hp = p.stats.maxHp; w.step(new Map()); t += TICK; }
+      const P = CORVUS_HARD.wavePrep;
+      expect(t + 1.5).toBeGreaterThan(P.close + P.draw + P.warnLead + CORVUS_HARD.wave.raise - 0.1);
+      expect(w.bossAlert).toBeNull();
+    });
     it('결계 즉사: 구체를 못 깨면 즉사', () => {
       const { w, p, e } = hardSetup();
       e.bigT = 0; e.bigNext = 'purge'; e.leapCd = 0;

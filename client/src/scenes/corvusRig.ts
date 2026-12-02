@@ -48,7 +48,7 @@ type Pose = Partial<Record<BoneId, Move>> & { root?: { x?: number; y?: number } 
 
 export type CorvusMode =
   | 'idle' | 'walk' | 'slashWind' | 'slashHit' | 'lungeWind' | 'lunge' | 'stab'
-  | 'boomWind' | 'boomThrow' | 'cast' | 'pull' | 'tired' | 'dead';
+  | 'boomWind' | 'boomThrow' | 'cast' | 'pull' | 'tired' | 'dead' | 'draw';
 
 export interface CorvusState { mode: CorvusMode; p: number; t: number }
 
@@ -106,6 +106,8 @@ const THROW_OUT: Pose = { torso: { r: -0.25 }, armF: { r: 1.9 }, blade: { r: 0 }
 const CAST: Pose = { torso: { r: 0.18 }, head: { r: 0.25 }, armF: { r: 2.3 }, armB: { r: -2.3 }, blade: { r: 0 }, hip: { y: 2 } };
 /** 칼 안 든 손(뒤쪽 팔)을 앞으로 쭉 뻗음 */
 const PULL: Pose = { torso: { r: -0.14 }, head: { r: -0.05 }, armB: { r: 1.4, x: -16, y: -5 }, armF: { r: 0.15 }, blade: { r: BLADE_REST }, thighF: { r: 0.35 }, shinF: { r: -0.2 }, thighB: { r: -0.3 }, hip: { y: 3, x: -2 } };
+/** 발도 자세 (하드 마기 파도 준비): 자세를 한껏 낮추고 칼을 허리 뒤로, 뒷손은 칼집 쪽으로 */
+const DRAW: Pose = { hip: { y: 12, x: 2 }, torso: { r: -0.45 }, head: { r: 0.3 }, armF: { r: -0.35 }, blade: { r: 2.5 }, armB: { r: 0.8, x: -6 }, thighF: { r: 0.9 }, shinF: { r: -1.2 }, thighB: { r: -0.7 }, shinB: { r: -0.3 } };
 const TIRED: Pose = { hip: { y: 9 }, torso: { r: -0.4 }, head: { r: -0.35 }, armF: { r: 0.4 }, armB: { r: 0.2 }, blade: { r: 1.9 }, thighF: { r: 0.6 }, shinF: { r: -0.9 }, thighB: { r: -0.3 }, shinB: { r: -0.5 } };
 
 function pose(s: CorvusState): Pose {
@@ -155,6 +157,11 @@ function pose(s: CorvusState): Pose {
     case 'tired': {
       const pz = mix(TIRED, TIRED, 1);
       pz.torso = { r: -0.4 + Math.sin(s.t * 3) * 0.04 };
+      return pz;
+    }
+    case 'draw': {
+      const pz = mix(idle(s.t), DRAW, ease(clamp01(s.p / 0.4)));
+      if (s.p > 0.4) pz.root = { x: shake(0.5) };
       return pz;
     }
     case 'dead': return TIRED;

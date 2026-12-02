@@ -131,8 +131,8 @@ export const MONSTERS: Record<MonsterId, MonsterDef> = {
     drops: [{ item: 'crow_feather', chance: 0.3 }] },
   // 수문 관리소 3구역 지하 배수 저수조: 「(진) 코르버스」 1장 최종 보스 (2페이즈, 첫 전설행동, 보스 메뉴). AI = corvus + TRUE_CORVUS
   true_corvus: { name: '「(진) 코르버스」', level: 18, hp: 40000, exp: 4000, touch: 36, gold: [900, 1200], w: 70, h: 126, ai: 'corvus', speed: [80, 80], chase: 1, boss: true, look: 'corvus_x' },
-  // (진) 코르버스 하드 2페이즈 (CORVUS_HARD): 마기 까마귀(부딪히면 침식 +1, 체력은 검사 평타 8번쯤) · 결계 구체(검사 평타 5번쯤, 안 움직임·피해 없음)
-  magi_crow: { name: '마기 까마귀', level: 18, hp: 800, exp: 0, touch: 14, gold: [0, 0], w: 40, h: 34, ai: 'flyer', speed: [120, 140], chase: 1.3, look: 'canyon_crow' },
+  // (진) 코르버스 하드 2페이즈 (CORVUS_HARD): 마기 까마귀(부딪히면 침식 +1, 체력은 검사 평타 4번쯤, 2026-12-02 800 → 400) · 결계 구체(검사 평타 5번쯤, 안 움직임·피해 없음)
+  magi_crow: { name: '마기 까마귀', level: 18, hp: 400, exp: 0, touch: 14, gold: [0, 0], w: 40, h: 34, ai: 'flyer', speed: [120, 140], chase: 1.3, look: 'canyon_crow' },
   magi_seal: { name: '푸른 구체', level: 18, hp: 500, exp: 0, touch: 0, gold: [0, 0], w: 44, h: 44, ai: 'seal', speed: [0, 0], chase: 0, look: 'dummy' },
   // ---- 들꽃 양봉장 (서브퀘스트 「꿀벌 파업」, 2026-12-01). 그림 없음 → 코드로 그린 임시 그림, 수치 임시 ----
   // 열받은 꿀벌: 첫 비행형 사냥터 몹. 꿀 슬라임 서식지 옆이라 꿀 슬라임과 같은 Lv 8
@@ -358,7 +358,7 @@ export const CORVUS_HARD = {
    *  하드(열화판)는 lite 값 (Lv 20 체험용) */
   shield: { hit: 0.004, hitTired: 0.03, lite: { hit: 0.012, hitTired: 0.1 }, charge: 1 / 3 },
   /** 마기 기둥: 맵에 평균 pillarAvg 개쯤 있게 계속 솟아남 (솟아 있는 + 예고 중 수가 적으면 pillarEvery 초마다 1개), 최대 HP pillarHpPct 피해 */
-  pillarAvg: 3, pillarEvery: [0.25, 0.6] as const, pillarHpPct: 0.2,
+  pillarAvg: 2, pillarEvery: [0.25, 0.6] as const, pillarHpPct: 0.2,
   /** 끌어당기기(단순): 이 거리 밖이면 씀 */
   pullFrom: 240,
   /** 대흡입 마지막 공격: 코르버스 둘레 바닥 넓게 (양옆 vortexR, 높이 vortexH: 점프로 피함), 맞으면 vortexStun 초 기절 */
@@ -366,7 +366,16 @@ export const CORVUS_HARD = {
   /** 전설행동 마기 파도: 양옆 기둥 벽(각각 맵 폭의 wallPct, 닿으면 최대 HP wallHpPct 피해 + 안쪽으로 튕김) →
    *  waves 번: 왼쪽·오른쪽 중 랜덤으로 텔레포트(tpTime) → 팔 들기(raise) → 즉사 파도.
    *  파도 사이 간격 = 점프 여유 gap(랜덤) (반대쪽에서 쏘면 파도가 맵을 건너는 시간만큼 더 기다림 → 어디 서 있든 두 파도가 gap 초 이상 떨어져 옴) */
-  wave: { wallPct: 0.15, wallHpPct: 0.7, wallPush: 520, waves: 5, tpTime: 0.35, raise: 0.5, gap: [0.9, 1.6] as const, rise: 1.0 },
+  wave: { wallPct: 0.15, wallHpPct: 0.7, wallPush: 520, waves: 5, tpTime: 0.35, raise: 0.5, gap: [0.9, 1.6] as const },
+  /** 마기 파도 준비 (2026-12-02 유저): 코르버스가 첫 자리(한쪽 벽 안쪽)로 먼저 텔레포트 → 양옆 기둥 벽이 맵 끝에서 close 초 동안 서서히 좁혀 옴 →
+   *  자세를 낮추고 발도 자세 draw 초 → 그제야 가운데 공간 붉은 예고 → warnLead 초 뒤 첫 파도 (팔 들기 raise 부터, 그다음은 위와 같음) */
+  wavePrep: { close: 3, draw: 1, warnLead: 1 },
+  /** 큰 패턴 준비 중 화면 위 경고 문구 · 결계 즉사 준비 중 왼쪽 대사 (2026-12-02 유저 문구) */
+  alert: {
+    wave: '코르버스가 강한 공격을 준비합니다. 중앙으로 이동하세요.',
+    purge: '코르버스가 공간을 휩쓸 강한 공격을 준비합니다. 결계 안으로 피하세요.',
+    purgeShout: '내 마력으로 막을게! 모두 힘을 모아줘!',
+  },
   /** 결계 즉사: 코르버스가 중앙 위(liftY px 위)로 떠오름 → 맵 랜덤 자리(땅에서 sealY 위)에 파란 구체(magi_seal) →
    *  charge 초 준비(까마귀떼 환상이 좌우에서 몰려옴) → attack 초 동안 결계 밖 플레이어 즉사 (기둥 잠깐 꺼짐) → 착지 land 초.
    *  구체를 깨면 반지름 barrierR 결계: 안은 무적 + 초당 cleanse 중첩 정화 */

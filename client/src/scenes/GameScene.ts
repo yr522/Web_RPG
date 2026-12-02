@@ -1399,6 +1399,7 @@ export class GameScene extends Phaser.Scene implements Stage {
     // 하드 코르버스: 침식이 쌓일수록 시야가 어두워짐 (20중첩 = 3단계)
     if (world.difficulty === 'hard' || world.difficulty === 'hard_lite') vigTarget = Math.max(vigTarget, 3 * Math.floor(this.deps.session.me().rot) / TRUE_CORVUS.hpRot.stackMax);
     this.updateVignette(dt, vigTarget);
+    this.updateBossAlert(world.bossAlert);
     for (const [id, r] of this.corvusRigs) if (!alive.has(id) || !world.enemies.some(e => e.id === id && !e.dead)) r.c.setVisible(false);
     for (const [id, r] of this.golemRigs) if (!alive.has(id) || !world.enemies.some(e => e.id === id)) r.c.setVisible(false);
     for (const [k, sp] of this.eliteFx) if (!liveFx.has(k)) { sp.destroy(); this.eliteFx.delete(k); }
@@ -1670,16 +1671,35 @@ export class GameScene extends Phaser.Scene implements Stage {
       // 좌우 바깥에서 검붉은 까마귀떼가 서로 엇갈려 몰려옴 (준비 중엔 점점 많아짐, 시전 중엔 화면 가득 + 붉게)
       const L = world.bounds.l, Wd = world.bounds.r - L, atk = st.ph === 'attack';
       if (atk) g.fillStyle(0x5a0010, 0.35 + 0.08 * Math.sin(now * 12)).fillRect(L - 400, top - 200, Wd + 800, H + 400);
-      const n = atk ? 70 : Math.round(8 + 50 * Math.min(1, st.t / st.len));
+      const n = atk ? 150 : Math.round(8 + 70 * Math.min(1, st.t / st.len));
       for (let i = 0; i < n; i++) {
         const dir = i % 2 ? 1 : -1, sp = 0.18 + ((i * 37) % 17) / 100, k = ((now * sp + i * 0.137) % 1);
         const x = dir > 0 ? L - 300 + k * (Wd + 600) : L + Wd + 300 - k * (Wd + 600);
         const y = top + 40 + ((i * 53) % 100) / 100 * (H - 120) + Math.sin(now * 3 + i) * 12;
-        const s = 7 + (i % 3) * 3, flap = Math.sin(now * 14 + i) * s * 0.5;
-        g.fillStyle(atk ? 0x3a0008 : 0x2a0a14, 0.85).fillTriangle(x + dir * s, y, x - dir * s, y - s * 0.6 - flap, x - dir * s * 0.4, y + 2);
+        const s = (7 + (i % 3) * 3) * 4, flap = Math.sin(now * 14 + i) * s * 0.5;
+        g.fillStyle(atk ? 0x0a0004 : 0x1a0a10, atk ? 0.95 : 0.85).fillTriangle(x + dir * s, y, x - dir * s, y - s * 0.6 - flap, x - dir * s * 0.4, y + 2);
         g.fillTriangle(x + dir * s, y, x - dir * s, y + s * 0.3 + flap * 0.4, x - dir * s * 0.4, y - 2);
-        g.fillStyle(0xff2a2a, 0.9).fillCircle(x + dir * s * 0.7, y - 1, 1.5);
+        g.fillStyle(0xff2a2a, 0.9).fillCircle(x + dir * s * 0.7, y - 1, 4);
       }
+    }
+  }
+
+  /** 큰 패턴 준비 경고: 화면 위 가운데(보스 체력 바 아래) 문구 · 왼쪽 가운데 대사 칸(파란 글씨) */
+  private alertEl: HTMLDivElement | null = null;
+  private shoutEl: HTMLDivElement | null = null;
+  private updateBossAlert(a: { text: string; shout?: string } | null) {
+    const mk = (css: string) => { const d = document.createElement('div'); d.style.cssText = `position:fixed;pointer-events:none;z-index:6;display:none;${css}`; document.body.appendChild(d); return d; };
+    this.alertEl ??= mk('text-align:center;font-weight:700;font-family:Pretendard,sans-serif;color:#fff2f0;text-shadow:0 0 6px #c01818,0 0 3px #000,0 2px 2px #000;transform:translateX(-50%);white-space:nowrap;');
+    this.shoutEl ??= mk('background:rgba(16,22,40,.82);border:2px solid #6ec8ff;border-radius:6px;padding:10px 18px;font-weight:700;font-family:Pretendard,sans-serif;color:#6ec8ff;text-shadow:0 1px 2px #000;');
+    this.alertEl.style.display = a ? 'block' : 'none';
+    this.shoutEl.style.display = a?.shout ? 'block' : 'none';
+    if (!a) return;
+    const rc = canvasRect(), sc = rc.h / 900;
+    if (this.alertEl.textContent !== a.text) this.alertEl.textContent = a.text;
+    Object.assign(this.alertEl.style, { left: `${rc.x + rc.w / 2}px`, top: `${rc.y + rc.h * 0.16}px`, fontSize: `${Math.round(22 * sc)}px`, opacity: `${0.75 + 0.25 * Math.abs(Math.sin(this.time.now / 300))}` });
+    if (a.shout) {
+      if (this.shoutEl.textContent !== a.shout) this.shoutEl.textContent = a.shout;
+      Object.assign(this.shoutEl.style, { left: `${rc.x + rc.w * 0.02}px`, top: `${rc.y + rc.h * 0.42}px`, width: `${rc.w * 0.3}px`, fontSize: `${Math.round(19 * sc)}px` });
     }
   }
 
@@ -1742,6 +1762,9 @@ export class GameScene extends Phaser.Scene implements Stage {
     else if (e.pat === 'pull') { st.mode = 'pull'; st.p = e.ph ?? 0; }
     else if (e.pat === 'vortex') { st.mode = (e.ph ?? 0) < 2 ? 'pull' : 'cast'; st.p = (e.ph ?? 0) === 0 ? 0 : 1; }
     else if (e.pat === 'legend') st.mode = Math.abs(e.vx) > 1 ? 'walk' : 'cast';
+    else if (e.pat === 'purge') st.mode = 'cast';
+    // 하드 마기 파도: 벽이 다 좁혀진 뒤 발도 자세로 기다렸다가 파도마다 내려찍음
+    else if (e.pat === 'hwave') { const ph = e.ph ?? 0; if (ph === 8 || ph === 9) { st.mode = 'draw'; st.p = ph === 9 ? 1 : 1 - Math.max(0, e.phT ?? 0) / CORVUS_HARD.wavePrep.draw; } else if (ph === 2) { st.mode = 'slashWind'; st.p = 1 - Math.max(0, e.phT ?? 0) / CORVUS_HARD.wave.raise; } else if (ph === 3) { st.mode = 'slashHit'; st.p = 0.3; } }
     else if (e.pat === 'slash') { st.mode = e.leap === 'crouch' ? 'slashWind' : 'slashHit'; st.p = left(e.leap === 'crouch' ? A.slashWindup * slow : A.slashRecover); }
     else if (e.pat === 'recall') { st.mode = 'pull'; st.p = 0; }
     else if (e.pat === 'boom' || e.pat === 'dagger') { st.mode = e.leap === 'crouch' ? 'boomWind' : 'boomThrow'; st.p = left(e.leap === 'crouch' ? (e.pat === 'dagger' ? T.dagWindup : A.boomWindup) * slow : A.boomRecover); blade = e.leap === 'crouch'; }
