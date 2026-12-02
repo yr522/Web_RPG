@@ -333,8 +333,10 @@ export const TRUE_CORVUS = {
   smallN: [2, 3] as const, smallSpeed: 1300, smallH: 44, smallDmg: 60, smallFirst: [0.3, 0.7] as const, smallGap: [0.85, 1.3] as const, smallEnd: 2.15,
   /** 마기 파동 패턴 (노멀부터 2페이즈, 전설행동과 별개): 예고 없이 손만 모으는 waveWindup 초 뒤 waveN 번의 작은 파동이 불규칙하게 (waveEnd 초 안, 간격은 smallGap). 쿨 waveEvery 초 */
   waveEvery: [12, 16] as const, waveWindup: 0.6, waveN: [3, 4] as const, waveEnd: 3.2,
-  /** 탈진한 코르버스가 받는 피해 배수 (골렘 기절 GOLEM_AI.groggyMult 와 같은 극딜 구간) */
+  /** 마기 실드가 깨졌거나(2페이즈, 다음 전설행동에서 다시 참) 탈진한 코르버스가 받는 피해 배수 (겹쳐도 한 번만, 골렘 기절 GOLEM_AI.groggyMult 와 같은 극딜 구간) */
   tiredMult: 2,
+  /** 위 배수 때문에 빨리 죽지 않게: 노멀·하드에서만 (진) 코르버스 체력 계수에 더 곱함 (난이도 hp 는 골렘과 같이 쓰는 값이라 따로) */
+  hpMulExtra: 1.35,
   /** 단검 던지기 (노멀부터 새 패턴, 칼날 부메랑과 별개): 준비 dagWindup(부메랑처럼 가로 예고) → 바라보는 쪽으로 단검 1개 dagSpeed 로 날아가 벽에 박힘 (날아갈 때만 피해 dagDmg, 높이는 부메랑과 같음) →
    *  박힌 채 dagStay 초 뒤 코르버스가 손을 뻗어(dagRecallWindup, 단검이 떨림) 회수: 직선으로 dagBackSpeed 로 돌아오며 맞으면 dagDmg. 회수 전까지 코르버스는 휘두르기만 씀. 쿨 dagEvery 초 */
   dagEvery: [13, 17] as const, dagWindup: 0.8, dagSpeed: 820, dagSize: 14, dagDmg: 54, dagRecover: 0.35, dagStay: 2.6, dagRecallWindup: 1.0, dagBackSpeed: 1100,

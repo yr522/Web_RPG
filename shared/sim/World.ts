@@ -219,9 +219,10 @@ export class World implements SkillWorld {
   private spawnEnemy(mob: MonsterId, x: number, elem: Element | null, y?: number) {
     const def = MONSTERS[mob];
     const sy = y ?? GROUND_Y - def.h;
+    const hpK = this.diff.hp * (mob === 'true_corvus' && this.diff.extra ? TRUE_CORVUS.hpMulExtra : 1);
     const e: Enemy = {
       id: `e${this.nextId++}`, mob, x, y: sy, w: def.w, h: def.h, vx: 0, vy: 0, onGround: false, drop: 0, plat: null,
-      elem, elemental: !!def.elemental, maxHp: Math.round(def.hp * this.diff.hp), hp: Math.round(def.hp * this.diff.hp),
+      elem, elemental: !!def.elemental, maxHp: Math.round(def.hp * hpK), hp: Math.round(def.hp * hpK),
       dir: this.rng() < 0.5 ? -1 : 1, turnT: 1 + this.rng() * 2, hopT: this.rng() * 2, stun: 0, record: null,
       dead: false, deadT: 0, spawnX: x, spawnY: sy, speed: this.range(def.speed), leap: 'none', leapT: 0,
       leapCd: this.patternCd(mob), pulled: false,
@@ -671,7 +672,7 @@ export class World implements SkillWorld {
     const p = h.owner;
     if (MONSTERS[e.mob].gather) this.angerWorker(e);
     // 기절(취약) 중인 보스는 피해 배수
-    const weak = e.groggy && e.groggy > 0 ? GOLEM_AI.groggyMult : e.mob === 'true_corvus' && e.pat === 'tired' ? TRUE_CORVUS.tiredMult : 1;
+    const weak = e.groggy && e.groggy > 0 ? GOLEM_AI.groggyMult : e.mob === 'true_corvus' && (e.pat === 'tired' || (e.phase === 2 && (e.shield ?? 1) <= 0)) ? TRUE_CORVUS.tiredMult : 1;
     // 원소 공명 (마법사 패시브): 마지막으로 맞은 원소와 다른 원소
     const res = h.elem && e.record && e.record !== h.elem ? PASSIVE.gongmyeong.bonus * passiveLv(p.data, 'gongmyeong') : 0;
     // 치명타 (궁수 패시브)
