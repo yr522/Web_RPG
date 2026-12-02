@@ -31,6 +31,8 @@ export interface Sign { x: number; text: string }
 /** tag = 이름표 (퀘스트에서 이 자리 몬스터만 셀 때) */
 export interface Spawn {
   x: number; mob: MonsterId; elem?: Element; y?: number; once?: boolean; elite?: import('./monsters').EliteAffix[]; tag?: string;
+  /** 보스 방: 상호작용을 해야 싸움이 시작됨 (그 전엔 가만히) */
+  dormant?: boolean;
   /** 다시 나올 때 시간대별 chance 확률로 mob 대신 나오는 몬스터 (맵에 동시에 하나만, 적지 않은 시간대는 안 나옴). 성실한 꿀벌 */
   rare?: { mob: MonsterId; chance: Partial<Record<'morning' | 'day' | 'night', number>> };
 }
@@ -764,7 +766,7 @@ export const MAPS: Record<MapId, MapDef> = {
       ...([['pamal', 90], ['guard_a1', 140], ['guard_a2', 180], ['bram', 230]] as const).map(([id, x]) => ({ id, x, when: { all: [Q16, { flag: 'c1_p2', gte: 1 }] } as Cond })),
     ],
     signs: [],
-    spawns: [{ x: 850, mob: 'true_corvus', once: true }],
+    spawns: [{ x: 850, mob: 'true_corvus', once: true, dormant: true }],
     allyNpcs: [{ npc: 'nox', when: { all: [Q16, { flag: 'c1_tc', gte: 1 }] } }],
     respawn: { map: 'sluice2', x: 1100 },
     enterScene: [

@@ -659,13 +659,28 @@ describe('「(진) 코르버스」 (1장 Q16, 2026-12-01)', () => {
     if (coop) s.quests.c1q16 = { active: true, counts: [0, 0, 0, 0] };
     const p = w.addPlayer('p', s, 300);
     p.hp = 1e6; p.stats.maxHp = 1e6;
-    return { w, p, e: w.enemies.find(o => o.mob === 'true_corvus')! };
+    const e = w.enemies.find(o => o.mob === 'true_corvus')!;
+    e.dormant = false; e.held = false;
+    return { w, p, e };
   };
+  it('잠든 보스: 상호작용 전엔 가만히·무적, 누르면 딜레이 뒤 시작', () => {
+    const w = new World('reservoir', 7, 'story');
+    const p = w.addPlayer('p', newSave('t', 'warrior', 'M'), 700);
+    const e = w.enemies.find(o => o.mob === 'true_corvus')!;
+    run(w, 2);
+    expect(e.dormant).toBe(true); expect(e.held).toBe(true); expect(p.hp).toBe(p.stats.maxHp);
+    w.releaseHeld(); expect(e.held).toBe(true);
+    w.wakeBoss(w.dormantNear(p)!);
+    expect(e.held).toBe(true);
+    run(w, 2);
+    expect(e.held).toBe(false);
+  });
   it('달려들기: 스토리·이지는 한 번만(휘두른 뒤 딜레이가 김), 노멀·하드는 3연 달려들기 (2·3번째는 자리를 다시 찍고 순식간에 이동)', () => {
     for (const diff of ['story', 'easy', 'normal', 'hard'] as const) {
       const w = new World('reservoir', 7, diff);
       const p = w.addPlayer('p', newSave('t', 'warrior', 'M'), 300);
       const e = w.enemies.find(o => o.mob === 'true_corvus')!;
+      e.dormant = false; e.held = false;
       p.hp = p.stats.maxHp = 1e9;
       e.leap = 'crouch'; e.pat = 'lunge'; e.leapT = 0.01; e.leapCd = 99; e.speed = 0; e.lungeX = e.x - 300; e.pillarT = 99; e.boomT = 99; e.dagT = 99;
       let hits = 0, maxJump = 0, end = 0, prevX = e.x, prevS = -1;
@@ -684,6 +699,7 @@ describe('「(진) 코르버스」 (1장 Q16, 2026-12-01)', () => {
     const w = new World('reservoir', 7, 'normal');
     const p = w.addPlayer('p', newSave('t', 'warrior', 'M'), 300);
     const e = w.enemies.find(o => o.mob === 'true_corvus')!;
+    e.dormant = false; e.held = false;
     p.hp = p.stats.maxHp = 1e9; e.speed = 0; e.leapCd = 99;
     e.pat = 'lunge'; e.leap = 'leap'; e.ph = 2; e.leapT = 5; e.stabs = 2; e.vx = 0; e.lungeX = e.x + 500; e.onGround = true;
     p.x = e.x; p.y = e.y;
@@ -841,6 +857,7 @@ describe('「(진) 코르버스」 (1장 Q16, 2026-12-01)', () => {
       const w = new World('reservoir', 7, diff);
       const p = w.addPlayer('p', newSave('t', 'warrior', 'M'), 1000);
       const e = w.enemies.find(o => o.mob === 'true_corvus')!;
+      e.dormant = false; e.held = false;
       p.stats.def = 0;
       const max = p.stats.maxHp;
       e.leapCd = 99; e.pillarT = 99; e.legendT = 99; e.speed = 0;
@@ -869,6 +886,7 @@ describe('「(진) 코르버스」 (1장 Q16, 2026-12-01)', () => {
       const w = new World('reservoir', 7, diff);
       const p = w.addPlayer('p', newSave('t', 'warrior', 'M'), 300);
       const e = w.enemies.find(o => o.mob === 'true_corvus')!;
+      e.dormant = false; e.held = false;
       p.invT = 0; p.hp = p.stats.maxHp = 1e9;
       e.hp = e.maxHp * 0.4;
       for (let i = 0; i < 6 / TICK && e.phase !== 2; i++) w.step(new Map());
@@ -894,6 +912,7 @@ describe('「(진) 코르버스」 (1장 Q16, 2026-12-01)', () => {
       const w = new World('reservoir', 7, diff);
       const p = w.addPlayer('p', newSave('t', 'warrior', 'M'), 300);
       const e = w.enemies.find(o => o.mob === 'true_corvus')!;
+      e.dormant = false; e.held = false;
       p.invT = 9999; p.hp = p.stats.maxHp = 1e9;
       e.hp = e.maxHp * 0.4;
       for (let i = 0; i < 6 / TICK && e.phase !== 2; i++) w.step(new Map());
@@ -914,6 +933,7 @@ describe('「(진) 코르버스」 (1장 Q16, 2026-12-01)', () => {
       const w = new World('reservoir', 7, 'normal');
       const p = w.addPlayer('p', newSave('t', 'warrior', 'M'), 300);
       const e = w.enemies.find(o => o.mob === 'true_corvus')!;
+      e.dormant = false; e.held = false;
       p.x = e.x - 60; e.phase = 2; e.aura = 0; e.shield = 0;
       if (tired) { e.pat = 'tired'; e.phT = 99; }
       const hp0 = e.hp;
@@ -930,6 +950,7 @@ describe('「(진) 코르버스」 (1장 Q16, 2026-12-01)', () => {
       const w = new World('reservoir', 7, 'normal');
       const p = w.addPlayer('p', newSave('t', 'warrior', 'M'), 300);
       const e = w.enemies.find(o => o.mob === 'true_corvus')!;
+      e.dormant = false; e.held = false;
       p.x = e.x - 60; e.phase = 2; e.aura = 0; e.shield = shield;
       if (tired) { e.pat = 'tired'; e.phT = 99; }
       let total = 0;
@@ -944,6 +965,7 @@ describe('「(진) 코르버스」 (1장 Q16, 2026-12-01)', () => {
     for (const [diff, k] of [['story', 0.7], ['easy', 1], ['normal', 1.89], ['hard', 2.7]] as const) {
       const w = new World('reservoir', 7, diff);
       const e = w.enemies.find(o => o.mob === 'true_corvus')!;
+      e.dormant = false; e.held = false;
       expect(e.maxHp).toBe(Math.round(MONSTERS.true_corvus.hp * k));
     }
   });
@@ -951,6 +973,7 @@ describe('「(진) 코르버스」 (1장 Q16, 2026-12-01)', () => {
     const w = new World('reservoir', 7, 'normal');
     const p = w.addPlayer('p', newSave('t', 'warrior', 'M'), 300);
     const e = w.enemies.find(o => o.mob === 'true_corvus')!;
+    e.dormant = false; e.held = false;
     p.hp = p.stats.maxHp = 1e9; p.invT = 0;
     e.speed = 0; e.leapCd = 0; e.dagT = 0; e.pillarT = 99; e.boomT = 99;
     const seen = new Set<string>(); let stuckDmg = false, backDmg = false, slashedWhileOut = false;
@@ -981,6 +1004,7 @@ describe('「(진) 코르버스」 (1장 Q16, 2026-12-01)', () => {
       const w = new World('reservoir', 7, diff);
       const p = w.addPlayer('p', newSave('t', 'warrior', 'M'), 300);
       const e = w.enemies.find(o => o.mob === 'true_corvus')!;
+      e.dormant = false; e.held = false;
       p.hp = p.stats.maxHp;
       toP2(w, e);
       const hold = () => { e.leapCd = 99; e.pillarT = 99; e.legendT = 99; e.pullT = 99; e.vortexT = 99; e.dagT = 99; e.boomT = 99; e.volleyT = 99; e.speed = 0; e.shield = 0.2; };
@@ -1007,6 +1031,7 @@ describe('「(진) 코르버스」 (1장 Q16, 2026-12-01)', () => {
       const w = new World('reservoir', 11, diff);
       const p = w.addPlayer('p', newSave('t', 'warrior', 'M'), 300);
       const e = w.enemies.find(o => o.mob === 'true_corvus')!;
+      e.dormant = false; e.held = false;
       p.hp = p.stats.maxHp;
       toP2(w, e);
       return { w, p, e };
@@ -1145,6 +1170,7 @@ describe('「(진) 코르버스」 (1장 Q16, 2026-12-01)', () => {
       const w = new World('reservoir', 7, diff);
       const p = w.addPlayer('p', newSave('t', 'warrior', 'M'), 300);
       const e = w.enemies.find(o => o.mob === 'true_corvus')!;
+      e.dormant = false; e.held = false;
       toP2(w, e);
       p.invT = 9999; p.rot = 20;
       e.hp = e.maxHp * 0.8;
@@ -1158,6 +1184,7 @@ describe('「(진) 코르버스」 (1장 Q16, 2026-12-01)', () => {
       const w = new World('reservoir', 7, diff);
       const p = w.addPlayer('p', newSave('t', 'warrior', 'M'), 300);
       const e = w.enemies.find(o => o.mob === 'true_corvus')!;
+      e.dormant = false; e.held = false;
       p.invT = 9999; p.hp = p.stats.maxHp = 1e9;
       e.hp = e.maxHp * 0.4;
       for (let i = 0; i < 6 / TICK && e.phase !== 2; i++) w.step(new Map());
@@ -1181,6 +1208,7 @@ describe('「(진) 코르버스」 (1장 Q16, 2026-12-01)', () => {
       const w = new World('reservoir', 7, diff);
       const p = w.addPlayer('p', newSave('t', 'warrior', 'M'), 300);
       const e = w.enemies.find(o => o.mob === 'true_corvus')!;
+      e.dormant = false; e.held = false;
       p.invT = 9999; p.hp = p.stats.maxHp = 1e9;
       e.hp = e.maxHp * 0.4;
       for (let i = 0; i < 6 / TICK && e.phase !== 2; i++) w.step(new Map());
@@ -1206,6 +1234,7 @@ describe('「(진) 코르버스」 (1장 Q16, 2026-12-01)', () => {
       const w = new World('reservoir', 7, diff);
       const p = w.addPlayer('p', newSave('t', 'warrior', 'M'), 300);
       const e = w.enemies.find(o => o.mob === 'true_corvus')!;
+      e.dormant = false; e.held = false;
       p.invT = 0; p.hp = p.stats.maxHp = 1e9; e.speed = 0;
       e.hp = e.maxHp * 0.4;
       for (let i = 0; i < 6 / TICK && e.phase !== 2; i++) w.step(new Map());

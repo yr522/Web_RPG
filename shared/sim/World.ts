@@ -1,5 +1,6 @@
 // 맵 하나 = 방 하나. 화면(Phaser)·DOM을 모르는 순수 시뮬레이션.
 // 지금은 브라우저(LocalSession)가 돌리고, 나중에는 서버가 같은 코드를 돌린다.
+import { BOSS_WAKE_DELAY } from '../data/bosses';
 import { GROUND_Y, MAPS, type MapDef, type MapId } from '../data/maps';
 import { GIDUNG, SKILLS, WARRIOR_CHAIN, DOWN_TIME, COMBO, HINT, PASSIVE, unlockLevel, CLASSES, DEFENSE, MOVE_SKILL } from '../data/classes';
 import { ELEMENTS, REACTIONS, STRONG_AGAINST, reactionKey, type Element } from '../data/elements';
@@ -124,6 +125,7 @@ export class World implements SkillWorld {
       const e = this.spawnEnemy(sp.mob, sp.x, sp.elem ?? null, sp.y);
       e.once = sp.once;
       e.tag = sp.tag;
+      if (sp.dormant) { e.dormant = true; e.held = true; }
       if (sp.rare) { e.base = sp.mob; e.rare = sp.rare; }
       // 맵에 들어올 때는 정예 없음 (정해 둔 자리만). 정예 뽑기는 죽고 다시 나올 때부터
       if (sp.elite) this.makeElite(e, sp.elite);
@@ -219,7 +221,18 @@ export class World implements SkillWorld {
   }
 
   /** 붙잡아 둔 몬스터 풀기 (컷신 끝) */
-  releaseHeld() { for (const e of this.enemies) e.held = false; }
+  releaseHeld() { for (const e of this.enemies) if (!e.dormant && !(e.wakeT && e.wakeT > 0)) e.held = false; }
+
+  /** 잠든 보스 근처인지 (플레이어 몸 기준) */
+  dormantNear(p: PlayerState, rangeX = 140) {
+    return this.enemies.find(e => !e.dead && e.dormant && Math.abs(cx(e) - cx(p)) < rangeX + e.w / 2) ?? null;
+  }
+
+  /** 잠든 보스 깨우기: 잠시 뒤 싸움 시작 */
+  wakeBoss(e: Enemy) {
+    e.dormant = false; e.wakeT = BOSS_WAKE_DELAY;
+    this.fx({ kind: 'ring', x: cx(e), y: cy(e), color: '#ff3030', r0: 10, r1: 120, life: BOSS_WAKE_DELAY });
+  }
   /** 컷신 동안 몬스터를 모두 붙잡아 둠 (끝나면 releaseHeld) */
   holdAll() { for (const e of this.enemies) if (!e.dead) e.held = true; }
 
@@ -319,6 +332,8 @@ export class World implements SkillWorld {
       if (npc) { this.events.push({ type: 'interact', playerId: p.id, npc: npc.id }); return; }
       const pick = riding ? null : this.pickupNear(p);
       if (pick && p.onGround) { this.takePickup(p, pick); return; }
+      const sleeper = riding ? null : this.dormantNear(p);
+      if (sleeper && p.onGround) { this.wakeBoss(sleeper); return; }
       const bee = riding ? null : this.workerNear(p);
       if (bee && p.onGround) { this.startWorkerGather(p, bee); return; }
       const portal = this.portalNear(p);
@@ -682,6 +697,7 @@ export class World implements SkillWorld {
   }
 
   private hitEnemy(e: Enemy, h: Attack) {
+    if (e.dormant || (e.wakeT && e.wakeT > 0)) return;
     const p = h.owner;
     if (MONSTERS[e.mob].gather) this.angerWorker(e);
     // 기절(취약) 중인 보스는 피해 배수
@@ -1112,6 +1128,7 @@ export class World implements SkillWorld {
         if (MONSTERS[e.mob].ai === 'flyer') e.vy = 0; else stepBody(e, dt, this.solids, this.bounds);
         continue;
       }
+      if (e.wakeT && e.wakeT > 0) { e.wakeT -= dt; if (e.wakeT <= 0) { e.wakeT = 0; e.held = false; } }
       // 컷신 중 붙잡힘: 제자리에 서 있기 (떨어지는 것만)
       if (e.held) { e.vx = 0; e.leap = 'none'; stepBody(e, dt, this.solids, this.bounds); continue; }
       const target = this.nearestPlayer(e);

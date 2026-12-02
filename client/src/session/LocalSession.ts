@@ -55,6 +55,8 @@ export interface Session {
   dropBag(index: number, n?: number): boolean;
   /** 컷신: 이야기용 진짜 몬스터 만들기 (x = 가운데), 붙잡아 둔 몬스터 풀기 */
   spawnStory(x: number, elem: Element | null, tag?: string, mob?: MonsterId, elite?: EliteAffix[], footY?: number): void;
+  /** 잠든 보스 깨우기 (클릭): 가까우면 true */
+  wakeBoss(): 'ok' | 'far' | null;
   holdAll(): void;
   releaseHeld(): void;
 }
@@ -167,6 +169,14 @@ export class LocalSession implements Session {
     return true;
   }
   spawnStory(x: number, elem: Element | null, tag?: string, mob?: MonsterId, elite?: EliteAffix[], footY?: number) { this.world.spawnStory(x, elem, tag, true, mob, elite, footY); }
+  wakeBoss(): 'ok' | 'far' | null {
+    const e = this.world.enemies.find(o => !o.dead && o.dormant);
+    if (!e) return null;
+    const me = this.me();
+    if (this.world.dormantNear(me, 280) !== e) return 'far';
+    this.world.wakeBoss(e);
+    return 'ok';
+  }
   holdAll() { this.world.holdAll(); }
   releaseHeld() { this.world.releaseHeld(); }
 

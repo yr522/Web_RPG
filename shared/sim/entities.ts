@@ -202,6 +202,9 @@ export interface Enemy extends Body {
   tag?: string;
   /** 컷신 중 붙잡힘: 스스로 안 움직이고 부딪혀도 피해 없음 (컷신이 끝나면 풀림) */
   held?: boolean;
+  /** 보스 방에서 잠든 보스: 상호작용(↑·클릭)을 하면 wakeT 초 뒤에 싸움이 시작됨. 그 전엔 안 움직이고 피해도 안 받음 */
+  dormant?: boolean;
+  wakeT?: number;
   /** 허수아비 딜 측정: 준 피해 합, 처음·마지막으로 맞은 시간, 지금 초당 피해, 측정 중인지 */
   meter?: { dmg: number; t0: number; last: number; dps: number; on: boolean };
   /** 한 번만 나오는 몬스터 (죽으면 다시 안 나타남) */
