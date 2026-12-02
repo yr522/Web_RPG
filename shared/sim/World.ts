@@ -672,7 +672,7 @@ export class World implements SkillWorld {
     const p = h.owner;
     if (MONSTERS[e.mob].gather) this.angerWorker(e);
     // 기절(취약) 중인 보스는 피해 배수
-    const weak = e.groggy && e.groggy > 0 ? GOLEM_AI.groggyMult : e.mob === 'true_corvus' && (e.pat === 'tired' || (e.phase === 2 && (e.shield ?? 1) <= 0)) ? TRUE_CORVUS.tiredMult : 1;
+    const weak = e.groggy && e.groggy > 0 ? GOLEM_AI.groggyMult : e.mob === 'true_corvus' && e.pat === 'tired' && e.phase === 2 && (e.shield ?? 1) <= 0 ? TRUE_CORVUS.tiredMult : 1;
     // 원소 공명 (마법사 패시브): 마지막으로 맞은 원소와 다른 원소
     const res = h.elem && e.record && e.record !== h.elem ? PASSIVE.gongmyeong.bonus * passiveLv(p.data, 'gongmyeong') : 0;
     // 치명타 (궁수 패시브)
@@ -1363,7 +1363,7 @@ export class World implements SkillWorld {
         const to = e.lungeX ?? cx(e);
         e.dir = to >= cx(e) ? 1 : -1;
         e.vx = (to - cx(e)) / A.lungeAir; e.vy = -GRAVITY * A.lungeAir / 2; e.onGround = false;
-        e.leap = 'leap'; e.leapT = 99; e.stabs = isTrue ? T.lungeHits : 1; e.lungeT = A.lungeAir;
+        e.leap = 'leap'; e.leapT = 99; e.stabs = isTrue && this.diff.extra ? T.lungeHits : 1; e.ph = 0; e.lungeT = A.lungeAir;
       }
       return;
     }
@@ -1378,13 +1378,38 @@ export class World implements SkillWorld {
       }
       // 달려들기 연타 (진 코르버스 3연타): 남은 타수만큼 lungeGap 마다 찌름
       if (e.pat === 'lunge' && (e.stabs ?? 0) > 0) {
+        // 노멀부터 3연 달려들기: 첫 번째는 점프, 두 번째·세 번째는 플레이어 자리를 다시 찍고 자세를 낮췄다가 잔상만 남기며 순식간에 달려듦 (텔레포트처럼)
+        if (e.ph === 1) {
+          e.vx = 0; e.leapT -= dt;
+          if (e.leapT > 0) return;
+          const to = e.lungeX ?? cx(e);
+          e.dir = to >= cx(e) ? 1 : -1;
+          e.ph = 2; e.leapT = T.lungeDashTime; e.vx = (to - cx(e)) / T.lungeDashTime;
+          for (let i = 0; i < 5; i++) this.fx({ kind: 'ghost', x: cx(e) + (to - cx(e)) * i / 5 - e.w / 2, y: e.y, w: e.w, h: e.h, color: '#a050ff', life: 0.25 + i * 0.04 });
+          return;
+        }
+        if (e.ph === 2) {
+          e.leapT -= dt;
+          if (e.leapT > 0) return;
+          e.x += (e.lungeX ?? cx(e)) - cx(e); e.vx = 0; e.ph = 0; e.leapT = 0.0001;
+          this.fx({ kind: 'ghost', x: cx(e) - e.w / 2, y: e.y, w: e.w, h: e.h, color: '#d8b0ff', life: 0.2 });
+          return;
+        }
         e.vx = 0;
         e.leapT -= dt;
         if (e.leapT > 0) return;
         this.corvusHit(e, this.lungeArea(e), dmg(A.lungeDmg));
         e.stabs = (e.stabs ?? 1) - 1;
-        e.leapT = e.stabs > 0 ? T.lungeGap : 0.0001;
-        if (e.stabs === 0) e.leapT = A.lungeRecover;
+        if (e.stabs > 0 && target) {
+          // 다음 달려들기: 지금 플레이어 자리를 찍고 예고
+          e.ph = 1; e.leapT = wind(T.lungeDashAim);
+          const to = cx(e) + Math.max(-T.lungeDashMax, Math.min(T.lungeDashMax, cx(target) - cx(e)));
+          e.lungeX = Math.max(this.bounds.l + e.w / 2, Math.min(this.bounds.r - e.w / 2, to));
+          this.warn2(this.lungeArea(e), e.leapT + T.lungeDashTime, '#ff2020');
+        } else {
+          // 한 번만 내리찍는 쪽(스토리·이지)은 3연타였을 때와 같은 시간이 걸리도록 휘두른 뒤 딜레이가 김
+          e.stabs = 0; e.leapT = A.lungeRecover + (this.diff.extra ? 0 : (T.lungeHits - 1) * T.lungeGap);
+        }
         return;
       }
       e.vx = 0;
