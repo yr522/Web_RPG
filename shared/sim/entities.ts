@@ -77,6 +77,8 @@ export interface PlayerState extends Body {
   /** (진) 코르버스 마기 침식 중첩 (노멀부터, 소수 포함) · 그로 인해 줄어든 최대 HP 비율 0~1 */
   rot: number;
   hpCut: number;
+  /** 하드 코르버스: 침식이 1 줄어들 때까지 남은 시간 (새로 쌓이면 다시 처음부터) */
+  rotT?: number;
   /** 지금 무적(invT)이 몸통 접촉으로 생긴 것 (보스 패턴은 이 무적을 무시) */
   touchInv?: boolean;
   /** 마력 해방 남은 시간 */
@@ -136,7 +138,7 @@ export interface Enemy extends Body {
   /** 이번 틱에 소용돌이에 끌려감 (스스로 움직이지 않음) */
   pulled: boolean;
   /** 보스 패턴 (골렘: 내려치기 / 돌진) */
-  pat?: 'slam' | 'charge' | 'quake' | 'slash' | 'lunge' | 'boom' | 'peck' | 'dive' | 'feather' | 'gust' | 'pull' | 'legend' | 'tired' | 'transform' | 'vortex' | 'dagger' | 'recall';
+  pat?: 'slam' | 'charge' | 'quake' | 'slash' | 'lunge' | 'boom' | 'peck' | 'dive' | 'feather' | 'gust' | 'pull' | 'legend' | 'tired' | 'transform' | 'vortex' | 'dagger' | 'recall' | 'hwave' | 'purge';
   /** 그레이븐: 지난 패턴, 패턴 안 단계·시간, 급강하 자리, 쏜 깃털 수 */
   lastPat?: string;
   ph?: number;
@@ -167,6 +169,14 @@ export interface Enemy extends Body {
   /** 단검 던지기 쿨 · 전설행동 작은 파동 나갈 시각들 */
   dagT?: number;
   smallAt?: number[];
+  /** 하드 코르버스 2페이즈 (CORVUS_HARD): 다음 큰 패턴까지 · 다음 큰 패턴 종류 · 정화 구슬·까마귀 타이머 · 마기 파도 남은 수·다음 텔레포트 쪽 · 결계 구체 id */
+  bigT?: number;
+  bigNext?: 'wave' | 'purge';
+  orbT?: number;
+  crowT?: number;
+  wavesLeft?: number;
+  nextSide?: 1 | -1;
+  sealId?: string;
   /** 전설행동 뒤 버티는 동안 받은 피해 (탈진 조건) */
   graceDmg?: number;
   /** 2페이즈 전환 연출 중 지킬 HP (무적) */
