@@ -95,7 +95,10 @@ describe('성장', () => {
     gainExp(s, 5000);
     expect(s.level).toBe(22);
     expect(s.exp).toBe(300);
-    expect(applyAction(s, { type: 'debug', what: 'level' } as never, 0).ok).toBe(false);
+    const pts = s.statPts;
+    expect(applyAction(s, { type: 'debug', what: 'levelUp' }, 0).ok).toBe(true);
+    expect(s.level).toBe(23);
+    expect(s.statPts).toBe(pts + 3);
   });
   it('몬스터보다 레벨이 많이 높으면 경험치가 줄어듦', () => {
     expect(expGapMult(5, 5)).toBe(1);

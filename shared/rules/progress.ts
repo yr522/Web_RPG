@@ -427,7 +427,8 @@ export function applyAction(s: SaveData, a: MenuAction, nowMs: number, rng: () =
       if (a.what === 'gold') { s.gold += 1000; return { ok: true, msg: '+1000 G' }; }
       if (a.what === 'advLine') { s.flags[ADVANCE.flag] = (s.flags[ADVANCE.flag] ?? 0) % 3 + 1; return { ok: true, msg: `전직 갈래 ${s.flags[ADVANCE.flag]}` }; }
       if (a.what === 'growthPts') { s.growth.pts += 1000; return { ok: true, msg: '노력치 +1000' }; }
-      if (s.level >= MAX_LEVEL) return fail(`최대 레벨 (Lv ${MAX_LEVEL})`);
+      // 최대 레벨을 넘어서도 올라감 (테스트용, 스탯 포인트 정상 지급)
+      if (s.level >= MAX_LEVEL) { s.level++; s.exp = 0; s.statPts += 3; return { ok: true, banner: `레벨 업! Lv ${s.level}`, statsChanged: true, fullHeal: true }; }
       return gainExp(s, expNeed(s.level) - s.exp);
     }
   }
