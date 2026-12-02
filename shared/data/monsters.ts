@@ -133,7 +133,7 @@ export const MONSTERS: Record<MonsterId, MonsterDef> = {
   true_corvus: { name: '「(진) 코르버스」', level: 18, hp: 40000, exp: 4000, touch: 36, gold: [900, 1200], w: 70, h: 126, ai: 'corvus', speed: [80, 80], chase: 1, boss: true, look: 'corvus_x' },
   // (진) 코르버스 하드 2페이즈 (CORVUS_HARD): 마기 까마귀(부딪히면 침식 +1, 체력은 검사 평타 4번쯤, 2026-12-02 800 → 400) · 결계 구체(검사 평타 5번쯤, 안 움직임·피해 없음)
   magi_crow: { name: '마기 까마귀', level: 18, hp: 400, exp: 0, touch: 14, gold: [0, 0], w: 40, h: 34, ai: 'flyer', speed: [120, 140], chase: 1.3, look: 'canyon_crow' },
-  magi_seal: { name: '푸른 구체', level: 18, hp: 500, exp: 0, touch: 0, gold: [0, 0], w: 60, h: 60, ai: 'seal', speed: [0, 0], chase: 0, look: 'dummy' },
+  magi_seal: { name: '푸른 구체', level: 18, hp: 500, exp: 0, touch: 0, gold: [0, 0], w: 76, h: 118, ai: 'seal', speed: [0, 0], chase: 0, look: 'dummy' },
   // ---- 들꽃 양봉장 (서브퀘스트 「꿀벌 파업」, 2026-12-01). 그림 없음 → 코드로 그린 임시 그림, 수치 임시 ----
   // 열받은 꿀벌: 첫 비행형 사냥터 몹. 꿀 슬라임 서식지 옆이라 꿀 슬라임과 같은 Lv 8
   angry_bee: { name: '열받은 꿀벌', level: 8, hp: 380, exp: 18, touch: 14, gold: [12, 18], w: 34, h: 28, ai: 'flyer', speed: [60, 80], chase: 1.5,
@@ -373,13 +373,13 @@ export const CORVUS_HARD = {
   /** 큰 패턴 준비 중 화면 위 경고 문구 · 결계 즉사 준비 중 왼쪽 대사 (2026-12-02 유저 문구) */
   alert: {
     wave: '코르버스가 강한 공격을 준비합니다. 중앙으로 이동하세요.',
-    purge: '코르버스가 공간을 휩쓸 강한 공격을 준비합니다. 결계 안으로 피하세요.',
+    purge: '코르버스가 공간을 휩쓸 강한 공격을 준비합니다. 결계 안으로 피하세요.\n마력 구체를 공격해 결계를 펼치세요.',
     purgeShout: '내 마력으로 막을게! 모두 힘을 모아줘!',
   },
-  /** 결계 즉사: 코르버스가 중앙 위(liftY px 위)로 떠오름 → 맵 랜덤 자리(땅에서 sealY 위, 0 = 바닥)에 파란 구체(magi_seal) →
+  /** 결계 즉사: 코르버스가 중앙 위(liftY px 위)로 떠오름 → 맵 랜덤 자리(구체는 땅에서 sealY 위에 떠 있고 orbR 반지름으로 그리되, 맞는 범위는 땅 바로 위부터 구체 위까지 세로로 긴 상자)에 파란 구체(magi_seal) →
    *  charge 초 준비(까마귀떼 환상이 좌우에서 몰려옴) → attack 초 동안 결계 밖 플레이어 즉사 (기둥 잠깐 꺼짐) → 착지 land 초.
    *  구체를 깨면 반지름 barrierR 결계: 안은 무적 + 초당 cleanse 중첩 정화 */
-  purge: { liftY: 330, rise: 1.0, sealY: 0, charge: 8, attack: 5, land: 1.2, barrierR: 110, cleanse: 8 },
+  purge: { liftY: 330, rise: 1.0, sealY: 70, orbR: 24, charge: 8, attack: 5, land: 1.2, barrierR: 110, cleanse: 8 },
   /** 정화 구슬: every 초마다 허공에 1개 (큰 패턴 시작 noBefore 초 전부터는 안 나옴), speed px/s 로 천천히 다가옴, 먹으면 침식 −cleanse */
   orb: { every: 25, noBefore: 5, speed: 70, r: 16, cleanse: 10, life: 20 },
   /** 까마귀 날리기: every 초마다 n 마리 (맵에 최대 max), 부딪히면 침식 +1 */
