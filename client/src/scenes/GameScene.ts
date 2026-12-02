@@ -1665,7 +1665,7 @@ export class GameScene extends Phaser.Scene implements Stage {
     }
     for (const e of world.enemies) {
       if (e.mob !== 'magi_seal' || e.dead) continue;
-      const x = e.x + e.w / 2, r = CORVUS_HARD.purge.orbR, y = GROUND_Y - CORVUS_HARD.purge.sealY - r, pul = 1 + 0.08 * Math.sin(now * 5);
+      const x = e.x + e.w / 2, r = CORVUS_HARD.purge.orbR, y = GROUND_Y - CORVUS_HARD.purge.sealY - r - 8 * Math.sin(now * 2.2 + e.x * 0.01), pul = 1 + 0.08 * Math.sin(now * 5);
       g.fillStyle(0x3a8aff, 0.2).fillCircle(x, y, r * 1.8 * pul);
       g.fillStyle(0x4aa8ff, 0.9).fillCircle(x, y, r);
       g.lineStyle(2, 0xe0f6ff).strokeCircle(x, y, r);
