@@ -105,7 +105,7 @@ export function unlockLevel(cls: ClassId, id: string) {
  * 힌트 스킬·패시브 수치 (임시, 스킬트리 문서 "정할 것"). lv = 스킬 레벨 1~5
  */
 /** 이동기 (질풍참·사슬 화살): 쿨타임 짧고 MP 적게, 대신 피해 낮게 */
-export const MOVE_SKILL = { jilpung: { coef: 1.6 }, sasl: { coef: 1.4 } };
+export const MOVE_SKILL = { jilpung: { coef: 1.6 }, sasl: { coef: 1.4, stay: 0.8 } };
 /**
  * 검사 판정·거리 (테스터 의견으로 늘림, 2026-11-17).
  * basicW·ilseomW = 앞으로 닿는 폭(px) (52 → 72, 106 → 136),

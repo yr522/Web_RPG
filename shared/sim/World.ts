@@ -1,7 +1,7 @@
 // 맵 하나 = 방 하나. 화면(Phaser)·DOM을 모르는 순수 시뮬레이션.
 // 지금은 브라우저(LocalSession)가 돌리고, 나중에는 서버가 같은 코드를 돌린다.
 import { GROUND_Y, MAPS, type MapDef, type MapId } from '../data/maps';
-import { GIDUNG, SKILLS, WARRIOR_CHAIN, DOWN_TIME, COMBO, HINT, PASSIVE, unlockLevel, CLASSES, DEFENSE } from '../data/classes';
+import { GIDUNG, SKILLS, WARRIOR_CHAIN, DOWN_TIME, COMBO, HINT, PASSIVE, unlockLevel, CLASSES, DEFENSE, MOVE_SKILL } from '../data/classes';
 import { ELEMENTS, REACTIONS, STRONG_AGAINST, reactionKey, type Element } from '../data/elements';
 import { FIREWORK, POTION, POTIONS, dropChance, itemDef, potionIds, type PotionKind } from '../data/items';
 import { BAG_FULL, addItem, countItem, equipBonus, hasWeapon, heldTool, putBagEntry, removeItem, type BagEntry } from '../rules/inventory';
@@ -547,6 +547,8 @@ export class World implements SkillWorld {
     for (const o of this.projectiles) {
       if (o.dead) continue;
       if (o.orbit && !this.steerOrbit(o, dt)) continue;
+      // 사슬 화살: 최대 길이에서 멈춰 잠시 남음 (이동기 타이밍을 맞추기 쉽게)
+      if (o.stay !== undefined) { o.stay -= dt; if (o.stay <= 0) o.dead = true; continue; }
       const step = o.speed * dt;
       o.x += Math.cos(o.ang) * step; o.y += Math.sin(o.ang) * step; o.traveled += step;
       const r = { x: o.x - o.size / 2, y: o.y - o.size / 2, w: o.size, h: o.size };
@@ -563,7 +565,7 @@ export class World implements SkillWorld {
           break;
         }
       }
-      if (o.traveled >= o.range) o.dead = true;
+      if (o.traveled >= o.range) { if (o.kind === 'chain') o.stay = MOVE_SKILL.sasl.stay; else o.dead = true; }
     }
     for (const p of this.players.values()) if (p.chainArrow?.dead) p.chainArrow = null;
     this.projectiles = this.projectiles.filter(o => !o.dead);

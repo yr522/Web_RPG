@@ -273,6 +273,8 @@ export interface Projectile extends Attack {
   orbit?: { ang: number; t: number; wait: number };
   /** 궤도탄: 쫓아가는 몬스터 */
   target?: EntityId;
+  /** 사슬 화살: 최대 길이에 닿은 뒤 남아 있는 남은 시간 (이 동안 한 번 더 누르면 끌려감, 피해 없음) */
+  stay?: number;
   /** 이 몬스터만 맞음 (후방 도약 화살) */
   only?: EntityId;
 }
