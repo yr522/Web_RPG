@@ -146,6 +146,7 @@ html.mobile { --gx: 0px; --gy: 0px; --gw: 100vw; --gh: 100vh; }
 .potion.mp { background: #0a20cc; }
 .potion b { position: absolute; right: 5px; bottom: 2px; font-size: max(11px, 20 * var(--u)); color: #fff; text-shadow: 0 1px 2px #000; }
 .potion .key { position: absolute; left: 4px; top: 2px; font-size: max(9px, 13 * var(--u)); opacity: .8; }
+.potion .cd { position: absolute; left: 0; right: 0; bottom: 0; height: 0; background: rgba(0, 0, 0, .6); pointer-events: none; }
 .potion.on { border-color: #fff; filter: brightness(1.3); }
 .potions { display: flex; gap: calc(13 * var(--u)); }
 
