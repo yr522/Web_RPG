@@ -33,6 +33,9 @@ export const BOSS_DIFF: Record<string, Record<Difficulty, { hp: number; dmg: num
   true_corvus: { story: { hp: 0.7, dmg: 0.7 }, easy: { hp: 1, dmg: 1 }, normal: { hp: 1.89, dmg: 1.25 }, hard: { hp: 2.7, dmg: 1.5 }, hard_lite: { hp: 2.1, dmg: 1.35 } },
 };
 
+/** 잠든 보스(방 가운데)에게 상호작용한 뒤 싸움이 시작되기까지 (초) */
+export const BOSS_WAKE_DELAY = 1.5;
+
 /** 보스 방에 보스 메뉴가 아닌 길(이야기 포탈 등)로 들어가면 스토리 난이도 */
 export function roomDifficulty(map: string, d?: Difficulty): Difficulty | undefined {
   return d ?? (BOSSES.some(b => b.room === map) ? 'story' : undefined);

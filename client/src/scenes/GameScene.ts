@@ -286,6 +286,15 @@ export class GameScene extends Phaser.Scene implements Stage {
     this.overlay = this.add.graphics().setScrollFactor(0).setDepth(10);
     this.selfMark = this.makeQuestMark().setDepth(7.5).setVisible(false);
     this.selfMark.getAt<Phaser.GameObjects.Image>(0).setInteractive({ useHandCursor: true });
+    // 잠든 보스를 누르면 깨움 (↑ 와 같음)
+    this.input.on('pointerdown', (pt: Phaser.Input.Pointer) => {
+      if (!this.onCanvas(pt) || this.deps.input.blocked || this.cut.running) return;
+      const e = this.deps.session.world.enemies.find(o => !o.dead && o.dormant);
+      if (!e) return;
+      const wp = this.cameras.main.getWorldPoint(pt.x, pt.y);
+      if (wp.x < e.x - 30 || wp.x > e.x + e.w + 30 || wp.y < e.y - 30 || wp.y > e.y + e.h + 30) return;
+      if (this.deps.session.wakeBoss() === 'far') this.deps.hud.toast('더 가까이 가자');
+    });
     this.selfMark.getAt<Phaser.GameObjects.Image>(0).on('pointerdown', (pt: Phaser.Input.Pointer) => { if (this.onCanvas(pt) && !this.deps.input.blocked && !this.cut.running) void this.deps.talk('self'); });
 
     this.scale.on('resize', () => this.applyView());
