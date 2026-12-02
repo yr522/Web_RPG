@@ -1344,6 +1344,8 @@ export class GameScene extends Phaser.Scene implements Stage {
     // (진) 코르버스 마기 기둥: 솟은 뒤 잠깐 남는 검보라 기둥
     for (const pl of world.pillars) {
       const k = pl.t - TRUE_CORVUS.pillarWarn, w = TRUE_CORVUS.pillarW, tt = this.time.now / 1000;
+      // 예고 중엔 붉은 반투명 예고 상자만 (기둥 그림은 솟은 뒤에만, 2026-12-02 유저)
+      if (k < 0) continue;
       // 토네이도처럼 기둥을 따라 사선으로 말려 올라가는 선 (예고 중엔 옅게 점점 진하게, 솟은 뒤엔 선명하게)
       const H = 380, up = k < 0 ? 0.3 + 0.5 * (pl.t / TRUE_CORVUS.pillarWarn) : 1;
       const hh = k < 0 ? H : Math.min(1, k / 0.08) * H, fade = k < 0 ? 1 : 1 - k / TRUE_CORVUS.pillarStay;

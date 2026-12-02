@@ -1580,7 +1580,7 @@ export class World implements SkillWorld {
       const x = t2 && this.rng() < 0.4 ? cx(t2) + (this.rng() * 2 - 1) * 160 : this.bounds.l + 40 + this.rng() * (this.bounds.r - this.bounds.l - 80);
       const px = Math.max(this.bounds.l + T.pillarW / 2, Math.min(this.bounds.r - T.pillarW / 2, x));
       this.pillars.push({ x: px, t: 0 });
-      this.warn2({ x: px - T.pillarW / 2, y: (this.map.top ?? 0), w: T.pillarW, h: GROUND_Y - (this.map.top ?? 0) }, T.pillarWarn, '#9040ff', false);
+      this.warn2({ x: px - T.pillarW / 2, y: (this.map.top ?? 0), w: T.pillarW, h: GROUND_Y - (this.map.top ?? 0) }, T.pillarWarn, '#ff2020', false);
       return;
     }
     e.pillarT = this.range(this.diff.extra ? T.pillarEveryExtra : T.pillarEvery);
@@ -1589,7 +1589,7 @@ export class World implements SkillWorld {
       // 하나는 플레이어 근처, 나머지는 아무 데나
       const x = i === 0 && target ? cx(target) + (this.rng() * 2 - 1) * 120 : this.bounds.l + 40 + this.rng() * (this.bounds.r - this.bounds.l - 80);
       this.pillars.push({ x: Math.max(this.bounds.l + T.pillarW / 2, Math.min(this.bounds.r - T.pillarW / 2, x)), t: 0 });
-      this.warn2({ x: x - T.pillarW / 2, y: (this.map.top ?? 0), w: T.pillarW, h: GROUND_Y - (this.map.top ?? 0) }, T.pillarWarn, '#9040ff', false);
+      this.warn2({ x: x - T.pillarW / 2, y: (this.map.top ?? 0), w: T.pillarW, h: GROUND_Y - (this.map.top ?? 0) }, T.pillarWarn, '#ff2020', false);
     }
   }
 
