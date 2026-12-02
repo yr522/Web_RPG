@@ -277,7 +277,13 @@ describe('포션 5단계', () => {
     w.usePotion(p, 'hp');
     expect(countItem(s, 'hp_m')).toBe(0);
     expect(p.hp).toBe(Math.min(p.stats.maxHp, 1 + POTIONS.hp_m.amount));
-    p.potionCd = 0; p.hp = 1;
+    // 같은 HP 포션끼리는 쿨타임 공유 (크기가 달라도 못 씀), MP 포션은 따로 돎
+    w.usePotion(p, 'hp_xl');
+    expect(countItem(s, 'hp_xl')).toBe(1);
+    addItem(s, 'mp_m', 1); p.mp = 1;
+    w.usePotion(p, 'mp');
+    expect(countItem(s, 'mp_m')).toBe(0);
+    p.potionCd.hp = 0; p.hp = 1;
     w.usePotion(p, 'hp_xl');
     expect(countItem(s, 'hp_xl')).toBe(0);
     expect(p.hp).toBe(Math.min(p.stats.maxHp, 1 + POTIONS.hp_xl.amount));

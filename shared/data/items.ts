@@ -289,4 +289,5 @@ export const BAG_SIZE = 60;
 /** 창고 칸 수 (개인 창고·공용 창고 각각, 2026-11-21 임시) */
 export const STORAGE_SIZE = 40;
 
-export const POTION = { cooldown: 0.8 };
+/** 포션 쓴 뒤 다시 쓸 수 있을 때까지 (초). HP 포션끼리·MP 포션끼리 각각 따로 돌고, 같은 종류면 크기가 달라도 같이 걸림 */
+export const POTION = { cooldown: 5 };

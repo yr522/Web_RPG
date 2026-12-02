@@ -133,7 +133,7 @@ export class World implements SkillWorld {
     const p: PlayerState = {
       id, name: data.name, data, stats, x, y: y - 46, w: 28, h: 46, vx: 0, vy: 0, face: 1,
       onGround: false, drop: 0, plat: null, hp: hp ?? stats.maxHp, mp: mp ?? stats.maxMp,
-      cmd: emptyCommand(), potionCd: 0, warnCd: 0, action: null, cd: {}, lockT: 0, buffer: null,
+      cmd: emptyCommand(), potionCd: { hp: 0, mp: 0 }, warnCd: 0, action: null, cd: {}, lockT: 0, buffer: null,
       lastHit: null, hits: 0, hitsT: 0, combo: 0, cbWindow: 0, invT: 0, downT: 0, hurt: 0, stunT: 0, slowT: 0, rot: 0, hpCut: 0, crouch: false, buffT: 0, chainArrow: null, ropeTo: null, mountCd: 0,
     };
     this.players.set(id, p);
@@ -276,7 +276,8 @@ export class World implements SkillWorld {
     if (p.slowT > 0) p.slowT = Math.max(0, p.slowT - dt);
     p.cmd = cmd;
     p.drop = Math.max(0, p.drop - dt);
-    p.potionCd = Math.max(0, p.potionCd - dt);
+    p.potionCd.hp = Math.max(0, p.potionCd.hp - dt);
+    p.potionCd.mp = Math.max(0, p.potionCd.mp - dt);
     p.mountCd = Math.max(0, p.mountCd - dt);
     p.warnCd = Math.max(0, p.warnCd - dt);
     p.invT = Math.max(0, p.invT - dt);
@@ -2394,14 +2395,15 @@ export class World implements SkillWorld {
 
   /** 포션 쓰기. kind 만 주면 (1·2번 키) 가진 것 중 가장 작은 것, item 을 주면 (가방에서) 그 포션 */
   usePotion(p: PlayerState, kind: PotionKind | string) {
-    if (p.potionCd > 0 || !POTIONS[kind]) return;
+    if (!POTIONS[kind]) return;
     const k = POTIONS[kind].kind;
+    if (p.potionCd[k] > 0) return;
     const pick = kind === 'hp' || kind === 'mp' ? potionIds(k).find(id => countItem(p.data, id) > 0) : kind;
     if (!pick || countItem(p.data, pick) <= 0) return this.warn(p, `${k === 'hp' ? 'HP' : 'MP'} 포션이 없어`);
     if (k === 'hp' && p.hp >= p.stats.maxHp) return this.warn(p, 'HP가 가득 찼어');
     if (k === 'mp' && p.mp >= p.stats.maxMp) return this.warn(p, 'MP가 가득 찼어');
     removeItem(p.data, pick);
-    p.potionCd = POTION.cooldown;
+    p.potionCd[k] = POTION.cooldown;
     // 활력(부스탯): 포션 회복량 +
     const n = Math.round(POTIONS[pick].amount * (1 + p.stats.potion));
     if (k === 'hp') { p.hp = Math.min(p.stats.maxHp, p.hp + n); this.float(cx(p), p.y - 10, `+${n} HP`, '#ff8a8a', 16); }
