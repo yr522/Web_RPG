@@ -392,6 +392,8 @@ export class World implements SkillWorld {
     if (!riding && !invAtStart && !(p.action && p.action.inv)) {
       for (const e of this.enemies) {
         if (e.dead || e.held || MONSTERS[e.mob].ai === 'dummy' || MONSTERS[e.mob].gather || !overlaps(p, e)) continue;
+        // 3연 달려들기 이동 중(순식간에 이동)에는 몸통 접촉 피해 없음
+        if (e.mob === 'true_corvus' && e.pat === 'lunge' && e.ph === 2) continue;
         // 골렘 돌진에 맞으면 기절
         const charging = e.pat === 'charge' && e.leap === 'leap';
         if (p.invT > 0 && !(charging && p.touchInv)) continue;
