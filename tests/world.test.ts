@@ -752,19 +752,21 @@ describe('「(진) 코르버스」 (1장 Q16, 2026-12-01)', () => {
       p.invT = 0; p.x = 1000 - p.w / 2; p.y = GROUND_Y - p.h; p.vy = 0;
       (w as unknown as { pillars: { x: number; t: number }[] }).pillars.push({ x: 1000, t: 0 });
       const hp0 = p.hp, y0 = p.y;
-      let top = p.y, hits = 0;
+      let top = p.y, hits = 0, air = 0;
       for (let i = 0; i < (T.pillarWarn + 0.6) / TICK; i++) {
         e.pillarT = 99; e.legendT = 99; e.leapCd = 99;
         if (!stay && i * TICK < T.pillarWarn - 0.1) p.x = 300;
         const h = p.hp; w.step(new Map()); if (p.hp < h) hits++;
         top = Math.min(top, p.y);
+        if (stay && i * TICK >= T.pillarWarn && !p.onGround) air += TICK;
       }
       expect(w.pillars.length).toBe(0);
+      if (stay) { expect(air).toBeLessThan(1.2); expect(air).toBeGreaterThan(0.4); }
       if (stay) {
         expect(hits).toBe(1);
         expect(p.hp).toBeLessThan(hp0);
-        expect(y0 - top).toBeLessThan(MONSTERS.true_corvus.h * 1.25);
-        expect(y0 - top).toBeGreaterThan(MONSTERS.true_corvus.h * 0.6);
+        expect(y0 - top).toBeGreaterThan(350);
+        expect(y0 - top).toBeLessThan(470);
       } else expect(hits).toBe(0);
     }
   });

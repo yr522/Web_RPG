@@ -1571,7 +1571,7 @@ export class World implements SkillWorld {
         // 노멀부터 최대 HP 비율 피해, 스토리·이지는 일반 공격처럼 고정 피해 (방어력·난이도 배율 적용)
         if (this.diff.extra) this.hurtPlayer(p, Math.round(p.stats.maxHp * T.pillarHpPct), Math.sign(cx(p) - pl.x) || 1, true);
         else this.hurtPlayer(p, this.mobDmg(T.pillarDmg), Math.sign(cx(p) - pl.x) || 1);
-        p.vy = T.pillarLift; p.onGround = false; p.vx *= 0.3;
+        p.vy = T.pillarLift; p.gravMul = T.pillarGrav; p.onGround = false; p.vx *= 0.3;
       }
     }
     this.pillars = this.pillars.filter(pl => pl.t < T.pillarWarn + T.pillarStay);

@@ -12,13 +12,15 @@ export interface Body {
   /** 남은 시간 동안 발판을 통과 (↓+점프) */
   drop: number;
   plat: Solid | null;
+  /** 이 배수만큼 중력이 셈 (마기 기둥에 날아올랐을 때: 빠르게 솟았다 빨리 떨어짐, 땅에 닿으면 풀림) */
+  gravMul?: number;
 }
 
 /** 움직일 수 있는 범위: 왼쪽 끝 x, 오른쪽 끝 x, 이보다 위로는 못 올라감 */
 export interface Bounds { l: number; r: number; top: number }
 
 export function stepBody(o: Body, dt: number, solids: Solid[], b: Bounds, gravity = true) {
-  if (gravity) o.vy = Math.min(o.vy + GRAVITY * dt, MAX_FALL);
+  if (gravity) o.vy = Math.min(o.vy + GRAVITY * (o.gravMul ?? 1) * dt, o.gravMul ? MAX_FALL * 1.5 : MAX_FALL);
   o.x += o.vx * dt;
   o.x = Math.max(b.l, Math.min(b.r - o.w, o.x));
   const prevBottom = o.y + o.h;
@@ -36,6 +38,7 @@ export function stepBody(o: Body, dt: number, solids: Solid[], b: Bounds, gravit
       }
     }
   }
+  if (o.onGround) o.gravMul = undefined;
   if (o.y < b.top) o.y = b.top;
 }
 
