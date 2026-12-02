@@ -1342,12 +1342,23 @@ export class GameScene extends Phaser.Scene implements Stage {
     }
     // (진) 코르버스 마기 기둥: 솟은 뒤 잠깐 남는 검보라 기둥
     for (const pl of world.pillars) {
-      const k = pl.t - TRUE_CORVUS.pillarWarn;
-      if (k < 0) continue;
-      // 솟는 순간 번쩍하고 pillarStay 초 동안 사라짐
-      const a = 1 - k / TRUE_CORVUS.pillarStay, w = TRUE_CORVUS.pillarW, h = Math.min(1, k / 0.08) * 380;
-      g.fillStyle(0x2a0a3a, 0.85 * a).fillRect(pl.x - w / 2, GROUND_Y - h, w, h);
-      g.fillStyle(0x9040ff, 0.5 * a).fillRect(pl.x - w / 4, GROUND_Y - h, w / 2, h);
+      const k = pl.t - TRUE_CORVUS.pillarWarn, w = TRUE_CORVUS.pillarW, tt = this.time.now / 1000;
+      // 토네이도처럼 기둥을 따라 사선으로 말려 올라가는 선 (예고 중엔 옅게 점점 진하게, 솟은 뒤엔 선명하게)
+      const H = 380, up = k < 0 ? 0.3 + 0.5 * (pl.t / TRUE_CORVUS.pillarWarn) : 1;
+      const hh = k < 0 ? H : Math.min(1, k / 0.08) * H, fade = k < 0 ? 1 : 1 - k / TRUE_CORVUS.pillarStay;
+      if (k >= 0) {
+        g.fillStyle(0x2a0a3a, 0.85 * fade).fillRect(pl.x - w / 2, GROUND_Y - hh, w, hh);
+        g.fillStyle(0x9040ff, 0.5 * fade).fillRect(pl.x - w / 4, GROUND_Y - hh, w / 2, hh);
+      }
+      for (let s2 = 0; s2 < 3; s2++) {
+        g.lineStyle(k < 0 ? 2 : 3, k < 0 ? 0xb070ff : 0xe0b8ff, up * fade);
+        g.beginPath();
+        for (let y = 0; y <= hh; y += 10) {
+          const ph = tt * 7 - y * 0.045 + s2 * 2.094, x = pl.x + Math.sin(ph) * (w / 2) * (0.9 - 0.25 * (y / H));
+          if (y === 0) g.moveTo(x, GROUND_Y - y); else g.lineTo(x, GROUND_Y - y);
+        }
+        g.strokePath();
+      }
     }
     // 전설행동 바닥 파동: 붉은 땅 파도
     for (const w of world.shockwaves) {
@@ -1673,12 +1684,13 @@ export class GameScene extends Phaser.Scene implements Stage {
     else if (e.pat === 'boom' || e.pat === 'dagger') { st.mode = e.leap === 'crouch' ? 'boomWind' : 'boomThrow'; st.p = left(e.leap === 'crouch' ? (e.pat === 'dagger' ? T.dagWindup : A.boomWindup) * slow : A.boomRecover); blade = e.leap === 'crouch'; }
     else if (e.pat === 'lunge') {
       if (e.leap === 'crouch') { st.mode = 'lungeWind'; st.p = left(A.lungeWindup * slow); }
+      else if (e.ph === 1) { st.mode = 'lungeWind'; st.p = 1; }
       else if (Math.abs(e.vx) > 1) st.mode = 'lunge';
-      else if ((e.stabs ?? 0) > 0) { st.mode = 'stab'; st.p = left(T.lungeGap); }
+      else if ((e.stabs ?? 0) > 0) { st.mode = 'stab'; st.p = 0.5; }
       else { st.mode = 'slashHit'; st.p = 0.6 + 0.4 * left(A.lungeRecover); }
     } else if (e.onGround && Math.abs(e.vx) > 1) st.mode = 'walk';
     const sc = e.h / CORVUS_ART_H;
-    rig.c.setVisible(!e.hidden).setPosition(e.x + e.w / 2, e.y + e.h + 1 - (e.lift ?? 0)).setScale(sc * (e.dir > 0 ? -1 : 1), sc);
+    rig.c.setAlpha(e.ph === 2 && e.pat === 'lunge' ? 0.25 : 1).setVisible(!e.hidden).setPosition(e.x + e.w / 2, e.y + e.h + 1 - (e.lift ?? 0)).setScale(sc * (e.dir > 0 ? -1 : 1), sc);
     const draws = corvusPose(st, blade);
     // 전설행동 뒤 버티는 중: 몸 둘레에 탈진까지 받은 피해만큼 호가 차오름
     if (isTrue && e.pat === 'legend' && e.ph === 7) {

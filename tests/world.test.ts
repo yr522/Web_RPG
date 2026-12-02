@@ -655,13 +655,24 @@ describe('「(진) 코르버스」 (1장 Q16, 2026-12-01)', () => {
     p.hp = 1e6; p.stats.maxHp = 1e6;
     return { w, p, e: w.enemies.find(o => o.mob === 'true_corvus')! };
   };
-  it('달려들기는 3연타', () => {
-    const { w, p, e } = setup();
-    e.leap = 'crouch'; e.pat = 'lunge'; e.leapT = 0.01; e.leapCd = 99;
-    p.x = e.x - 300;
-    const hits: number[] = [];
-    for (let i = 0; i < 2 / TICK; i++) { p.invT = 0; const h = p.hp; w.step(new Map()); if (p.hp < h) hits.push(i); p.x = e.x - 60; }
-    expect(hits.length).toBe(3);
+  it('달려들기: 스토리·이지는 한 번만(휘두른 뒤 딜레이가 김), 노멀·하드는 3연 달려들기 (2·3번째는 자리를 다시 찍고 순식간에 이동)', () => {
+    for (const diff of ['story', 'easy', 'normal', 'hard'] as const) {
+      const w = new World('reservoir', 7, diff);
+      const p = w.addPlayer('p', newSave('t', 'warrior', 'M'), 300);
+      const e = w.enemies.find(o => o.mob === 'true_corvus')!;
+      p.hp = p.stats.maxHp = 1e9;
+      e.leap = 'crouch'; e.pat = 'lunge'; e.leapT = 0.01; e.leapCd = 99; e.speed = 0; e.lungeX = e.x - 300; e.pillarT = 99; e.boomT = 99; e.dagT = 99;
+      let hits = 0, maxJump = 0, end = 0, prevX = e.x, prevS = -1;
+      for (let i = 0; i < 6 / TICK; i++) {
+        p.invT = 9999; w.step(new Map()); const sNow = e.stabs ?? 0; if (prevS > sNow && !end) hits++; prevS = e.pat === 'lunge' ? sNow : prevS;
+        maxJump = Math.max(maxJump, Math.abs(e.x - prevX)); prevX = e.x;
+        p.x = e.x - 300;
+        if (!end && !e.pat) { end = i * TICK; e.leapCd = 99; }
+      }
+      if (diff === 'story' || diff === 'easy') expect(hits).toBe(1); else expect(hits).toBe(3);
+      if (diff === 'normal' || diff === 'hard') expect(maxJump).toBeGreaterThan(30);
+      expect(end).toBeGreaterThan(0);
+    }
   });
   it('달려들기: 기억한 자리로 점프해서 떨어짐 (자리를 피하면 안 맞음)', () => {
     const { w, p, e } = setup();
@@ -887,7 +898,7 @@ describe('「(진) 코르버스」 (1장 Q16, 2026-12-01)', () => {
       const w = new World('reservoir', 7, 'normal');
       const p = w.addPlayer('p', newSave('t', 'warrior', 'M'), 300);
       const e = w.enemies.find(o => o.mob === 'true_corvus')!;
-      p.x = e.x - 60; e.aura = 0; e.shield = 0;
+      p.x = e.x - 60; e.phase = 2; e.aura = 0; e.shield = 0;
       if (tired) { e.pat = 'tired'; e.phT = 99; }
       const hp0 = e.hp;
       let total = 0;
@@ -898,7 +909,7 @@ describe('「(진) 코르버스」 (1장 Q16, 2026-12-01)', () => {
     expect(dmg(true) / dmg(false)).toBeGreaterThan(1.7);
     expect(dmg(true) / dmg(false)).toBeLessThan(2.3);
   });
-  it('마기 실드가 깨지면(2페이즈) 탈진이 아니어도 받는 피해 2배 (탈진과 겹쳐도 2배), 노멀·하드는 체력 계수가 더 곱해짐', () => {
+  it('받는 피해 2배는 마기 실드가 깨진 채 탈진했을 때만 (둘 중 하나만이면 1배), 노멀·하드는 체력 계수가 더 곱해짐', () => {
     const dmg = (shield: number, tired: boolean) => {
       const w = new World('reservoir', 7, 'normal');
       const p = w.addPlayer('p', newSave('t', 'warrior', 'M'), 300);
@@ -910,8 +921,9 @@ describe('「(진) 코르버스」 (1장 Q16, 2026-12-01)', () => {
       return total;
     };
     const base = dmg(1, false);
-    expect(dmg(0, false) / base).toBeGreaterThan(1.7);
-    expect(dmg(0, false) / base).toBeLessThan(2.3);
+    expect(dmg(0, false) / base).toBeLessThan(1.3);
+    expect(dmg(1, true) / base).toBeLessThan(1.3);
+    expect(dmg(0, true) / base).toBeGreaterThan(1.7);
     expect(dmg(0, true) / base).toBeLessThan(2.3);
     for (const [diff, k] of [['story', 0.7], ['easy', 1], ['normal', 1.89], ['hard', 2.7]] as const) {
       const w = new World('reservoir', 7, diff);

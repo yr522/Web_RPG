@@ -26,7 +26,7 @@ export const BOSS_DIFF: Record<string, Record<Difficulty, { hp: number; dmg: num
   golem: { story: { hp: 0.7, dmg: 0.7 }, easy: { hp: 1, dmg: 1 }, normal: { hp: 1.4, dmg: 1.25 }, hard: { hp: 2, dmg: 1.5 } },
   corvus_x: { story: { hp: 0.7, dmg: 0.7 }, easy: { hp: 1, dmg: 1 }, normal: { hp: 1.4, dmg: 1.25 }, hard: { hp: 2, dmg: 1.5 } },
   graven: { story: { hp: 0.7, dmg: 0.7 }, easy: { hp: 1, dmg: 1 }, normal: { hp: 1.4, dmg: 1.25 }, hard: { hp: 2, dmg: 1.5 } },
-  // 노멀·하드는 마기 실드가 깨진 동안 피해 2배(TRUE_CORVUS.tiredMult)를 감안해 체력을 더 높임
+  // 노멀·하드는 실드 파괴+탈진 때 피해 2배(TRUE_CORVUS.tiredMult)를 감안해 체력을 더 높임
   true_corvus: { story: { hp: 0.7, dmg: 0.7 }, easy: { hp: 1, dmg: 1 }, normal: { hp: 1.89, dmg: 1.25 }, hard: { hp: 2.7, dmg: 1.5 } },
 };
 
