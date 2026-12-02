@@ -671,7 +671,7 @@ export class World implements SkillWorld {
     const p = h.owner;
     if (MONSTERS[e.mob].gather) this.angerWorker(e);
     // 기절(취약) 중인 보스는 피해 배수
-    const weak = e.groggy && e.groggy > 0 ? GOLEM_AI.groggyMult : 1;
+    const weak = e.groggy && e.groggy > 0 ? GOLEM_AI.groggyMult : e.mob === 'true_corvus' && e.pat === 'tired' ? TRUE_CORVUS.tiredMult : 1;
     // 원소 공명 (마법사 패시브): 마지막으로 맞은 원소와 다른 원소
     const res = h.elem && e.record && e.record !== h.elem ? PASSIVE.gongmyeong.bonus * passiveLv(p.data, 'gongmyeong') : 0;
     // 치명타 (궁수 패시브)
@@ -1329,10 +1329,11 @@ export class World implements SkillWorld {
         this.stepVolley(e, dt);
         e.pullT = (e.pullT ?? 0) - dt;
         e.vortexT = (e.vortexT ?? 0) - dt;
+        e.waveT = (e.waveT ?? this.range(T.waveEvery) / 2) - dt;
         e.legendT = (e.legendT ?? 0) - dt;
       }
       if (e.rooted && e.rooted > 0) { e.rooted -= dt; e.vx = 0; return; }
-      if (e.pat === 'legend' || e.pat === 'tired' || e.pat === 'pull' || e.pat === 'vortex') { this.trueCorvusSpecial(e, target, dt); return; }
+      if (e.pat === 'legend' || e.pat === 'tired' || e.pat === 'pull' || e.pat === 'vortex' || e.pat === 'magiwave') { this.trueCorvusSpecial(e, target, dt); return; }
     }
     e.boomT = (e.boomT ?? this.range(A.boomEvery) / 2) - dt;
     if (isTrue) e.dagT = (e.dagT ?? this.range(T.dagEvery) / 2) - dt;
@@ -1417,6 +1418,10 @@ export class World implements SkillWorld {
       e.pat = 'dagger'; e.leap = 'crouch'; e.leapT = wind(T.dagWindup);
       const len = (this.bounds.r - this.bounds.l) * A.boomRange * 2;
       this.warn2({ x: e.dir > 0 ? cx(e) : cx(e) - len, y: GROUND_Y - A.boomTop, w: len, h: A.boomTop - A.boomBottom }, e.leapT, '#c040ff');
+      return;
+    }
+    if (p2 && this.diff.extra && (e.waveT ?? 0) <= 0) {
+      e.pat = 'magiwave'; e.ph = 0; e.phT = T.waveWindup; e.leap = 'none'; e.vx = 0; e.waveT = this.range(T.waveEvery);
       return;
     }
     if (p2 && this.diff.extra && (e.vortexT ?? 0) <= 0) {
@@ -1616,10 +1621,41 @@ export class World implements SkillWorld {
     this.float(cx(e), e.y - 30, '!!', '#ff3030', 32, 1.5);
   }
 
+  /** 작은 파동 나갈 시각들 (최대 n 개, deadline 초 안, 간격은 smallGap) */
+  private smallWaveTimes(n: number, deadline: number) {
+    const T = TRUE_CORVUS, at: number[] = [];
+    let t = this.range(T.smallFirst);
+    for (let i = n; i > 0 && t <= deadline; i--) { at.push(t); t += this.range(T.smallGap); }
+    return at;
+  }
+
+  /** 시각이 지난 작은 파동을 내보냄: 코르버스 쪽에서 나가거나 반대쪽 벽에서 옴 */
+  private spawnSmallWaves(e: Enemy, clock: number) {
+    while (e.smallAt?.length && e.smallAt[0] <= clock) {
+      e.smallAt.shift();
+      const fromMe = this.rng() < 0.5;
+      this.shockwaves.push(fromMe ? { x: cx(e) + e.dir * 30, dir: e.dir, hit: new Set(), small: true }
+        : { x: e.dir > 0 ? this.bounds.r : this.bounds.l, dir: (e.dir > 0 ? -1 : 1) as 1 | -1, hit: new Set(), small: true });
+    }
+  }
+
   /** 전설행동 · 지쳐 주저앉음 · 끌어당기기 */
   private trueCorvusSpecial(e: Enemy, target: PlayerState | null, dt: number) {
     const T = TRUE_CORVUS, mid = (this.bounds.l + this.bounds.r) / 2;
     e.phT = (e.phT ?? 0) - dt;
+    // 마기 파동 (노멀부터): 손을 모은 뒤 예고 없이 작은 파동이 불규칙하게 여러 번
+    if (e.pat === 'magiwave') {
+      e.vx = 0;
+      if (e.ph === 0) {
+        if (e.phT > 0) return;
+        e.ph = 1; e.phT = T.waveEnd + 0.9; e.smallAt = this.smallWaveTimes(Math.round(this.range(T.waveN)), T.waveEnd);
+        this.fx({ kind: 'ring', x: cx(e), y: cy(e), color: '#c060ff', r0: 10, r1: 70, life: 0.3 });
+        return;
+      }
+      this.spawnSmallWaves(e, T.waveEnd + 0.9 - e.phT);
+      if (e.phT <= 0 && !e.smallAt?.length && !this.shockwaves.length) { e.pat = undefined; e.ph = 0; e.leap = 'none'; e.leapCd = this.range(CORVUS_AI.every); }
+      return;
+    }
     if (e.pat === 'pull') {
       e.vx = 0;
       // 손을 뻗고 떠는 동안 (플레이어도 떨림 — 그림은 클라이언트)
@@ -1702,23 +1738,14 @@ export class World implements SkillWorld {
       e.ph = 1; e.phT = T.legendWindup; e.leap = 'none'; e.hitN = 0;
       // 노멀부터: 대기 동안 예고 없는 작은 파동이 불규칙하게 (큰 파동이 나오기 전에 모두 지나감)
       if (this.diff.extra) {
-        const at: number[] = [];
-        let t = this.range(T.smallFirst);
-        for (let i = this.rng() < 0.5 ? 3 : 2; i > 0 && t <= T.smallEnd; i--) { at.push(t); t += this.range(T.smallGap); }
-        e.smallAt = at;
+        e.smallAt = this.smallWaveTimes(this.rng() < 0.5 ? 3 : 2, T.smallEnd);
       }
       return;
     }
     e.vx = 0;
     if (e.ph === 1 && e.smallAt?.length) {
       const clock = T.legendWindup - e.phT;
-      while (e.smallAt.length && e.smallAt[0] <= clock) {
-        e.smallAt.shift();
-        // 코르버스 쪽에서 나가거나 반대쪽 벽에서 옴
-        const fromMe = this.rng() < 0.5;
-        this.shockwaves.push(fromMe ? { x: cx(e) + e.dir * 30, dir: e.dir, hit: new Set(), small: true }
-          : { x: e.dir > 0 ? this.bounds.r : this.bounds.l, dir: (e.dir > 0 ? -1 : 1) as 1 | -1, hit: new Set(), small: true });
-      }
+      this.spawnSmallWaves(e, clock);
     }
     if ((e.ph === 1 || e.ph === 3) && e.phT <= 0) { e.ph = 2; e.phT = T.legendRaise; e.leap = 'crouch'; return; }
     if (e.ph === 2 && e.phT <= 0) {

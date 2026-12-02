@@ -862,6 +862,46 @@ describe('「(진) 코르버스」 (1장 Q16, 2026-12-01)', () => {
       else { expect(small).toBeGreaterThanOrEqual(2); expect(small).toBeLessThanOrEqual(3); expect(lost).toBe(true); }
     }
   });
+  it('마기 파동 패턴(노멀부터 2페이즈): 예고 없는 작은 파동이 3~4번 불규칙하게, 큰 파동과 안 겹침. 스토리는 안 씀', () => {
+    for (const diff of ['story', 'normal'] as const) {
+      const w = new World('reservoir', 7, diff);
+      const p = w.addPlayer('p', newSave('t', 'warrior', 'M'), 300);
+      const e = w.enemies.find(o => o.mob === 'true_corvus')!;
+      p.invT = 9999; p.hp = p.stats.maxHp = 1e9;
+      e.hp = e.maxHp * 0.4;
+      for (let i = 0; i < 6 / TICK && e.phase !== 2; i++) w.step(new Map());
+      e.legendT = 99; e.pillarT = 99; e.pullT = 99; e.vortexT = 99; e.dagT = 99; e.boomT = 99; e.volleyT = 99; e.leapCd = 0; e.waveT = 0; e.speed = 0; e.pat = undefined; e.leap = 'none';
+      let small = 0, prev = 0, seen = false, overlap = false;
+      for (let i = 0; i < 8 / TICK; i++) {
+        e.legendT = 99; e.pillarT = 99; e.pullT = 99; e.vortexT = 99; e.dagT = 99; e.boomT = 99; e.volleyT = 99; if (seen) e.waveT = 99;
+        w.step(new Map()); p.x = 20;
+        if (e.pat === 'magiwave') seen = true;
+        const sm = w.shockwaves.filter(x => x.small).length;
+        if (sm > prev) small += sm - prev;
+        prev = sm;
+        if (w.shockwaves.some(x => !x.small)) overlap = true;
+      }
+      expect(seen).toBe(diff === 'normal');
+      if (diff === 'normal') { expect(small).toBeGreaterThanOrEqual(3); expect(small).toBeLessThanOrEqual(4); } else expect(small).toBe(0);
+      expect(overlap).toBe(false);
+    }
+  });
+  it('탈진한 코르버스는 받는 피해가 2배 (골렘 기절처럼)', () => {
+    const dmg = (tired: boolean) => {
+      const w = new World('reservoir', 7, 'normal');
+      const p = w.addPlayer('p', newSave('t', 'warrior', 'M'), 300);
+      const e = w.enemies.find(o => o.mob === 'true_corvus')!;
+      p.x = e.x - 60; e.aura = 0; e.shield = 0;
+      if (tired) { e.pat = 'tired'; e.phT = 99; }
+      const hp0 = e.hp;
+      let total = 0;
+      for (let i = 0; i < 40; i++) { e.phT = 99; if (tired) e.pat = 'tired'; (w as unknown as { hitEnemy(e: Enemy, h: unknown): void }).hitEnemy(e, { owner: p, face: 1, coef: 1, elem: null, order: 0, chain: false, kb: 0, sm: 1, skill: 'basic' }); }
+      total = hp0 - e.hp;
+      return total;
+    };
+    expect(dmg(true) / dmg(false)).toBeGreaterThan(1.7);
+    expect(dmg(true) / dmg(false)).toBeLessThan(2.3);
+  });
   it('단검 던지기: 노멀부터, 날아가 벽에 박히고 → 코르버스가 손 뻗어 회수 → 돌아오며 피해, 박힌 동안은 피해 없음', () => {
     const w = new World('reservoir', 7, 'normal');
     const p = w.addPlayer('p', newSave('t', 'warrior', 'M'), 300);
