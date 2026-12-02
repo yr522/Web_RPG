@@ -1099,6 +1099,13 @@ describe('「(진) 코르버스」 (1장 Q16, 2026-12-01)', () => {
       expect(t + 1.5).toBeGreaterThan(P.close + P.draw + P.warnLead + CORVUS_HARD.wave.raise - 0.1);
       expect(w.bossAlert).toBeNull();
     });
+    it('마기 파도 뒤 탈진을 못 시키면 마기 실드 2단계 회복', () => {
+      const { w, p, e } = hardSetup();
+      e.shield = 0.1; e.pat = 'legend'; e.ph = 7; e.phT = 0.01; e.graceDmg = 0; e.leap = 'none';
+      for (let i = 0; i < 3; i++) { p.invT = 9999; w.step(new Map()); }
+      expect(e.pat).not.toBe('tired');
+      expect(e.shield).toBeCloseTo(0.1 + CORVUS_HARD.shield.failRegen, 3);
+    });
     it('결계 즉사: 구체를 못 깨면 즉사', () => {
       const { w, p, e } = hardSetup();
       e.bigT = 0; e.bigNext = 'purge'; e.leapCd = 0;
