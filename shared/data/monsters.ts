@@ -301,7 +301,7 @@ export const CORVUS_AI = {
 export const TRUE_CORVUS = {
   lungeHits: 3, lungeGap: 0.32,
   /** 달려들기 연타: 노멀부터 lungeHits 번 달려듦 (2번째부터 lungeDashAim 초 자리 예고 → lungeDashTime 초 만에 이동, 잔상, 최대 lungeDashMax). 스토리·이지는 1번만, 대신 휘두른 뒤 딜레이가 (lungeHits-1)×lungeGap 만큼 더 김 */
-  lungeDashAim: 0.4, lungeDashTime: 0.1, lungeDashMax: 900,
+  lungeDashAim: 0.5, lungeDashTime: 0.1, lungeDashMax: 900,
   p2At: 0.5, p2Speed: 0.6, p2Windup: 0.8, p2Dmg: 1.25,
   pillarEvery: [2.5, 4] as const, pillarEveryExtra: [1.4, 2.4] as const, pillarN: [1, 2] as const, pillarWarn: 0.9, pillarW: 84, pillarStay: 0.45, pillarHpPct: 0.3, pillarDmg: 70, pillarLift: -2150, pillarGrav: 3,
   pullFrom: 340, pullCd: [8, 11] as const, pullWindup: 1.1, pullStop: 70,
