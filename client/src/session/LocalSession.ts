@@ -107,6 +107,10 @@ export class LocalSession implements Session {
     return nightLocked(this.save) ? nightOf(t) : t;
   }
 
+  private pushLogs(r: ActionResult) {
+    for (const l of r.logs ?? []) this.pending.push({ type: 'log', playerId: this.playerId, text: l.text, color: l.color });
+  }
+
   act(action: MenuAction): ActionResult {
     let r: ActionResult = { ok: false };
     // 레벨·스킬·장비 목표처럼 행동으로 끝나는 퀘스트 알림
@@ -117,8 +121,11 @@ export class LocalSession implements Session {
       else this.pending.push({ type: 'banner', playerId: this.playerId, text: questReadyText(q, this.save), color: '#9ef0a0' });
     }
     // 자동 보고 퀘스트 (다음 퀘스트를 받자마자 끝나는 경우 포함)
+    // 퀘스트 보상·받은 물건 → 시스템 로그
+    this.pushLogs(r);
     for (const a of autoReport(this.save)) {
       if (a.banner) this.pending.push({ type: 'banner', playerId: this.playerId, text: a.banner, color: '#9ef0a0' });
+      this.pushLogs(a);
     }
     if (r.ok) {
       this.world.refreshStats(this.me(), r.fullHeal);

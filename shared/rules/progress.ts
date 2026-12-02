@@ -85,7 +85,7 @@ export type MenuAction =
   | { type: 'smithRepair'; uid: number }
   | { type: 'smithReroll'; uid: number }
   | { type: 'smithOptUp'; uid: number; slot: number }
-  | { type: 'debug'; what: 'nextPhase' | 'levelUp' | 'gold' | 'resetStory' | 'devRing' | 'skipBirthdayStart' | 'skipBirthdayDone' | 'growthPts' | 'advLine' };
+  | { type: 'debug'; what: 'nextPhase' | 'levelUp' | 'gold' | 'resetStory' | 'devRing' | 'skipBirthdayStart' | 'skipBirthdayDone' | 'skipChapter1' | 'growthPts' | 'advLine' };
 
 export interface ActionResult {
   ok: boolean;
@@ -97,6 +97,8 @@ export interface ActionResult {
   statsChanged?: boolean;
   /** 레벨업해서 HP·MP 가득 */
   fullHeal?: boolean;
+  /** 시스템 로그(화면 오른쪽 아래)에 남길 줄: 퀘스트 보상·NPC 에게 받은 물건 (2026-12-01) */
+  logs?: { text: string; color?: string }[];
 }
 
 const fail = (msg: string): ActionResult => ({ ok: false, msg });
@@ -419,6 +421,7 @@ export function applyAction(s: SaveData, a: MenuAction, nowMs: number, rng: () =
       }
       if (a.what === 'skipBirthdayStart') return devSkip(s, 'birthdayStart');
       if (a.what === 'skipBirthdayDone') return devSkip(s, 'birthdayDone');
+      if (a.what === 'skipChapter1') return devSkip(s, 'chapter1Done');
       if (a.what === 'nextPhase') { s.timeOffset += timeInfo(nowMs).remain + 50; return { ok: true }; }
       if (a.what === 'devRing') return addItem(s, 'dev_ring') ? { ok: true, msg: '개발자의 반지' } : fail(BAG_FULL);
       if (a.what === 'gold') { s.gold += 1000; return { ok: true, msg: '+1000 G' }; }

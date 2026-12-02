@@ -153,6 +153,7 @@ export class World implements SkillWorld {
       for (const r of autoReport(p.data)) {
         if (r.banner) this.events.push({ type: 'banner', playerId: p.id, text: r.banner, color: '#9ef0a0' });
         if (r.statsChanged) this.refreshStats(p, r.fullHeal);
+        for (const l of r.logs ?? []) this.log(p, l.text, l.color);
       }
       return;
     }
@@ -1966,6 +1967,9 @@ export class World implements SkillWorld {
   }
 
   /** 몬스터 공격(접촉 말고)에 맞음. pierce = 방어력 무시 (최대 HP 비율 피해) */
+  /** 몬스터 말고 다른 이유로 맞음 (야바위 진 벌칙 등): 방어력 무시, 바라보는 반대쪽으로 튕김 */
+  penalty(p: PlayerState, dmg: number) { this.hurtPlayer(p, dmg, -p.face, true); }
+
   private hurtPlayer(p: PlayerState, dmg: number, dir: number, pierce = false) {
     // 탈것을 타고 있으면 몬스터 공격을 전혀 안 받음
     if (p.data.riding) return;

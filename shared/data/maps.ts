@@ -243,7 +243,8 @@ export const MAPS: Record<MapId, MapDef> = {
       { x: SCHOOL_TRAINING_X, to: 'training_wing', toX: 90, label: '훈련동' },
     ],
     npcs: [
-      { id: 'story_test', x: 340 }, { id: 'test', x: 500 }, { id: 'shop', x: 1160 }, { id: 'smith', x: 1400 },
+      // 2026-12-02: 이야기 테스트 NPC 둘 자리에 야바위 체험 브람 (테스터용)
+      { id: 'bram_game', x: 420 }, { id: 'shop', x: 1160 }, { id: 'smith', x: 1400 },
       // 대장장이의 딸 (2026-11-21)
       { id: 'smith_daughter', x: 1465 },
       // 떠돌이 상인 (2026-11-21): 학교 앞
