@@ -1680,6 +1680,12 @@ export class GameScene extends Phaser.Scene implements Stage {
     const sc = e.h / CORVUS_ART_H;
     rig.c.setVisible(!e.hidden).setPosition(e.x + e.w / 2, e.y + e.h + 1 - (e.lift ?? 0)).setScale(sc * (e.dir > 0 ? -1 : 1), sc);
     const draws = corvusPose(st, blade);
+    // 전설행동 뒤 버티는 중: 몸 둘레에 탈진까지 받은 피해만큼 호가 차오름
+    if (isTrue && e.pat === 'legend' && e.ph === 7) {
+      const k = Math.min(1, (e.graceDmg ?? 0) / (e.maxHp * T.tiredHpPct)), ox = e.x + e.w / 2, oy = e.y + e.h / 2, pul = 0.5 + 0.5 * Math.sin(this.time.now / 90);
+      this.combat.lineStyle(3, 0x5a1a1a, 0.6).strokeCircle(ox, oy, 74);
+      if (k > 0) { this.combat.lineStyle(5, 0xff4a30, 0.7 + 0.3 * pul).beginPath().arc(ox, oy, 74, -Math.PI / 2, -Math.PI / 2 + k * Math.PI * 2, false).strokePath(); }
+    }
     // 끌어당기기: 뻗은 손끝에 마기가 모임
     if (st.mode === 'pull') {
       const a = draws.find(d => d.part === 'arm_l');

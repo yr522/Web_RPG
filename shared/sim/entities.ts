@@ -167,6 +167,8 @@ export interface Enemy extends Body {
   /** 단검 던지기 쿨 · 전설행동 작은 파동 나갈 시각들 */
   dagT?: number;
   smallAt?: number[];
+  /** 전설행동 뒤 버티는 동안 받은 피해 (탈진 조건) */
+  graceDmg?: number;
   /** 2페이즈 전환 연출 중 지킬 HP (무적) */
   lockHp?: number;
   rooted?: number;

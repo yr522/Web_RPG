@@ -692,6 +692,7 @@ export class World implements SkillWorld {
     const m = elemMult(h.elem, e);
     const d = Math.max(1, Math.round(base * m));
     e.hp -= d;
+    if (e.pat === 'legend' && e.ph === 7) e.graceDmg = (e.graceDmg ?? 0) + d;
     const col = h.elem ? ELEMENTS[h.elem].color : '#c8c8e0';
     this.float(cx(e), e.y - 8, `${d}${crit ? '!' : ''}${m !== 1 ? ` ×${m}` : ''}`, col, (m >= 2 ? 24 : m < 1 ? 15 : h.coef >= 2.5 ? 23 : 19) + (crit ? 5 : 0));
     let dealt = d;
@@ -1734,8 +1735,21 @@ export class World implements SkillWorld {
       // 가운데로 달려오다 지쳐 주저앉음 (극딜 타이밍)
       const d = mid - cx(e);
       if (Math.abs(d) > 20) { e.dir = d > 0 ? 1 : -1; e.vx = e.dir * T.legendRun * 0.8; e.leap = 'none'; return; }
+      // 스토리는 확정 탈진, 이지부터는 유예 동안 일정 피해를 줘야 탈진
+      if (this.difficulty && this.difficulty !== 'story') { e.ph = 7; e.phT = T.tiredGrace; e.graceDmg = 0; e.leap = 'none'; e.vx = 0; this.fx({ kind: 'ring', x: cx(e), y: cy(e), color: '#ff3030', r0: 10, r1: 90, life: 0.4 }); return; }
       e.pat = 'tired'; e.ph = 0; e.phT = T.legendTired; e.leap = 'crouch';
       this.float(cx(e), e.y - 20, '…', '#d0d0d0', 26, 1.2);
+    }
+    // 유예: 가운데에서 마기를 모으며 버팀. 일정 피해를 받으면 탈진, 시간이 지나면 탈진 없이 다시 패턴
+    if (e.ph === 7) {
+      e.vx = 0;
+      if ((e.graceDmg ?? 0) >= e.maxHp * T.tiredHpPct) {
+        e.pat = 'tired'; e.ph = 0; e.phT = T.legendTired; e.leap = 'crouch';
+        this.events.push({ type: 'shake', amount: 8 });
+        this.float(cx(e), e.y - 20, '…', '#d0d0d0', 26, 1.2);
+      } else if (e.phT <= 0) {
+        e.pat = undefined; e.ph = 0; e.leap = 'none'; e.leapCd = this.range(CORVUS_AI.every);
+      }
     }
     void target;
   }

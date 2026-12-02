@@ -307,9 +307,11 @@ export const TRUE_CORVUS = {
   pullDrag: 1.8, pullV0: 280, pullV1: 900,
   /** 1페이즈 → 2페이즈 전환 연출: 무적으로 마기가 일렁이며 오라가 붉게 변하는 시간 (초) */
   p2Transform: 3.6,
-  legendFirst: 6, legendEvery: [24, 30] as const, legendRun: 520, legendWindup: 2.2, legendRaise: 0.8, legendGap: 1.8,
+  legendFirst: 10, legendEvery: [32, 40] as const, legendRun: 520, legendWindup: 2.2, legendRaise: 0.8, legendGap: 1.8,
   /** 전설행동 시작: 허공에 떠올랐다가(legendFloat 초, legendLift px) 텔레포트하듯 맵 양 끝 중 랜덤 한쪽으로 */
   legendFloat: 1.0, legendLift: 50,
+  /** 탈진 조건 (이지부터, 스토리는 확정 탈진): 마지막 파동 뒤 가운데에서 버티는 유예 tiredGrace 초 동안 최대 HP 의 tiredHpPct 이상 피해를 주면 탈진(legendTired), 못 주면 탈진 없이 다시 패턴 */
+  tiredGrace: 6, tiredHpPct: 0.03,
   legendWaveSpeed: 900, legendHpPct: 0.45, legendStun: 2, legendTired: 7,
   /** 전설행동 내려찍기 횟수 (노멀부터 3번, 그 아래는 2번) */
   legendWaves: 2, legendWavesExtra: 3, legendBand: 40,

@@ -913,11 +913,37 @@ describe('「(진) 코르버스」 (1장 Q16, 2026-12-01)', () => {
         const big = w.shockwaves.filter(sw => !sw.small).length;
         if (big > prev) waves += big - prev;
         prev = big;
+        if (e.pat === 'legend' && e.ph === 7) e.graceDmg = 1e9; // 유예 동안 충분히 때림
         if (e.pat === 'tired') tired += TICK;
         if (waves >= n && !e.pat) break;
       }
       expect(waves).toBe(n);
       expect(tired).toBeGreaterThan(6.5);
+    }
+  });
+  it('탈진 조건: 스토리는 확정 탈진, 이지부터는 유예 동안 최대 HP 3% 이상 줘야 탈진 (못 주면 탈진 없이 다시 패턴)', () => {
+    for (const [diff, give] of [['story', false], ['easy', false], ['easy', true], ['normal', false], ['normal', true], ['hard', true]] as const) {
+      const w = new World('reservoir', 7, diff);
+      const p = w.addPlayer('p', newSave('t', 'warrior', 'M'), 300);
+      const e = w.enemies.find(o => o.mob === 'true_corvus')!;
+      p.invT = 9999; p.hp = p.stats.maxHp = 1e9;
+      e.hp = e.maxHp * 0.4;
+      for (let i = 0; i < 6 / TICK && e.phase !== 2; i++) w.step(new Map());
+      e.legendT = 0; e.leapCd = 0; e.pillarT = 99; e.pat = undefined; e.leap = 'none';
+      let tired = false, grace = false, legendSeen = false;
+      for (let i = 0; i < 40 / TICK; i++) {
+        e.pillarT = 99; e.volleyT = 99; w.step(new Map()); p.x = 20;
+        if (e.pat === 'legend') legendSeen = true;
+        if (e.pat === 'legend' && e.ph === 7) {
+          grace = true;
+          if (give) { e.graceDmg = e.maxHp * TRUE_CORVUS.tiredHpPct; }
+        }
+        if (e.pat === 'tired') { tired = true; break; }
+        if (legendSeen && !e.pat && !e.legendT) break;
+        if (legendSeen && !e.pat) { e.legendT = 999; break; }
+      }
+      expect(tired).toBe(diff === 'story' || give);
+      expect(grace).toBe(diff !== 'story');
     }
   });
   it('대흡입(노멀부터): 길게 끌려오고, 틈이 있다가, 앞뒤 범위 공격. 스토리는 안 씀', () => {
