@@ -674,6 +674,16 @@ describe('「(진) 코르버스」 (1장 Q16, 2026-12-01)', () => {
       expect(end).toBeGreaterThan(0);
     }
   });
+  it('3연 달려들기 이동 중에는 몸통 접촉 피해 없음', () => {
+    const w = new World('reservoir', 7, 'normal');
+    const p = w.addPlayer('p', newSave('t', 'warrior', 'M'), 300);
+    const e = w.enemies.find(o => o.mob === 'true_corvus')!;
+    p.hp = p.stats.maxHp = 1e9; e.speed = 0; e.leapCd = 99;
+    e.pat = 'lunge'; e.leap = 'leap'; e.ph = 2; e.leapT = 5; e.stabs = 2; e.vx = 0; e.lungeX = e.x + 500; e.onGround = true;
+    p.x = e.x; p.y = e.y;
+    for (let i = 0; i < 20; i++) { p.invT = 0; w.step(new Map()); e.leapT = 5; e.ph = 2; p.x = e.x; }
+    expect(p.hp).toBe(p.stats.maxHp);
+  });
   it('달려들기: 기억한 자리로 점프해서 떨어짐 (자리를 피하면 안 맞음)', () => {
     const { w, p, e } = setup();
     e.leapCd = 0; e.pat = undefined; e.leap = 'none';
