@@ -1837,7 +1837,7 @@ export class World implements SkillWorld {
       const d = mid - cx(e);
       if (Math.abs(d) > 20) { e.dir = d > 0 ? 1 : -1; e.vx = e.dir * T.legendRun * 0.8; e.leap = 'none'; return; }
       // 스토리는 확정 탈진, 이지부터는 유예 동안 일정 피해를 줘야 탈진
-      if (this.difficulty) { e.ph = 7; e.phT = T.tiredGrace; e.graceDmg = 0; e.leap = 'none'; e.vx = 0; this.fx({ kind: 'ring', x: cx(e), y: cy(e), color: '#ff3030', r0: 10, r1: 90, life: 0.4 }); return; }
+      if (this.difficulty && !this.storyCorvus) { e.ph = 7; e.phT = T.tiredGrace; e.graceDmg = 0; e.leap = 'none'; e.vx = 0; this.fx({ kind: 'ring', x: cx(e), y: cy(e), color: '#ff3030', r0: 10, r1: 90, life: 0.4 }); return; }
       e.pat = 'tired'; e.ph = 0; e.phT = T.legendTired; e.leap = 'crouch';
       this.float(cx(e), e.y - 20, '…', '#d0d0d0', 26, 1.2);
     }

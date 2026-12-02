@@ -1052,8 +1052,11 @@ describe('「(진) 코르버스」 (1장 Q16, 2026-12-01)', () => {
       const { w, p, e } = storySetup();
       e.bigT = 0; e.leapCd = 0; e.bigNext = 'wave'; e.pillarT = 99; e.volleyT = 99;
       p.invT = 0; p.hp = p.stats.maxHp = 1e6;
-      let waves = 0, prev = 0, walls = false, xs = new Set<number>(), stun = 0;
+      let waves = 0, prev = 0, walls = false, xs = new Set<number>(), stun = 0, tired = false, grace = false;
       for (let i = 0; i < 40 / TICK; i++) {
+        if (e.pat === 'tired') tired = true;
+        if (e.pat === 'legend' && e.ph === 7) grace = true;
+        if (tired) break;
         e.pillarT = 99; e.volleyT = 99; e.orbT = 99;
         w.step(new Map());
         if (w.magiWalls) walls = true;
@@ -1061,8 +1064,8 @@ describe('「(진) 코르버스」 (1장 Q16, 2026-12-01)', () => {
         const n = w.shockwaves.length; if (n > prev) waves += n - prev; prev = n;
         if (p.stunT > 0) stun++;
         p.x = 600; p.onGround = false; p.y = GROUND_Y - p.h - 400; p.vy = 0;
-        if (waves >= 3 && !w.shockwaves.length && e.pat !== 'hwave') break;
       }
+      expect(tired).toBe(true); expect(grace).toBe(false);
       expect(walls).toBe(false); expect(waves).toBe(3); expect(stun).toBe(0);
       expect(xs.size).toBe(1);
     });
@@ -1271,7 +1274,7 @@ describe('「(진) 코르버스」 (1장 Q16, 2026-12-01)', () => {
       expect(tired).toBeGreaterThan(6.5);
     }
   });
-  it('탈진 조건: 유예 동안 최대 HP 3% 이상 줘야 탈진 (못 주면 탈진 없이 다시 패턴)', () => {
+  it('탈진 조건: 유예 (스토리는 확정 탈진, 마기 파도 테스트에서) 동안 최대 HP 3% 이상 줘야 탈진 (못 주면 탈진 없이 다시 패턴)', () => {
     for (const [diff, give] of [['normal', false], ['normal', true], ['hard', true]] as const) {
       const w = new World('reservoir', 7, diff);
       const p = w.addPlayer('p', newSave('t', 'warrior', 'M'), 300);
