@@ -7,7 +7,7 @@ import { PHASES, timeInfo } from '@shared/sim/clock';
 import { QUEST_HUD_MAX, questTitle } from '@shared/data/quests';
 import { hudQuests, questLines } from '@shared/rules/quests';
 import { countItem, hasWeapon, heldTool } from '@shared/rules/inventory';
-import { potionIds } from '@shared/data/items';
+import { POTION, potionIds } from '@shared/data/items';
 import { BUFFS, playerBuffs, type BuffId } from '@shared/data/buffs';
 import { BOSS_BAR } from '@shared/data/bosses';
 import { comboColor } from '@shared/data/combo';
@@ -185,7 +185,7 @@ export class Hud {
 
   private potion(kind: 'hp' | 'mp') {
     const action: Action = kind === 'hp' ? 'potionHp' : 'potionMp';
-    const el = h('div', `potion ${kind}`, `<span class="key">${kind === 'hp' ? '1' : '2'}</span><b></b>`);
+    const el = h('div', `potion ${kind}`, `<span class="key">${kind === 'hp' ? '1' : '2'}</span><b></b><i class="cd"></i>`);
     el.dataset.action = action;
     el.title = kind === 'hp' ? 'HP 포션 (1)' : 'MP 포션 (2)';
     this.bindButton(el, action);
@@ -410,6 +410,11 @@ export class Hud {
 
     this.set('potHp', this.els.potHp.querySelector('b')!, 'text', String(potionIds('hp').reduce((n, id) => n + countItem(save, id), 0)));
     this.set('potMp', this.els.potMp.querySelector('b')!, 'text', String(potionIds('mp').reduce((n, id) => n + countItem(save, id), 0)));
+
+    for (const k of ['hp', 'mp'] as const) {
+      const el = k === 'hp' ? this.els.potHp : this.els.potMp;
+      this.set('potCd' + k, el.querySelector<HTMLElement>('.cd')!, 'height', `${100 * Math.min(1, p.potionCd[k] / POTION.cooldown)}%`);
+    }
 
     // 버프·디버프: 없으면 아무것도 없음, 새로 걸리면 뒤에 붙음, 끝나면 빠짐
     const buffs = playerBuffs(p, s.world.enemies);

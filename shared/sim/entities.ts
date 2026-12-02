@@ -48,7 +48,7 @@ export interface PlayerState extends Body {
   data: SaveData;
   /** 이번 틱 입력 */
   cmd: Command;
-  potionCd: number;
+  potionCd: { hp: number; mp: number };
   /** 쓰러져 있는 남은 시간 (0 = 안 쓰러짐). 끝나면 died 이벤트 */
   downT: number;
   warnCd: number;
