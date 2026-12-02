@@ -324,6 +324,12 @@ export const TRUE_CORVUS = {
   /** 대흡입 (노멀부터 새 패턴, 끌어당기기와 별개): 손 뻗어 떨기(vortexWindup) → vortexDrag 초 동안 길게 점점 빨려듦 (vortexV0 → vortexV1 px/s, 코앞 pullStop 까지) →
    *  빠져나갈 틈 vortexGap 초 (앞·뒤 예고) → 코르버스 앞뒤로 각 vortexW × vortexH 범위 공격 (점프·이동으로 피함). 쿨 vortexEvery 초 */
   vortexEvery: [18, 24] as const, vortexWindup: 1.2, vortexDrag: 3.2, vortexV0: 200, vortexV1: 640, vortexGap: 1.0, vortexW: 190, vortexH: 100, vortexDmg: 70,
+  /** 전설행동 작은 파동 (노멀부터): 대기(legendWindup) 동안 예고 없이 불규칙하게 smallN 번, 큰 파동보다 빠르고(smallSpeed) 낮음 (땅에서 smallH 안이면 맞음, 점프로 피함, 일반 피해 smallDmg).
+   *  첫 파동 smallFirst 초 뒤, 그다음부터 smallGap 초 간격 (한 번 점프로 둘 다 못 넘는 일 없게 간격 ≥ 점프 시간), smallEnd 초 안에 끝 (큰 파동과 겹치지 않음) */
+  smallN: [2, 3] as const, smallSpeed: 1300, smallH: 44, smallDmg: 60, smallFirst: [0.3, 0.7] as const, smallGap: [0.85, 1.3] as const, smallEnd: 2.15,
+  /** 단검 던지기 (노멀부터 새 패턴, 칼날 부메랑과 별개): 준비 dagWindup(부메랑처럼 가로 예고) → 바라보는 쪽으로 단검 1개 dagSpeed 로 날아가 벽에 박힘 (날아갈 때만 피해 dagDmg, 높이는 부메랑과 같음) →
+   *  박힌 채 dagStay 초 뒤 코르버스가 손을 뻗어(dagRecallWindup, 단검이 떨림) 회수: 직선으로 dagBackSpeed 로 돌아오며 맞으면 dagDmg. 회수 전까지 코르버스는 휘두르기만 씀. 쿨 dagEvery 초 */
+  dagEvery: [13, 17] as const, dagWindup: 0.8, dagSpeed: 820, dagSize: 14, dagDmg: 54, dagRecover: 0.35, dagStay: 2.6, dagRecallWindup: 1.0, dagBackSpeed: 1100,
   volleyEvery: 15, volleyRoot: 2, volleyDmg: 600, cutStagger: 2.5,
 };
 

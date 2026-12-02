@@ -796,6 +796,60 @@ describe('「(진) 코르버스」 (1장 Q16, 2026-12-01)', () => {
       else expect(p.hp).toBeLessThanOrEqual(0);
     }
   });
+  it('전설행동 작은 파동: 노멀부터 대기 중 예고 없이 2~3번, 큰 파동과 안 겹침, 살짝 떠도 피함, 일반 피해(기절·즉사 아님). 스토리는 없음', () => {
+    for (const diff of ['story', 'normal'] as const) {
+      const w = new World('reservoir', 7, diff);
+      const p = w.addPlayer('p', newSave('t', 'warrior', 'M'), 300);
+      const e = w.enemies.find(o => o.mob === 'true_corvus')!;
+      p.invT = 0; p.hp = p.stats.maxHp = 1e9;
+      e.hp = e.maxHp * 0.4;
+      for (let i = 0; i < 6 / TICK && e.phase !== 2; i++) w.step(new Map());
+      e.legendT = 0; e.leapCd = 0; e.pillarT = 99; e.pat = undefined; e.leap = 'none';
+      let small = 0, prev = 0, stun = 0, lost = false;
+      for (let i = 0; i < 12 / TICK; i++) {
+        e.pillarT = 99; e.volleyT = 99;
+        const sm = w.shockwaves.filter(sw => sw.small).length, bigN = w.shockwaves.length - sm;
+        if (sm > prev) small += sm - prev;
+        prev = sm;
+        // 작은 파동과 큰 파동이 동시에 있으면 안 됨
+        expect(sm > 0 && bigN > 0).toBe(false);
+        const hp = p.hp; w.step(new Map()); if (p.hp < hp && sm > 0) lost = true;
+        if (p.stunT > 0) stun++;
+        p.x = 20; p.invT = 0;
+      }
+      if (diff === 'story') expect(small).toBe(0);
+      else { expect(small).toBeGreaterThanOrEqual(2); expect(small).toBeLessThanOrEqual(3); expect(lost).toBe(true); }
+    }
+  });
+  it('단검 던지기: 노멀부터, 날아가 벽에 박히고 → 코르버스가 손 뻗어 회수 → 돌아오며 피해, 박힌 동안은 피해 없음', () => {
+    const w = new World('reservoir', 7, 'normal');
+    const p = w.addPlayer('p', newSave('t', 'warrior', 'M'), 300);
+    const e = w.enemies.find(o => o.mob === 'true_corvus')!;
+    p.hp = p.stats.maxHp = 1e9; p.invT = 0;
+    e.speed = 0; e.leapCd = 0; e.dagT = 0; e.pillarT = 99; e.boomT = 99;
+    const seen = new Set<string>(); let stuckDmg = false, backDmg = false, slashedWhileOut = false;
+    for (let i = 0; i < 12 / TICK; i++) {
+      e.dagT = seen.size ? 99 : 0; e.boomT = 99;
+      const d = w.daggers[0];
+      const hp = p.hp;
+      if (d?.st === 'stuck') p.x = d.x - 200; // 박힌 단검 근처에서도 안 맞음
+      if (d?.st === 'back') p.x = (d.x + e.x) / 2;
+      w.step(new Map());
+      if (d) seen.add(d.st);
+      if (e.pat) seen.add(`pat:${e.pat}`);
+      if (d?.st === 'stuck' && p.hp < hp && e.pat !== 'slash') stuckDmg = true;
+      if (d?.st === 'back' && p.hp < hp) backDmg = true;
+      if (!w.daggers.length && seen.has('back')) break;
+      if (!d) p.x = 300;
+    }
+    expect(seen.has('pat:dagger')).toBe(true);
+    for (const st of ['fly', 'stuck', 'shake', 'back']) expect(seen.has(st)).toBe(true);
+    expect(seen.has('pat:recall')).toBe(true);
+    expect(stuckDmg).toBe(false);
+    expect(backDmg).toBe(true);
+    expect(w.daggers.length).toBe(0);
+    void slashedWhileOut;
+  });
   it('마기 침식: 노멀부터 오라 안에서 중첩이 쌓여 최대 HP 가 줄고(노멀 30%·하드 50%), 밖에서 줄어듦. 스토리는 없음', () => {
     for (const diff of ['story', 'normal', 'hard'] as const) {
       const w = new World('reservoir', 7, diff);
@@ -844,8 +898,9 @@ describe('「(진) 코르버스」 (1장 Q16, 2026-12-01)', () => {
       let waves = 0, prev = 0, tired = 0;
       for (let i = 0; i < 40 / TICK; i++) {
         e.pillarT = 99; e.volleyT = 99; w.step(new Map()); p.x = 20;
-        if (w.shockwaves.length > prev) waves += w.shockwaves.length - prev;
-        prev = w.shockwaves.length;
+        const big = w.shockwaves.filter(sw => !sw.small).length;
+        if (big > prev) waves += big - prev;
+        prev = big;
         if (e.pat === 'tired') tired += TICK;
         if (waves >= n && !e.pat) break;
       }

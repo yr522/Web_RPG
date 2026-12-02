@@ -136,7 +136,7 @@ export interface Enemy extends Body {
   /** 이번 틱에 소용돌이에 끌려감 (스스로 움직이지 않음) */
   pulled: boolean;
   /** 보스 패턴 (골렘: 내려치기 / 돌진) */
-  pat?: 'slam' | 'charge' | 'quake' | 'slash' | 'lunge' | 'boom' | 'peck' | 'dive' | 'feather' | 'gust' | 'pull' | 'legend' | 'tired' | 'transform' | 'vortex';
+  pat?: 'slam' | 'charge' | 'quake' | 'slash' | 'lunge' | 'boom' | 'peck' | 'dive' | 'feather' | 'gust' | 'pull' | 'legend' | 'tired' | 'transform' | 'vortex' | 'dagger' | 'recall';
   /** 그레이븐: 지난 패턴, 패턴 안 단계·시간, 급강하 자리, 쏜 깃털 수 */
   lastPat?: string;
   ph?: number;
@@ -164,6 +164,9 @@ export interface Enemy extends Body {
   vortexT?: number;
   hitN?: number;
   healT?: number;
+  /** 단검 던지기 쿨 · 전설행동 작은 파동 나갈 시각들 */
+  dagT?: number;
+  smallAt?: number[];
   /** 2페이즈 전환 연출 중 지킬 HP (무적) */
   lockHp?: number;
   rooted?: number;

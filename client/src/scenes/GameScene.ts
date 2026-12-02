@@ -1326,6 +1326,17 @@ export class GameScene extends Phaser.Scene implements Stage {
       }
       g.fillStyle(0x2a0a3a).fillCircle(b.x, y, 4);
     }
+    // 코르버스 단검: 날아감·박힘·떨림·돌아옴 (임시 그림)
+    for (const d of world.daggers) {
+      const y = GROUND_Y - (CORVUS_AI.boomTop + CORVUS_AI.boomBottom) / 2, shake = d.st === 'shake' ? Math.sin(this.time.now / 25) * 4 : 0;
+      const owner = world.enemies.find(o => o.id === d.owner);
+      const dir = d.st === 'back' && owner ? ((owner.x + owner.w / 2) >= d.x ? 1 : -1) : d.dir, x = d.x + shake * 0.5, yy = y + shake;
+      const L = 34, tipX = x + dir * L * 0.5;
+      if (d.st === 'shake' || d.st === 'back') { g.fillStyle(0xb060ff, 0.3).fillCircle(x, yy, 22); }
+      g.fillStyle(0xd8d8e8).fillTriangle(tipX, yy, x - dir * L * 0.2, yy - 6, x - dir * L * 0.2, yy + 6);
+      g.fillStyle(0x3a2a4a).fillRect(Math.min(x - dir * L * 0.2, x - dir * L * 0.5), yy - 4, L * 0.3, 8);
+      g.lineStyle(2, 0xf0f0ff).lineBetween(tipX, yy, x - dir * L * 0.2, yy);
+    }
     // (진) 코르버스 마기 기둥: 솟은 뒤 잠깐 남는 검보라 기둥
     for (const pl of world.pillars) {
       const k = pl.t - TRUE_CORVUS.pillarWarn;
@@ -1337,6 +1348,12 @@ export class GameScene extends Phaser.Scene implements Stage {
     }
     // 전설행동 바닥 파동: 붉은 땅 파도
     for (const w of world.shockwaves) {
+      if (w.small) {
+        const h = TRUE_CORVUS.smallH;
+        g.fillStyle(0x8a30c8, 0.6).fillTriangle(w.x, GROUND_Y - h, w.x - w.dir * 120, GROUND_Y, w.x + w.dir * 22, GROUND_Y);
+        g.fillStyle(0xd890ff, 0.9).fillTriangle(w.x, GROUND_Y - h * 0.65, w.x - w.dir * 60, GROUND_Y, w.x + w.dir * 14, GROUND_Y);
+        continue;
+      }
       g.fillStyle(0xc01818, 0.55).fillTriangle(w.x, GROUND_Y - 150, w.x - w.dir * 190, GROUND_Y, w.x + w.dir * 36, GROUND_Y);
       g.fillStyle(0xff3030, 0.85).fillTriangle(w.x, GROUND_Y - 118, w.x - w.dir * 110, GROUND_Y, w.x + w.dir * 26, GROUND_Y);
       g.fillStyle(0xffa060, 0.9).fillTriangle(w.x, GROUND_Y - 70, w.x - w.dir * 50, GROUND_Y, w.x + w.dir * 14, GROUND_Y);
@@ -1648,7 +1665,8 @@ export class GameScene extends Phaser.Scene implements Stage {
     else if (e.pat === 'vortex') { st.mode = (e.ph ?? 0) < 2 ? 'pull' : 'cast'; st.p = (e.ph ?? 0) === 0 ? 0 : 1; }
     else if (e.pat === 'legend') st.mode = Math.abs(e.vx) > 1 ? 'walk' : 'cast';
     else if (e.pat === 'slash') { st.mode = e.leap === 'crouch' ? 'slashWind' : 'slashHit'; st.p = left(e.leap === 'crouch' ? A.slashWindup * slow : A.slashRecover); }
-    else if (e.pat === 'boom') { st.mode = e.leap === 'crouch' ? 'boomWind' : 'boomThrow'; st.p = left(e.leap === 'crouch' ? A.boomWindup * slow : A.boomRecover); blade = e.leap === 'crouch'; }
+    else if (e.pat === 'recall') { st.mode = 'pull'; st.p = 0; }
+    else if (e.pat === 'boom' || e.pat === 'dagger') { st.mode = e.leap === 'crouch' ? 'boomWind' : 'boomThrow'; st.p = left(e.leap === 'crouch' ? (e.pat === 'dagger' ? T.dagWindup : A.boomWindup) * slow : A.boomRecover); blade = e.leap === 'crouch'; }
     else if (e.pat === 'lunge') {
       if (e.leap === 'crouch') { st.mode = 'lungeWind'; st.p = left(A.lungeWindup * slow); }
       else if (Math.abs(e.vx) > 1) st.mode = 'lunge';
