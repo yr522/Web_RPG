@@ -17,6 +17,19 @@ export const DIFFICULTIES: Record<Difficulty, { name: string; hp: number; dmg: n
   hard: { name: '하드', hp: 2, dmg: 1.5, exp: 2, gold: 2, extra: true },
 };
 
+/**
+ * 보스별 체력·피해 배수 (보스끼리 배수를 공유하지 않음, 보스마다 따로 조절)
+ * 여기 없는 몬스터는 위 DIFFICULTIES 의 hp·dmg 를 씀. 보스 방의 일반 몬스터 피해도 그 방 보스의 dmg 를 따름
+ */
+export const BOSS_DIFF: Record<string, Record<Difficulty, { hp: number; dmg: number }>> = {
+  guard_boss: { story: { hp: 0.7, dmg: 0.7 }, easy: { hp: 1, dmg: 1 }, normal: { hp: 1.4, dmg: 1.25 }, hard: { hp: 2, dmg: 1.5 } },
+  golem: { story: { hp: 0.7, dmg: 0.7 }, easy: { hp: 1, dmg: 1 }, normal: { hp: 1.4, dmg: 1.25 }, hard: { hp: 2, dmg: 1.5 } },
+  corvus_x: { story: { hp: 0.7, dmg: 0.7 }, easy: { hp: 1, dmg: 1 }, normal: { hp: 1.4, dmg: 1.25 }, hard: { hp: 2, dmg: 1.5 } },
+  graven: { story: { hp: 0.7, dmg: 0.7 }, easy: { hp: 1, dmg: 1 }, normal: { hp: 1.4, dmg: 1.25 }, hard: { hp: 2, dmg: 1.5 } },
+  // 노멀·하드는 마기 실드가 깨진 동안 피해 2배(TRUE_CORVUS.tiredMult)를 감안해 체력을 더 높임
+  true_corvus: { story: { hp: 0.7, dmg: 0.7 }, easy: { hp: 1, dmg: 1 }, normal: { hp: 1.89, dmg: 1.25 }, hard: { hp: 2.7, dmg: 1.5 } },
+};
+
 /** 보스 방에 보스 메뉴가 아닌 길(이야기 포탈 등)로 들어가면 스토리 난이도 */
 export function roomDifficulty(map: string, d?: Difficulty): Difficulty | undefined {
   return d ?? (BOSSES.some(b => b.room === map) ? 'story' : undefined);

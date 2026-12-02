@@ -10,7 +10,7 @@ import { rollOptions } from '../rules/gear';
 import { questDef, type QuestDef } from '../data/quests';
 import { autoReport, isAuto, newlyReady, questReadyText, questState, questsOnGather, questsOnKill, questsOnVisit, readyQuestIds } from '../rules/quests';
 import { checkCond, mapNpcs, mapPickups, mapPortals } from '../rules/story';
-import { DIFFICULTIES, type Difficulty } from '../data/bosses';
+import { DIFFICULTIES, BOSS_DIFF, type Difficulty } from '../data/bosses';
 import { type EliteAffix } from '../data/monsters';
 import { MONSTERS, MONSTER_AI, CORVUS_AI, CROUCH_TOP, GRAVEN_AI, TRUE_CORVUS, corvusAuraRadius, corvusAuraOut, SLIME_AI, SNAIL_AI, SLOW_DEBUFF, CHARGER_AI, FLYER_AI, BEE_GATHER, GOLEM_AI, GOLEM_NORMAL, GOLEM_HARD, BOSS_ORB, ELITE, ELITE_AFFIXES, DUMMY, COIN, ITEM_DROP, expGapMult, type MonsterId } from '../data/monsters';
 import { stepBody, overlaps, JUMP_VELOCITY, GRAVITY, type Bounds, type Solid } from './physics';
@@ -219,7 +219,7 @@ export class World implements SkillWorld {
   private spawnEnemy(mob: MonsterId, x: number, elem: Element | null, y?: number) {
     const def = MONSTERS[mob];
     const sy = y ?? GROUND_Y - def.h;
-    const hpK = this.diff.hp * (mob === 'true_corvus' && this.diff.extra ? TRUE_CORVUS.hpMulExtra : 1);
+    const hpK = this.hpMul(mob);
     const e: Enemy = {
       id: `e${this.nextId++}`, mob, x, y: sy, w: def.w, h: def.h, vx: 0, vy: 0, onGround: false, drop: 0, plat: null,
       elem, elemental: !!def.elemental, maxHp: Math.round(def.hp * hpK), hp: Math.round(def.hp * hpK),
@@ -917,7 +917,7 @@ export class World implements SkillWorld {
     const def = MONSTERS[mob];
     e.x += (e.w - def.w) / 2; e.y += e.h - def.h;
     e.mob = mob; e.w = def.w; e.h = def.h;
-    e.maxHp = e.hp = Math.round(def.hp * this.diff.hp);
+    e.maxHp = e.hp = Math.round(def.hp * this.hpMul(e.mob));
     e.speed = this.range(def.speed); e.leap = 'none'; e.leapCd = this.patternCd(mob);
   }
 
@@ -993,7 +993,7 @@ export class World implements SkillWorld {
     const def = MONSTERS[e.mob];
     e.elite = undefined; e.raged = false;
     e.x += (e.w - def.w) / 2; e.w = def.w; e.h = def.h;
-    e.maxHp = Math.round(def.hp * this.diff.hp);
+    e.maxHp = Math.round(def.hp * this.hpMul(e.mob));
     e.speed = this.range(def.speed);
   }
 
@@ -2204,7 +2204,17 @@ export class World implements SkillWorld {
   private range([a, b]: readonly [number, number]) { return a + this.rng() * (b - a); }
 
   /** 몬스터가 주는 피해에 난이도 배수 */
-  private mobDmg(d: number) { return Math.max(1, Math.round(d * this.diff.dmg)); }
+  /** 몬스터 체력 배수: 보스는 보스별 표(BOSS_DIFF), 나머지는 난이도 공통 */
+  private hpMul(mob: MonsterId) {
+    const b = this.difficulty ? BOSS_DIFF[mob]?.[this.difficulty] : undefined;
+    return b ? b.hp : this.diff.hp;
+  }
+  /** 받는 피해 배수: 방에 있는 보스의 표(BOSS_DIFF), 없으면 난이도 공통 */
+  private dmgMul() {
+    if (this.difficulty) for (const e of this.enemies) { const b = BOSS_DIFF[e.mob]?.[this.difficulty]; if (b) return b.dmg; }
+    return this.diff.dmg;
+  }
+  private mobDmg(d: number) { return Math.max(1, Math.round(d * this.dmgMul())); }
 
   // ===================== 골드 =====================
   /** 큰 금액은 동전 2개로 나눠 튀어나옴 */

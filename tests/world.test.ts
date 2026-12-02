@@ -917,7 +917,7 @@ describe('「(진) 코르버스」 (1장 Q16, 2026-12-01)', () => {
     expect(dmg(0, false) / base).toBeGreaterThan(1.7);
     expect(dmg(0, false) / base).toBeLessThan(2.3);
     expect(dmg(0, true) / base).toBeLessThan(2.3);
-    for (const [diff, k] of [['story', 0.7], ['easy', 1], ['normal', 1.4 * TRUE_CORVUS.hpMulExtra], ['hard', 2 * TRUE_CORVUS.hpMulExtra]] as const) {
+    for (const [diff, k] of [['story', 0.7], ['easy', 1], ['normal', 1.89], ['hard', 2.7]] as const) {
       const w = new World('reservoir', 7, diff);
       const e = w.enemies.find(o => o.mob === 'true_corvus')!;
       expect(e.maxHp).toBe(Math.round(MONSTERS.true_corvus.hp * k));
