@@ -41,7 +41,7 @@ import { SpeechBubble } from './SpeechBubble';
 import { NPC_BUBBLE_RANGE, TALK_NPCS } from '@shared/data/npcs';
 import slimeUrl from '../../../assets/img/sprites/enemies/01_slime/slime.png';
 import honeySlimeUrl from '../../../assets/img/sprites/enemies/03_honeySlime/Honey_slime.png';
-import { BOSS_ORB, CORVUS_AI, GRAVEN_AI, TRUE_CORVUS, ELITE, GOLEM_AI, GOLEM_NORMAL, COIN, COIN_ANIM, COIN_KINDS, MONSTERS, coinKind, type MonsterId } from '@shared/data/monsters';
+import { BOSS_ORB, CORVUS_AI, GRAVEN_AI, TRUE_CORVUS, corvusAuraRadius, ELITE, GOLEM_AI, GOLEM_NORMAL, COIN, COIN_ANIM, COIN_KINDS, MONSTERS, coinKind, type MonsterId } from '@shared/data/monsters';
 import { CORVUS_ART_H, CORVUS_BLADE, CORVUS_PARTS, corvusPose, type CorvusState } from './corvusRig';
 import { GOLEM_ART_H, GOLEM_DEATH_BOOM, GOLEM_DEATH_CRACK, GOLEM_DEATH_TIME, GOLEM_PARTS, golemPose, type GolemState } from './golemRig';
 import coinBronze from '../../../assets/img/icon/coin/bronze_coin.png';
@@ -1188,7 +1188,10 @@ export class GameScene extends Phaser.Scene implements Stage {
       // (진) 코르버스: 몸에 마기 빛, 전설행동 중엔 붉은 오라
       if (e.mob === 'true_corvus' && !e.dead) {
         // 마기 오라: 원형, 단계가 낮을수록 옅음 (탈진 중엔 꺼짐). 안에 있으면 시야가 어두워짐 (비네팅)
-        const lv = e.aura ?? 0, R = TRUE_CORVUS.auraR, ox = e.x + e.w / 2, oy = e.y + e.h / 2;
+        const lv = e.aura ?? 0, Rt = corvusAuraRadius(e.phase, lv), ox = e.x + e.w / 2, oy = e.y + e.h / 2;
+        // 반경은 부드럽게 변함 (2페이즈 전환 때 펼쳐지고, 마기 실드가 줄면 좁아짐)
+        this.auraRad = this.auraRad > 0 ? this.auraRad + (Rt - this.auraRad) * Math.min(1, dt * 3) : Rt;
+        const R = this.auraRad;
         this.auraK += (lv - this.auraK) * Math.min(1, dt * 4);
         // 2페이즈 전환: 오라가 짙은 붉은색으로 변하며 일렁임 (전환 중 0 → 1, 2페이즈는 계속 붉음)
         const trans = e.pat === 'transform', tk = trans ? 1 - Math.max(0, e.phT ?? 0) / TRUE_CORVUS.p2Transform : 0;
@@ -1218,7 +1221,7 @@ export class GameScene extends Phaser.Scene implements Stage {
           if (trans && Math.random() < 0.6) this.fxList.push({ f: { kind: 'flame', x: ox + (Math.random() - 0.5) * R * 1.4, y: GROUND_Y, w: 26, h: 50 + Math.random() * 80, color: tk > 0.5 ? '#c01818' : '#8a40c8', life: 0.5 }, t: 0 });
           const me = this.deps.session.me();
           // 전환 연출 중엔 비네팅을 끔 (변하는 모습이 보이게)
-          if (lv > 0 && !trans && Math.hypot(me.x + me.w / 2 - ox, me.y + me.h / 2 - oy) <= R) vigTarget = lv;
+          if (lv > 0 && !trans && Math.hypot(me.x + me.w / 2 - ox, me.y + me.h / 2 - oy) <= Rt) vigTarget = lv;
         }
         const pulse = 0.25 + 0.15 * Math.sin(this.time.now / 90);
         g.fillStyle(e.pat === 'legend' ? 0xff2020 : 0x7a2ab0, e.pat === 'legend' ? pulse + 0.2 : pulse).fillEllipse(e.x + e.w / 2, e.y + e.h / 2, e.w + 40, e.h + 30);
@@ -1326,6 +1329,17 @@ export class GameScene extends Phaser.Scene implements Stage {
       }
       g.fillStyle(0x2a0a3a).fillCircle(b.x, y, 4);
     }
+    // 코르버스 단검: 날아감·박힘·떨림·돌아옴 (임시 그림)
+    for (const d of world.daggers) {
+      const y = GROUND_Y - (CORVUS_AI.boomTop + CORVUS_AI.boomBottom) / 2, shake = d.st === 'shake' ? Math.sin(this.time.now / 25) * 4 : 0;
+      const owner = world.enemies.find(o => o.id === d.owner);
+      const dir = d.st === 'back' && owner ? ((owner.x + owner.w / 2) >= d.x ? 1 : -1) : d.dir, x = d.x + shake * 0.5, yy = y + shake;
+      const L = 34, tipX = x + dir * L * 0.5;
+      if (d.st === 'shake' || d.st === 'back') { g.fillStyle(0xb060ff, 0.3).fillCircle(x, yy, 22); }
+      g.fillStyle(0xd8d8e8).fillTriangle(tipX, yy, x - dir * L * 0.2, yy - 6, x - dir * L * 0.2, yy + 6);
+      g.fillStyle(0x3a2a4a).fillRect(Math.min(x - dir * L * 0.2, x - dir * L * 0.5), yy - 4, L * 0.3, 8);
+      g.lineStyle(2, 0xf0f0ff).lineBetween(tipX, yy, x - dir * L * 0.2, yy);
+    }
     // (진) 코르버스 마기 기둥: 솟은 뒤 잠깐 남는 검보라 기둥
     for (const pl of world.pillars) {
       const k = pl.t - TRUE_CORVUS.pillarWarn;
@@ -1337,6 +1351,12 @@ export class GameScene extends Phaser.Scene implements Stage {
     }
     // 전설행동 바닥 파동: 붉은 땅 파도
     for (const w of world.shockwaves) {
+      if (w.small) {
+        const h = TRUE_CORVUS.smallH;
+        g.fillStyle(0x8a30c8, 0.6).fillTriangle(w.x, GROUND_Y - h, w.x - w.dir * 120, GROUND_Y, w.x + w.dir * 22, GROUND_Y);
+        g.fillStyle(0xd890ff, 0.9).fillTriangle(w.x, GROUND_Y - h * 0.65, w.x - w.dir * 60, GROUND_Y, w.x + w.dir * 14, GROUND_Y);
+        continue;
+      }
       g.fillStyle(0xc01818, 0.55).fillTriangle(w.x, GROUND_Y - 150, w.x - w.dir * 190, GROUND_Y, w.x + w.dir * 36, GROUND_Y);
       g.fillStyle(0xff3030, 0.85).fillTriangle(w.x, GROUND_Y - 118, w.x - w.dir * 110, GROUND_Y, w.x + w.dir * 26, GROUND_Y);
       g.fillStyle(0xffa060, 0.9).fillTriangle(w.x, GROUND_Y - 70, w.x - w.dir * 50, GROUND_Y, w.x + w.dir * 14, GROUND_Y);
@@ -1591,6 +1611,7 @@ export class GameScene extends Phaser.Scene implements Stage {
 
   /** 마기 오라 안 시야 디버프: 플레이어 둘레만 보이는 어두운 보라 비네팅 (단계 0~3, 낮을수록 약함) */
   private auraK = 0;
+  private auraRad = 0;
   /** 오라 붉은 정도 (0 보라 → 1 짙은 붉은색) */
   private auraRed = 0;
   private vigLv = 0;
@@ -1648,7 +1669,8 @@ export class GameScene extends Phaser.Scene implements Stage {
     else if (e.pat === 'vortex') { st.mode = (e.ph ?? 0) < 2 ? 'pull' : 'cast'; st.p = (e.ph ?? 0) === 0 ? 0 : 1; }
     else if (e.pat === 'legend') st.mode = Math.abs(e.vx) > 1 ? 'walk' : 'cast';
     else if (e.pat === 'slash') { st.mode = e.leap === 'crouch' ? 'slashWind' : 'slashHit'; st.p = left(e.leap === 'crouch' ? A.slashWindup * slow : A.slashRecover); }
-    else if (e.pat === 'boom') { st.mode = e.leap === 'crouch' ? 'boomWind' : 'boomThrow'; st.p = left(e.leap === 'crouch' ? A.boomWindup * slow : A.boomRecover); blade = e.leap === 'crouch'; }
+    else if (e.pat === 'recall') { st.mode = 'pull'; st.p = 0; }
+    else if (e.pat === 'boom' || e.pat === 'dagger') { st.mode = e.leap === 'crouch' ? 'boomWind' : 'boomThrow'; st.p = left(e.leap === 'crouch' ? (e.pat === 'dagger' ? T.dagWindup : A.boomWindup) * slow : A.boomRecover); blade = e.leap === 'crouch'; }
     else if (e.pat === 'lunge') {
       if (e.leap === 'crouch') { st.mode = 'lungeWind'; st.p = left(A.lungeWindup * slow); }
       else if (Math.abs(e.vx) > 1) st.mode = 'lunge';
@@ -1658,6 +1680,12 @@ export class GameScene extends Phaser.Scene implements Stage {
     const sc = e.h / CORVUS_ART_H;
     rig.c.setVisible(!e.hidden).setPosition(e.x + e.w / 2, e.y + e.h + 1 - (e.lift ?? 0)).setScale(sc * (e.dir > 0 ? -1 : 1), sc);
     const draws = corvusPose(st, blade);
+    // 전설행동 뒤 버티는 중: 몸 둘레에 탈진까지 받은 피해만큼 호가 차오름
+    if (isTrue && e.pat === 'legend' && e.ph === 7) {
+      const k = Math.min(1, (e.graceDmg ?? 0) / (e.maxHp * T.tiredHpPct)), ox = e.x + e.w / 2, oy = e.y + e.h / 2, pul = 0.5 + 0.5 * Math.sin(this.time.now / 90);
+      this.combat.lineStyle(3, 0x5a1a1a, 0.6).strokeCircle(ox, oy, 74);
+      if (k > 0) { this.combat.lineStyle(5, 0xff4a30, 0.7 + 0.3 * pul).beginPath().arc(ox, oy, 74, -Math.PI / 2, -Math.PI / 2 + k * Math.PI * 2, false).strokePath(); }
+    }
     // 끌어당기기: 뻗은 손끝에 마기가 모임
     if (st.mode === 'pull') {
       const a = draws.find(d => d.part === 'arm_l');

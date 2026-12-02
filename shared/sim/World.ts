@@ -12,7 +12,7 @@ import { autoReport, isAuto, newlyReady, questReadyText, questState, questsOnGat
 import { checkCond, mapNpcs, mapPickups, mapPortals } from '../rules/story';
 import { DIFFICULTIES, type Difficulty } from '../data/bosses';
 import { type EliteAffix } from '../data/monsters';
-import { MONSTERS, MONSTER_AI, CORVUS_AI, CROUCH_TOP, GRAVEN_AI, TRUE_CORVUS, SLIME_AI, SNAIL_AI, SLOW_DEBUFF, CHARGER_AI, FLYER_AI, BEE_GATHER, GOLEM_AI, GOLEM_NORMAL, GOLEM_HARD, BOSS_ORB, ELITE, ELITE_AFFIXES, DUMMY, COIN, ITEM_DROP, expGapMult, type MonsterId } from '../data/monsters';
+import { MONSTERS, MONSTER_AI, CORVUS_AI, CROUCH_TOP, GRAVEN_AI, TRUE_CORVUS, corvusAuraRadius, corvusAuraOut, SLIME_AI, SNAIL_AI, SLOW_DEBUFF, CHARGER_AI, FLYER_AI, BEE_GATHER, GOLEM_AI, GOLEM_NORMAL, GOLEM_HARD, BOSS_ORB, ELITE, ELITE_AFFIXES, DUMMY, COIN, ITEM_DROP, expGapMult, type MonsterId } from '../data/monsters';
 import { stepBody, overlaps, JUMP_VELOCITY, GRAVITY, type Bounds, type Solid } from './physics';
 import { emptyCommand, type Command, type EntityId, type Fx, type GameEvent } from './types';
 import { deriveStats, type DerivedStats, type SaveData } from './save';
@@ -84,7 +84,9 @@ export class World implements SkillWorld {
   blades: { id: string; owner: string; x: number; dir: 1 | -1; dist: number; max: number; back: boolean; hit: Set<string> }[] = [];
   /** (진) 코르버스 마기 기둥 (t = 예고부터 지난 시간) · 전설행동 바닥 파동 */
   pillars: { x: number; t: number; hit?: Set<string> }[] = [];
-  shockwaves: { x: number; dir: 1 | -1; hit: Set<string> }[] = [];
+  shockwaves: { x: number; dir: 1 | -1; hit: Set<string>; small?: boolean }[] = [];
+  /** 코르버스 단검: fly 날아감 → stuck 벽에 박힘 → shake 떨림(회수 준비) → back 직선으로 돌아옴 */
+  daggers: { id: string; owner: string; x: number; dir: 1 | -1; st: 'fly' | 'stuck' | 'shake' | 'back'; t: number; hit: Set<string> }[] = [];
   /** 그레이븐 깃털 (작은 탄) */
   feathers: { id: string; x: number; y: number; vx: number; vy: number }[] = [];
   /** 그레이븐 폭풍 날갯짓: 바람이 부는 중이면 (그레이븐 자리, 남은 시간). 화면 그리기용 */
@@ -246,6 +248,7 @@ export class World implements SkillWorld {
     this.stepWaves(dt);
     this.stepOrb(dt);
     this.stepBlades(dt);
+    this.stepDaggers(dt);
     this.stepFeathers(dt);
     this.stepPillars(dt);
     this.stepShockwaves(dt);
@@ -680,7 +683,7 @@ export class World implements SkillWorld {
     // (진) 코르버스: 오라 밖에서 때리면 피해 감소 · 2페이즈 마기 실드가 조금씩 깎임 (탈진 중엔 크게)
     if (e.mob === 'true_corvus') {
       const lv = e.aura ?? 0;
-      if (lv > 0 && !this.inCorvusAura(e, p)) base *= 1 - TRUE_CORVUS.auraOut[lv];
+      if (lv > 0 && !this.inCorvusAura(e, p)) base *= 1 - corvusAuraOut(e.phase, lv);
       if ((e.shield ?? 0) > 0) {
         e.shield = Math.max(0, (e.shield ?? 0) - (e.pat === 'tired' ? TRUE_CORVUS.shieldHitTired : TRUE_CORVUS.shieldHit));
         if (e.shield <= 0) this.float(cx(e), e.y - 44, '마기 실드 파괴!', '#c080ff', 22, 1.4);
@@ -689,6 +692,7 @@ export class World implements SkillWorld {
     const m = elemMult(h.elem, e);
     const d = Math.max(1, Math.round(base * m));
     e.hp -= d;
+    if (e.pat === 'legend' && e.ph === 7) e.graceDmg = (e.graceDmg ?? 0) + d;
     const col = h.elem ? ELEMENTS[h.elem].color : '#c8c8e0';
     this.float(cx(e), e.y - 8, `${d}${crit ? '!' : ''}${m !== 1 ? ` ×${m}` : ''}`, col, (m >= 2 ? 24 : m < 1 ? 15 : h.coef >= 2.5 ? 23 : 19) + (crit ? 5 : 0));
     let dealt = d;
@@ -1329,6 +1333,8 @@ export class World implements SkillWorld {
       if (e.pat === 'legend' || e.pat === 'tired' || e.pat === 'pull' || e.pat === 'vortex') { this.trueCorvusSpecial(e, target, dt); return; }
     }
     e.boomT = (e.boomT ?? this.range(A.boomEvery) / 2) - dt;
+    if (isTrue) e.dagT = (e.dagT ?? this.range(T.dagEvery) / 2) - dt;
+    const dg = isTrue ? this.daggers.find(d => d.owner === e.id) : undefined;
     const p2 = isTrue && e.phase === 2;
     const dmg = (d: number) => (p2 ? Math.round(d * T.p2Dmg) : d);
     const wind = (t: number) => (p2 ? t * T.p2Windup : t);
@@ -1342,6 +1348,13 @@ export class World implements SkillWorld {
         // 2페이즈: 양쪽으로
         for (const d of p2 ? [1, -1] as const : [e.dir]) this.blades.push({ id: `b${this.nextId++}`, owner: e.id, x: cx(e), dir: d, dist: 0, max: (this.bounds.r - this.bounds.l) * A.boomRange, back: false, hit: new Set() });
         done(A.boomRecover);
+      } else if (e.pat === 'dagger') {
+        this.daggers.push({ id: `d${this.nextId++}`, owner: e.id, x: cx(e), dir: e.dir, st: 'fly', t: 0, hit: new Set() });
+        done(T.dagRecover);
+      } else if (e.pat === 'recall') {
+        // 손을 뻗은 채 떨던 단검이 직선으로 돌아옴
+        if (dg) { dg.st = 'back'; dg.hit.clear(); }
+        done(T.dagRecover);
       } else if (e.pat === 'lunge') {
         // 준비 시작 때 기억한 자리(붉은 예고)로 점프해서 뛰어듦
         const to = e.lungeX ?? cx(e);
@@ -1378,11 +1391,32 @@ export class World implements SkillWorld {
     }
     if (target && Math.abs(dx) > MONSTER_AI.chaseDeadZone) e.dir = dx > 0 ? 1 : -1;
     e.vx = target && Math.abs(dx) > A.slashRange * 0.6 ? e.dir * e.speed : 0;
+    // 박힌 단검 회수가 다른 패턴보다 먼저 (진행 중인 동작이 끝난 뒤)
+    if (dg && dg.st === 'stuck' && dg.t >= T.dagStay && e.onGround) {
+      e.vx = 0; e.dir = dg.x >= cx(e) ? 1 : -1;
+      e.pat = 'recall'; e.leap = 'crouch'; e.leapT = T.dagRecallWindup; dg.st = 'shake';
+      this.float(cx(e), e.y - 20, '!', '#c080ff', 26, T.dagRecallWindup);
+      return;
+    }
     if (!target || e.leapCd > 0 || !e.onGround) return;
     const near = Math.abs(dx) < A.slashRange + e.w / 2;
+    // 단검이 나가 있는 동안은 휘두르기만
+    if (dg && !near) return;
     e.vx = 0;
+    if (dg) {
+      e.leap = 'crouch'; e.pat = 'slash'; e.leapT = wind(A.slashWindup);
+      this.warn2(this.corvusArea(e, A.slashW, A.slashH), e.leapT, '#c040ff');
+      return;
+    }
     // 2페이즈: 전설행동 → 끌어당기기(멀 때, 드물게) → 기존 패턴
     if (p2 && (e.legendT ?? 0) <= 0) { this.startLegend(e); return; }
+    if (isTrue && this.diff.extra && (e.dagT ?? 0) <= 0) {
+      e.dagT = this.range(T.dagEvery);
+      e.pat = 'dagger'; e.leap = 'crouch'; e.leapT = wind(T.dagWindup);
+      const len = (this.bounds.r - this.bounds.l) * A.boomRange * 2;
+      this.warn2({ x: e.dir > 0 ? cx(e) : cx(e) - len, y: GROUND_Y - A.boomTop, w: len, h: A.boomTop - A.boomBottom }, e.leapT, '#c040ff');
+      return;
+    }
     if (p2 && this.diff.extra && (e.vortexT ?? 0) <= 0) {
       e.pat = 'vortex'; e.ph = 0; e.phT = T.vortexWindup; e.leap = 'crouch'; e.vortexT = this.range(T.vortexEvery);
       this.float(cx(e), e.y - 20, '!!', '#c080ff', 28, T.vortexWindup);
@@ -1421,7 +1455,7 @@ export class World implements SkillWorld {
 
   /** 이 플레이어가 코르버스 오라 안에 있는지 (원형) */
   private inCorvusAura(e: Enemy, p: PlayerState) {
-    return Math.hypot(cx(p) - cx(e), cy(p) - cy(e)) <= TRUE_CORVUS.auraR;
+    return Math.hypot(cx(p) - cx(e), cy(p) - cy(e)) <= corvusAuraRadius(e.phase, e.aura ?? 0);
   }
 
   /** 대흡입 마지막 범위 공격: 코르버스 앞(1)·뒤(-1) 각각 */
@@ -1447,7 +1481,7 @@ export class World implements SkillWorld {
     const T = TRUE_CORVUS;
     e.pat = 'transform'; e.ph = 0; e.phT = T.p2Transform; e.leap = 'none'; e.vx = 0; e.stabs = 0;
     e.lockHp = e.hp;
-    this.blades = [];
+    this.blades = []; this.daggers = [];
     this.warns = this.warns.filter(w => !w.boss);
     this.events.push({ type: 'shake', amount: 6 });
     this.float(cx(e), e.y - 30, '!!', '#ff3030', 32, 1.5);
@@ -1472,7 +1506,7 @@ export class World implements SkillWorld {
     e.phase = 2; e.speed *= T.p2Speed; e.shield = 1;
     e.pat = undefined; e.leap = 'none'; e.vx = 0; e.stabs = 0;
     e.pillarT = this.range(T.pillarEvery); e.pullT = this.range(T.pullCd) / 2; e.vortexT = this.range(T.vortexEvery) / 2; e.legendT = T.legendFirst; e.volleyT = T.volleyEvery / 2; e.legends = 0;
-    this.blades = [];
+    this.blades = []; this.daggers = [];
     this.warns = this.warns.filter(w => !w.boss);
     if (this.storyCoop()) this.events.push({ type: 'cutscene', id: 'c1_true_p2' });
     else { this.float(cx(e), e.y - 30, '!!', '#ff4050', 32, 1.2); this.events.push({ type: 'shake', amount: 12 }); }
@@ -1501,10 +1535,10 @@ export class World implements SkillWorld {
     let healBoss = false;
     for (const p of this.players.values()) {
       const lv = boss?.aura ?? 0;
-      const inside = !!boss && lv > 0 && cutMax > 0 && p.downT <= 0 && this.inCorvusAura(boss, p);
+      const inside = !!boss && boss.phase === 2 && lv > 0 && cutMax > 0 && p.downT <= 0 && this.inCorvusAura(boss, p);
       const hard = this.difficulty === 'hard' ? R.hard : undefined;
-      if (inside) p.rot = Math.min(R.stackMax, p.rot + R.gain[lv] * (hard?.gainMul ?? 1) * dt);
-      else p.rot = Math.max(0, p.rot - (boss?.pat === 'tired' ? R.decayTired : hard?.decay ?? R.decay) * dt);
+      if (inside) p.rot = Math.min(R.stackMax, p.rot + R.gain[lv] * R.gainMul * dt);
+      else p.rot = Math.max(0, p.rot - (boss?.pat === 'tired' ? R.decayTired : R.decay) * dt);
       if (hard && boss && Math.floor(p.rot) >= R.stackMax) healBoss = true;
       p.hpCut = cutMax * Math.floor(p.rot) / R.stackMax;
       if (p.hpCut > 0 && p.downT <= 0) p.hp = Math.min(p.hp, Math.max(1, Math.round(p.stats.maxHp * (1 - p.hpCut))));
@@ -1535,8 +1569,10 @@ export class World implements SkillWorld {
       for (const p of this.players.values()) {
         if (p.data.riding || p.downT > 0 || !overlaps(p, area) || (p.invT > 0 && !p.touchInv) || (p.action && p.action.inv)) continue;
         pl.hit.add(p.id);
-        this.hurtPlayer(p, Math.round(p.stats.maxHp * T.pillarHpPct), Math.sign(cx(p) - pl.x) || 1, true);
-        p.vy = T.pillarLift; p.onGround = false; p.vx *= 0.3;
+        // 노멀부터 최대 HP 비율 피해, 스토리·이지는 일반 공격처럼 고정 피해 (방어력·난이도 배율 적용)
+        if (this.diff.extra) this.hurtPlayer(p, Math.round(p.stats.maxHp * T.pillarHpPct), Math.sign(cx(p) - pl.x) || 1, true);
+        else this.hurtPlayer(p, this.mobDmg(T.pillarDmg), Math.sign(cx(p) - pl.x) || 1);
+        p.vy = T.pillarLift; p.gravMul = T.pillarGrav; p.onGround = false; p.vx *= 0.3;
       }
     }
     this.pillars = this.pillars.filter(pl => pl.t < T.pillarWarn + T.pillarStay);
@@ -1662,9 +1698,26 @@ export class World implements SkillWorld {
       const waves = this.diff.extra ? T.legendWavesExtra : T.legendWaves;
       this.warn2({ x: e.dir > 0 ? cx(e) : this.bounds.l, y: GROUND_Y - T.legendBand, w: e.dir > 0 ? this.bounds.r - cx(e) : cx(e) - this.bounds.l, h: T.legendBand }, T.legendWindup + T.legendRaise + (waves - 1) * T.legendGap + 0.2, '#ff2020');
       e.ph = 1; e.phT = T.legendWindup; e.leap = 'none'; e.hitN = 0;
+      // 노멀부터: 대기 동안 예고 없는 작은 파동이 불규칙하게 (큰 파동이 나오기 전에 모두 지나감)
+      if (this.diff.extra) {
+        const at: number[] = [];
+        let t = this.range(T.smallFirst);
+        for (let i = this.rng() < 0.5 ? 3 : 2; i > 0 && t <= T.smallEnd; i--) { at.push(t); t += this.range(T.smallGap); }
+        e.smallAt = at;
+      }
       return;
     }
     e.vx = 0;
+    if (e.ph === 1 && e.smallAt?.length) {
+      const clock = T.legendWindup - e.phT;
+      while (e.smallAt.length && e.smallAt[0] <= clock) {
+        e.smallAt.shift();
+        // 코르버스 쪽에서 나가거나 반대쪽 벽에서 옴
+        const fromMe = this.rng() < 0.5;
+        this.shockwaves.push(fromMe ? { x: cx(e) + e.dir * 30, dir: e.dir, hit: new Set(), small: true }
+          : { x: e.dir > 0 ? this.bounds.r : this.bounds.l, dir: (e.dir > 0 ? -1 : 1) as 1 | -1, hit: new Set(), small: true });
+      }
+    }
     if ((e.ph === 1 || e.ph === 3) && e.phT <= 0) { e.ph = 2; e.phT = T.legendRaise; e.leap = 'crouch'; return; }
     if (e.ph === 2 && e.phT <= 0) {
       // 내려찍기: 바닥 파동이 전방으로 퍼짐
@@ -1682,8 +1735,21 @@ export class World implements SkillWorld {
       // 가운데로 달려오다 지쳐 주저앉음 (극딜 타이밍)
       const d = mid - cx(e);
       if (Math.abs(d) > 20) { e.dir = d > 0 ? 1 : -1; e.vx = e.dir * T.legendRun * 0.8; e.leap = 'none'; return; }
+      // 스토리는 확정 탈진, 이지부터는 유예 동안 일정 피해를 줘야 탈진
+      if (this.difficulty && this.difficulty !== 'story') { e.ph = 7; e.phT = T.tiredGrace; e.graceDmg = 0; e.leap = 'none'; e.vx = 0; this.fx({ kind: 'ring', x: cx(e), y: cy(e), color: '#ff3030', r0: 10, r1: 90, life: 0.4 }); return; }
       e.pat = 'tired'; e.ph = 0; e.phT = T.legendTired; e.leap = 'crouch';
       this.float(cx(e), e.y - 20, '…', '#d0d0d0', 26, 1.2);
+    }
+    // 유예: 가운데에서 마기를 모으며 버팀. 일정 피해를 받으면 탈진, 시간이 지나면 탈진 없이 다시 패턴
+    if (e.ph === 7) {
+      e.vx = 0;
+      if ((e.graceDmg ?? 0) >= e.maxHp * T.tiredHpPct) {
+        e.pat = 'tired'; e.ph = 0; e.phT = T.legendTired; e.leap = 'crouch';
+        this.events.push({ type: 'shake', amount: 8 });
+        this.float(cx(e), e.y - 20, '…', '#d0d0d0', 26, 1.2);
+      } else if (e.phT <= 0) {
+        e.pat = undefined; e.ph = 0; e.leap = 'none'; e.leapCd = this.range(CORVUS_AI.every);
+      }
     }
     void target;
   }
@@ -1693,14 +1759,22 @@ export class World implements SkillWorld {
     const T = TRUE_CORVUS;
     for (const w of this.shockwaves) {
       const prev = w.x;
-      w.x += w.dir * T.legendWaveSpeed * dt;
-      this.fx({ kind: 'flame', x: Math.min(prev, w.x) - 10, y: GROUND_Y, w: Math.abs(w.x - prev) + 20, h: 100, color: '#ff3030', life: 0.4 });
+      w.x += w.dir * (w.small ? T.smallSpeed : T.legendWaveSpeed) * dt;
+      this.fx({ kind: 'flame', x: Math.min(prev, w.x) - 10, y: GROUND_Y, w: Math.abs(w.x - prev) + 20, h: w.small ? T.smallH + 10 : 100, color: w.small ? '#c060ff' : '#ff3030', life: 0.4 });
       for (const p of this.players.values()) {
-        const grounded = p.onGround && p.y + p.h >= GROUND_Y - 2;
+        // 작은 파동은 땅에서 smallH 안만 (살짝만 떠도 피함), 큰 파동은 땅에 있으면
+        const grounded = w.small ? p.y + p.h >= GROUND_Y - T.smallH : p.onGround && p.y + p.h >= GROUND_Y - 2;
         if (w.hit.has(p.id) || !grounded || p.data.riding || p.downT > 0 || (p.invT > 0 && !p.touchInv) || (p.action && p.action.inv)) continue;
         const px = cx(p);
         if ((px - prev) * w.dir < -p.w / 2 || (px - w.x) * w.dir > p.w / 2) continue;
         w.hit.add(p.id);
+        if (w.small) { this.hurtPlayer(p, this.mobDmg(Math.round(T.smallDmg * T.p2Dmg)), w.dir); continue; }
+        // 노멀부터 즉사 (받아내기·슈퍼아머로도 못 버팀, 점프로 피함)
+        if (this.diff.extra) {
+          this.float(cx(p), p.y - 10, `-${Math.ceil(p.hp)}`, '#ff3030', 26, 1.2);
+          p.hp = 0; p.action = null;
+          continue;
+        }
         this.hurtPlayer(p, Math.round(p.stats.maxHp * T.legendHpPct), w.dir, true);
         // 기절한 채 두 번째 파동까지 맞지 않게 (한 번 맞으면 그 전설행동은 끝)
         p.action = null; p.stunT = Math.max(p.stunT, T.legendStun); p.invT = Math.max(p.invT, T.legendGap * 2 + 0.4);
@@ -1855,6 +1929,40 @@ export class World implements SkillWorld {
       }
     }
     this.blades = this.blades.filter(b => b.dist >= 0);
+  }
+
+  /** 코르버스 단검: 날아가 벽에 박힘(날아갈 때만 피해) → 회수 때 직선으로 돌아오며 피해. 높이는 부메랑과 같음 */
+  private stepDaggers(dt: number) {
+    const T = TRUE_CORVUS, A = CORVUS_AI;
+    for (const d of this.daggers) {
+      const owner = this.enemies.find(o => o.id === d.owner && !o.dead);
+      if (!owner) { d.t = -1; continue; }
+      if (d.st === 'stuck' || d.st === 'shake') { d.t += dt; continue; }
+      const step = (d.st === 'fly' ? T.dagSpeed : T.dagBackSpeed) * dt;
+      let dir: number = d.dir;
+      if (d.st === 'fly') {
+        d.x += d.dir * step;
+        if (d.x <= this.bounds.l || d.x >= this.bounds.r) {
+          d.x = Math.max(this.bounds.l, Math.min(this.bounds.r, d.x)); d.st = 'stuck'; d.t = 0;
+          this.events.push({ type: 'shake', amount: 4 });
+          this.fx({ kind: 'ring', x: d.x, y: GROUND_Y - (A.boomTop + A.boomBottom) / 2, color: '#d8d8e8', r0: 6, r1: 40, life: 0.25 });
+        }
+      } else {
+        const diff = cx(owner) - d.x;
+        dir = Math.sign(diff) || 1;
+        if (Math.abs(diff) <= step + 10) { d.t = -1; continue; }
+        d.x += dir * step;
+      }
+      const box = { x: d.x - T.dagSize, y: GROUND_Y - A.boomTop, w: T.dagSize * 2, h: A.boomTop - A.boomBottom };
+      for (const p of this.players.values()) {
+        if (d.hit.has(p.id) || (p.invT > 0 && !p.touchInv) || (p.action && p.action.inv)) continue;
+        const body = p.crouch ? { x: p.x, y: p.y + p.h * CROUCH_TOP, w: p.w, h: p.h * (1 - CROUCH_TOP) } : p;
+        if (!overlaps(body, box)) continue;
+        d.hit.add(p.id);
+        this.hurtPlayer(p, this.mobDmg(T.dagDmg), dir);
+      }
+    }
+    this.daggers = this.daggers.filter(d => d.t >= 0);
   }
 
   /** 골렘 전방 내려치기: 앞쪽 범위 안 플레이어에게 피해 */

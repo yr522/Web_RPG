@@ -289,7 +289,7 @@ export const CORVUS_AI = {
  * 1페이즈: 그대로, 단 달려들기는 3연타 (lungeHits 번, lungeGap 초 간격으로 찌름 → 공격 중인 시간이 길어 오히려 쉬움)
  * HP 가 p2At 아래로 처음 내려가면 2페이즈 (이야기로 처음 깰 때는 컷신 c1_true_p2). 이동 속도 × p2Speed
  * 2페이즈:
- *  ① 마기 기둥: 패턴과 따로 pillarEvery 초마다 pillarN 개 랜덤 자리, 예고 pillarWarn 뒤 솟는 순간(일발형, pillarStay 초 남았다 사라짐) 그 자리에 있으면 (폭 pillarW) 공중으로 코르버스 키 높이쯤 날아감 + 최대 HP × pillarHpPct
+ *  ① 마기 기둥: 패턴과 따로 pillarEvery 초마다 pillarN 개 랜덤 자리, 예고 pillarWarn 뒤 솟는 순간(일발형, pillarStay 초 남았다 사라짐) 그 자리에 있으면 (폭 pillarW) 물기둥처럼 천장 쪽으로 던져짐 (pillarLift, 중력 pillarGrav 배라 빨리 솟고 빨리 떨어짐) + 최대 HP × pillarHpPct
  *  ② 끌어당기기: 플레이어가 pullFrom 보다 멀면 (쿨 pullCd) 손짓 예고 pullWindup → 코앞까지 끌어당김, 피해 없음
  *  ③ 휘두르기·달려들기·부메랑 강화 (예고 × p2Windup, 피해 × p2Dmg, 부메랑은 양쪽으로)
  *  ④ 전설행동 「(이름 없음)」: legendEvery 초마다. 붉은 오라 → 맵 왼쪽·오른쪽 끝으로 달려감 → 전방 맵 전체 바닥 예고 → 팔 들고(legendRaise) 내려찍기 2번 (간격 legendGap),
@@ -301,29 +301,39 @@ export const CORVUS_AI = {
 export const TRUE_CORVUS = {
   lungeHits: 3, lungeGap: 0.32,
   p2At: 0.5, p2Speed: 0.6, p2Windup: 0.8, p2Dmg: 1.25,
-  pillarEvery: [2.5, 4] as const, pillarN: [1, 2] as const, pillarWarn: 0.9, pillarW: 84, pillarStay: 0.45, pillarHpPct: 0.3, pillarLift: -670,
+  pillarEvery: [2.5, 4] as const, pillarN: [1, 2] as const, pillarWarn: 0.9, pillarW: 84, pillarStay: 0.45, pillarHpPct: 0.3, pillarDmg: 70, pillarLift: -2150, pillarGrav: 3,
   pullFrom: 340, pullCd: [8, 11] as const, pullWindup: 1.1, pullStop: 70,
   /** 끌어당기기: 손을 뻗고 떨다가(pullWindup) → pullDrag 초 동안 점점 빨리 끌려감 (px/s: 시작도 플레이어 걷는 속도(260)보다 빨라서 반대로 걸어도 끌려가고, 끝으로 갈수록 빨려듦) */
   pullDrag: 1.8, pullV0: 280, pullV1: 900,
   /** 1페이즈 → 2페이즈 전환 연출: 무적으로 마기가 일렁이며 오라가 붉게 변하는 시간 (초) */
   p2Transform: 3.6,
-  legendFirst: 6, legendEvery: [24, 30] as const, legendRun: 520, legendWindup: 2.2, legendRaise: 0.8, legendGap: 1.8,
+  legendFirst: 10, legendEvery: [32, 40] as const, legendRun: 520, legendWindup: 2.2, legendRaise: 0.8, legendGap: 1.8,
   /** 전설행동 시작: 허공에 떠올랐다가(legendFloat 초, legendLift px) 텔레포트하듯 맵 양 끝 중 랜덤 한쪽으로 */
   legendFloat: 1.0, legendLift: 50,
+  /** 탈진 조건 (이지부터, 스토리는 확정 탈진): 마지막 파동 뒤 가운데에서 버티는 유예 tiredGrace 초 동안 최대 HP 의 tiredHpPct 이상 피해를 주면 탈진(legendTired), 못 주면 탈진 없이 다시 패턴 */
+  tiredGrace: 6, tiredHpPct: 0.03,
   legendWaveSpeed: 900, legendHpPct: 0.45, legendStun: 2, legendTired: 7,
   /** 전설행동 내려찍기 횟수 (노멀부터 3번, 그 아래는 2번) */
   legendWaves: 2, legendWavesExtra: 3, legendBand: 40,
   /** 마기 오라 (원형, 반지름 auraR): 안 = 시야 디버프(비네팅), 밖 = 내가 주는 피해 감소 (단계별 auraOut[단계]). 1페이즈는 3단계 고정, 2페이즈는 마기 실드 남은 양으로 3·2·1단계 (0이면 해제), 탈진 중엔 꺼짐 */
   auraR: 340, auraOut: [0, 0.2, 0.35, 0.5] as const,
+  /** 2페이즈 오라 단계별 반경 (3단계 = 마기 실드 가득 = 넓음, 약해질수록 좁아져 안으로 들어가야 딜이 됨) · 1페이즈는 반경 auraP1.r, 밖 피해 감소 auraP1.out, 침식 없음 */
+  auraRs: [0, 190, 260, 340] as const, auraP1: { r: 170, out: 0.3 },
   /** 마기 침식 (노멀부터, 오라 안): 오라 안에 있으면 초당 gain[오라 단계] 중첩이 쌓임 (최대 stackMax), 오라 밖이면 초당 decay 줄어듦 (코르버스가 탈진한 동안은 어디서든 decayTired). 가득 쌓이면 최대 HP 가 maxCut 만큼 줄어듦 (단계와 상관없이 같음, 중첩 비례) */
-  hpRot: { stackMax: 20, gain: [0, 1, 2, 3] as const, decay: 2, decayTired: 6, maxCut: { normal: 0.3, hard: 0.5 } as Partial<Record<string, number>>,
-    /** 하드 전용: 쌓이는 속도는 느리고(gainMul) 풀리는 속도는 빠르며(decay), 20중첩이 되면 코르버스가 초당 최대 HP healPct 만큼 자힐 → 오락가락하며 20중첩을 막아야 함 */
-    hard: { gainMul: 0.6, decay: 4, healPct: 0.004 } },
+  hpRot: { stackMax: 20, gain: [0, 3, 2, 1] as const, gainMul: 0.6, decay: 4, decayTired: 6, maxCut: { normal: 0.3, hard: 0.5 } as Partial<Record<string, number>>,
+    /** 하드 전용: 20중첩이 되면 코르버스가 초당 최대 HP healPct 만큼 자힐 → 오락가락하며 20중첩을 막아야 함 (쌓임 gainMul·풀림 decay 는 노멀과 같음) */
+    hard: { healPct: 0.004 } },
   /** 마기 실드 (2페이즈부터): 내 공격 1번당 줄어드는 양 (0~1), 탈진 중엔 shieldHitTired. 다음 전설행동 시작 때 가득 참 */
   shieldHit: 0.012, shieldHitTired: 0.1,
   /** 대흡입 (노멀부터 새 패턴, 끌어당기기와 별개): 손 뻗어 떨기(vortexWindup) → vortexDrag 초 동안 길게 점점 빨려듦 (vortexV0 → vortexV1 px/s, 코앞 pullStop 까지) →
    *  빠져나갈 틈 vortexGap 초 (앞·뒤 예고) → 코르버스 앞뒤로 각 vortexW × vortexH 범위 공격 (점프·이동으로 피함). 쿨 vortexEvery 초 */
   vortexEvery: [18, 24] as const, vortexWindup: 1.2, vortexDrag: 3.2, vortexV0: 200, vortexV1: 640, vortexGap: 1.0, vortexW: 190, vortexH: 100, vortexDmg: 70,
+  /** 전설행동 작은 파동 (노멀부터): 대기(legendWindup) 동안 예고 없이 불규칙하게 smallN 번, 큰 파동보다 빠르고(smallSpeed) 낮음 (땅에서 smallH 안이면 맞음, 점프로 피함, 일반 피해 smallDmg).
+   *  첫 파동 smallFirst 초 뒤, 그다음부터 smallGap 초 간격 (한 번 점프로 둘 다 못 넘는 일 없게 간격 ≥ 점프 시간), smallEnd 초 안에 끝 (큰 파동과 겹치지 않음) */
+  smallN: [2, 3] as const, smallSpeed: 1300, smallH: 44, smallDmg: 60, smallFirst: [0.3, 0.7] as const, smallGap: [0.85, 1.3] as const, smallEnd: 2.15,
+  /** 단검 던지기 (노멀부터 새 패턴, 칼날 부메랑과 별개): 준비 dagWindup(부메랑처럼 가로 예고) → 바라보는 쪽으로 단검 1개 dagSpeed 로 날아가 벽에 박힘 (날아갈 때만 피해 dagDmg, 높이는 부메랑과 같음) →
+   *  박힌 채 dagStay 초 뒤 코르버스가 손을 뻗어(dagRecallWindup, 단검이 떨림) 회수: 직선으로 dagBackSpeed 로 돌아오며 맞으면 dagDmg. 회수 전까지 코르버스는 휘두르기만 씀. 쿨 dagEvery 초 */
+  dagEvery: [13, 17] as const, dagWindup: 0.8, dagSpeed: 820, dagSize: 14, dagDmg: 54, dagRecover: 0.35, dagStay: 2.6, dagRecallWindup: 1.0, dagBackSpeed: 1100,
   volleyEvery: 15, volleyRoot: 2, volleyDmg: 600, cutStagger: 2.5,
 };
 
@@ -369,3 +379,11 @@ export const ITEM_DROP = {
   /** 인벤토리에서 버린 물건: 이 시간(초) 동안 아무도 못 주움 (붉은 틴트) */
   lock: 2,
 };
+
+/** (진) 코르버스 오라 반경·밖 피해 감소 (1페이즈는 고정, 2페이즈는 단계별) */
+export function corvusAuraRadius(phase: number | undefined, lv: number) {
+  return (phase ?? 1) < 2 ? TRUE_CORVUS.auraP1.r : TRUE_CORVUS.auraRs[lv] ?? 0;
+}
+export function corvusAuraOut(phase: number | undefined, lv: number) {
+  return (phase ?? 1) < 2 ? TRUE_CORVUS.auraP1.out : TRUE_CORVUS.auraOut[lv] ?? 0;
+}
