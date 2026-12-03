@@ -165,6 +165,8 @@ export class GameScene extends Phaser.Scene implements Stage {
   private fx!: Phaser.GameObjects.Graphics;
   private overlay!: Phaser.GameObjects.Graphics;
   private mapLayer!: Phaser.GameObjects.Container;
+  /** 바닥에서 도는 마법진 (maps.ts 의 circle) */
+  private floorCircle: Phaser.GameObjects.Image | null = null;
   /** 배경 그림 없는 맵의 맵 밖 검정 */
   private edgeMask: Phaser.GameObjects.Graphics | null = null;
   private player!: PlayerAvatar;
@@ -399,7 +401,19 @@ export class GameScene extends Phaser.Scene implements Stage {
       eg.fillStyle(0x0c1420).fillRect(-EDGE, top - EDGE, EDGE, GROUND_Y - top + EDGE).fillRect(map.width, top - EDGE, EDGE, GROUND_Y - top + EDGE);
       // 땅도 그림 뒤에 (그림이 땅 아래까지 그려져 있으면 그림이 보이고, 그림이 끝난 아래는 땅 색)
       for (const p of world.solids) if (p.ground) eg.fillStyle(0x2b2a3f).fillRect(-EDGE, p.y, map.width + EDGE * 2, p.h);
-      this.mapLayer.add(this.add.image(0, top, `bg:${map.bg.img}`).setOrigin(0, 0).setScale((GROUND_Y - top) / map.bg.groundY));
+      // 맵 가운데에 놓고, 그림이 맵보다 좁으면 좌우로 뒤집어 이어 붙임 (긴 맵)
+      const key = `bg:${map.bg.img}`, sc = (GROUND_Y - top) / map.bg.groundY;
+      const w = this.textures.get(key).getSourceImage().width * sc, mid = (map.width - w) / 2;
+      const side = Math.max(0, Math.ceil((mid - 1) / w));
+      for (let i = -side; i <= side; i++)
+        this.mapLayer.add(this.add.image(mid + i * w, top, key).setOrigin(0, 0).setScale(sc).setFlipX(i % 2 !== 0));
+    }
+    // 바닥에서 도는 마법진 (옆에서 본 것처럼 납작하게 누른 틀 안에서 돌림)
+    this.floorCircle = null;
+    if (map.circle) {
+      const c = map.circle;
+      this.floorCircle = this.add.image(0, 0, vfxKey('magic_circle'), 0).setTint(c.color).setDisplaySize(c.size, c.size);
+      this.mapLayer.add(this.add.container(c.x, GROUND_Y, [this.floorCircle]).setScale(1, c.squash));
     }
     const g = this.add.graphics();
     this.mapLayer.add(g);
@@ -2498,6 +2512,7 @@ export class GameScene extends Phaser.Scene implements Stage {
 
   private drawPortals() {
     const g = this.fx, t = this.time.now / 1000;
+    this.floorCircle?.setRotation(t * 0.35);
     g.clear();
     for (const p of mapPortals(this.deps.session.save, this.deps.session.world.mapId, this.deps.session.world.cleared)) {
       const py = (p.y ?? GROUND_Y) - 48;
