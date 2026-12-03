@@ -1,9 +1,10 @@
 // 코덱스(ChatGPT 로그인)로 그림을 뽑아 assets/ 에 저장한다.
-//   node tools/art/gen.mjs <bg|portrait|monster> <저장 경로.png> "<무엇을 그릴지>" [--ref 그림.png] [--force]
+//   node tools/art/gen.mjs <bg|portrait|monster> <저장 경로.png> "<무엇을 그릴지>" --for "<용도>" [--ref 그림.png] [--force]
+// 보낸 프롬프트는 document/이미지_프롬프트_기록.txt 에 쌓인다
 // 배경의 땅 줄이 어긋나면, 뽑아 둔 원본으로 다시 맞춘다 (새로 안 뽑음):
 //   node tools/art/gen.mjs bg <저장 경로.png> --raw <원본.png> --ground <원본에서 땅 줄 y> --force
 import { spawnSync } from 'node:child_process';
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { appendFileSync, copyFileSync,existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -22,6 +23,7 @@ const { values: opt, positionals: rawPositionals } = parseArgs({
     raw: { type: 'string' },
     ground: { type: 'string' },
     width: { type: 'string' },
+    for: { type: 'string' },
     force: { type: 'boolean' },
   },
 });
@@ -47,6 +49,10 @@ function generate() {
   const prompt = spec.prompt
     .replace('{ref}', () => (refs.length ? spec.refPrompt ?? '' : ''))
     .replace('{subject}', () => subject);
+  // 유저용 기록: 보낸 프롬프트 전문 (정리 안 하고 쌓기만)
+  const today = new Date().toLocaleDateString('sv-SE');
+  appendFileSync(join(root, 'document/이미지_프롬프트_기록.txt'),
+    `- ${today}\n- ${opt.for ?? `${kind} → ${out}`}\n- "${prompt}"\n\n---\n\n`);
   const request = `Use the built-in image generation tool to create exactly one image from the request below, then stop. Do not write or edit any files.\n\n${prompt}\n`;
   const args = [...codex[1], 'exec', '--skip-git-repo-check', '-s', 'read-only', '-C', work,
     ...refs.flatMap(r => ['-i', r]), '-'];
