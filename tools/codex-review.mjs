@@ -14,6 +14,8 @@ const git = spawnSync('git', ['diff', `${base}...HEAD`, '--', '.', ':!package-lo
 if (git.status !== 0) { console.error(git.stderr); process.exit(1); }
 const diff = git.stdout.length > MAX_DIFF ? `${git.stdout.slice(0, MAX_DIFF)}\n(이하 생략)` : git.stdout;
 
+if (git.stdout.length > MAX_DIFF) console.log(`주의: diff 가 길어 앞 ${MAX_DIFF}자만 검토함 (전체 ${git.stdout.length}자)`);
+
 const request = `2인 개발 웹게임 RPG의 변경 사항을 한 번 검토해줘. 파일은 고치지 말고, 아래에 붙인 내용만 보고 답해.
 1) "임의로 정한 것" 하나하나: 괜찮은지 / 바꾸면 좋은지와 이유 한 줄
 2) diff 에서 실제로 문제가 되는 버그 (확실한 것만, 최대 5개)
