@@ -13,7 +13,7 @@ import { autoReport, isAuto, newlyReady, questReadyText, questState, questsOnGat
 import { checkCond, mapNpcs, mapPickups, mapPortals } from '../rules/story';
 import { DIFFICULTIES, BOSS_DIFF, type Difficulty } from '../data/bosses';
 import { type EliteAffix } from '../data/monsters';
-import { MONSTERS, MONSTER_AI, CORVUS_AI, CROUCH_TOP, GRAVEN_AI, TRUE_CORVUS, CORVUS_HARD, CORVUS_STORY, corvusAuraRadius, corvusAuraOut, SLIME_AI, SNAIL_AI, SLOW_DEBUFF, CHARGER_AI, FLYER_AI, BEE_GATHER, GOLEM_AI, GOLEM_NORMAL, GOLEM_HARD, BOSS_ORB, ELITE, ELITE_AFFIXES, DUMMY, COIN, ITEM_DROP, expGapMult, type MonsterId } from '../data/monsters';
+import { MONSTERS, MONSTER_AI, CORVUS_AI, CROUCH_TOP, GRAVEN_AI, TRUE_CORVUS, CORVUS_HARD, CORVUS_STORY, CORVUS_NORMAL, corvusAuraRadius, corvusAuraOut, SLIME_AI, SNAIL_AI, SLOW_DEBUFF, CHARGER_AI, FLYER_AI, BEE_GATHER, GOLEM_AI, GOLEM_NORMAL, GOLEM_HARD, BOSS_ORB, ELITE, ELITE_AFFIXES, DUMMY, COIN, ITEM_DROP, expGapMult, type MonsterId } from '../data/monsters';
 import { stepBody, overlaps, JUMP_VELOCITY, GRAVITY, type Bounds, type Solid } from './physics';
 import { emptyCommand, type Command, type EntityId, type Fx, type GameEvent } from './types';
 import { deriveStats, type DerivedStats, type SaveData } from './save';
@@ -715,7 +715,7 @@ export class World implements SkillWorld {
     // (진) 코르버스: 오라 밖에서 때리면 피해 감소 · 2페이즈 마기 실드가 조금씩 깎임 (탈진 중엔 크게)
     if (e.mob === 'true_corvus') {
       const lv = e.aura ?? 0;
-      if (lv > 0 && !this.inCorvusAura(e, p)) base *= 1 - (this.storyCorvus ? CORVUS_STORY.auraOut : corvusAuraOut(e.phase, lv));
+      if (lv > 0 && !this.inCorvusAura(e, p)) base *= 1 - (this.storyCorvus ? CORVUS_STORY.auraOut : corvusAuraOut(e.phase, lv, this.normalCorvus));
       if ((e.shield ?? 0) > 0) {
         const S = this.storyCorvus ? CORVUS_STORY.shield : this.hardCorvus ? (this.difficulty === 'hard_lite' ? CORVUS_HARD.shield.lite : CORVUS_HARD.shield) : { hit: TRUE_CORVUS.shieldHit, hitTired: TRUE_CORVUS.shieldHitTired };
         e.shield = Math.max(0, (e.shield ?? 0) - (e.pat === 'tired' ? S.hitTired : S.hit));
@@ -1479,14 +1479,14 @@ export class World implements SkillWorld {
     if (p2 && this.bigLoop) {
       if ((e.bigT ?? 0) <= 0) { if (this.coopCut(e)) return; if (e.bigNext === 'purge') this.startPurge(e); else this.startHardWave(e); return; }
     } else if (p2 && (e.legendT ?? 0) <= 0) { this.startLegend(e); return; }
-    if (isTrue && this.diff.extra && !(p2 && this.hardCorvus) && (e.dagT ?? 0) <= 0) {
+    if (isTrue && this.diff.extra && !this.normalCorvus && !(p2 && this.hardCorvus) && (e.dagT ?? 0) <= 0) {
       e.dagT = this.range(T.dagEvery);
       e.pat = 'dagger'; e.leap = 'crouch'; e.leapT = wind(T.dagWindup);
       const len = (this.bounds.r - this.bounds.l) * A.boomRange * 2;
       this.warn2({ x: e.dir > 0 ? cx(e) : cx(e) - len, y: GROUND_Y - A.boomTop, w: len, h: A.boomTop - A.boomBottom }, e.leapT, '#c040ff');
       return;
     }
-    if (p2 && this.diff.extra && (e.vortexT ?? 0) <= 0) {
+    if (p2 && this.diff.extra && !this.normalCorvus && (e.vortexT ?? 0) <= 0) {
       e.pat = 'vortex'; e.ph = 0; e.phT = T.vortexWindup; e.leap = 'crouch'; e.vortexT = this.range(T.vortexEvery);
       this.float(cx(e), e.y - 20, '!!', '#c080ff', 28, T.vortexWindup);
       return;
@@ -1592,7 +1592,7 @@ export class World implements SkillWorld {
     if (this.bigLoop) {
       const H = CORVUS_HARD;
       e.pillarT = this.range(H.pillarEvery);
-      if (this.crowStorm?.ph === 'attack' || e.pat === 'hwave' || this.pillars.length >= (this.storyCorvus ? CORVUS_STORY.pillarAvg : H.pillarAvg)) return;
+      if (this.crowStorm?.ph === 'attack' || e.pat === 'hwave' || !this.pillarRoom(this.storyCorvus ? CORVUS_STORY.pillarAvg : this.normalCorvus ? CORVUS_NORMAL.pillarAvg : H.pillarAvg)) return;
       const t2 = this.players.values().next().value as PlayerState | undefined;
       const x = t2 && this.rng() < 0.4 ? cx(t2) + (this.rng() * 2 - 1) * 160 : this.bounds.l + 40 + this.rng() * (this.bounds.r - this.bounds.l - 80);
       const px = Math.max(this.bounds.l + T.pillarW / 2, Math.min(this.bounds.r - T.pillarW / 2, x));
@@ -1660,7 +1660,7 @@ export class World implements SkillWorld {
         if (p.data.riding || p.downT > 0 || !overlaps(p, area) || (p.invT > 0 && !p.touchInv) || (p.action && p.action.inv)) continue;
         pl.hit.add(p.id);
         // 노멀부터 최대 HP 비율 피해, 스토리·이지는 일반 공격처럼 고정 피해 (방어력·난이도 배율 적용)
-        if (this.diff.extra) this.hurtPlayer(p, Math.round(p.stats.maxHp * (this.hardCorvus ? CORVUS_HARD.pillarHpPct : T.pillarHpPct)), Math.sign(cx(p) - pl.x) || 1, true);
+        if (this.diff.extra) this.hurtPlayer(p, Math.round(p.stats.maxHp * (this.hardCorvus ? CORVUS_HARD.pillarHpPct : this.normalCorvus ? CORVUS_NORMAL.pillarHpPct : T.pillarHpPct)), Math.sign(cx(p) - pl.x) || 1, true);
         else this.hurtPlayer(p, this.mobDmg(T.pillarDmg), Math.sign(cx(p) - pl.x) || 1);
         p.vy = T.pillarLift; p.gravMul = T.pillarGrav; p.onGround = false; p.vx *= 0.3;
       }
@@ -1863,7 +1863,14 @@ export class World implements SkillWorld {
   /** 스토리: 하드 구조를 덜어낸 판 (CORVUS_STORY) */
   private get storyCorvus() { return this.difficulty === 'story'; }
   /** 2페이즈가 큰 패턴 순환 구조 (스토리·하드·하드(열화판)) */
-  private get bigLoop() { return this.hardCorvus || this.storyCorvus; }
+  private get bigLoop() { return this.hardCorvus || this.storyCorvus || this.normalCorvus; }
+  /** 노멀: 하드 구조에서 즉사·자힐·대흡입·까마귀를 뺀 중간판 (CORVUS_NORMAL) */
+  private get normalCorvus() { return this.difficulty === 'normal'; }
+  /** 기둥을 하나 더 솟게 할지: 평균 avg 개 (소수 부분은 확률) */
+  private pillarRoom(avg: number) {
+    const n = Math.floor(avg), n0 = this.pillars.length;
+    return n0 < n || (n0 === n && this.rng() < avg - n);
+  }
 
   /** 협력(이야기로 처음 깰 때, 스토리): 두 번째 큰 패턴은 브람 일행이 전선을 끊어 막음. 막았으면 true */
   private coopCut(e: Enemy) {
@@ -1908,7 +1915,7 @@ export class World implements SkillWorld {
       }
     }
     e.crowT = (e.crowT ?? 0) - dt;
-    if (e.crowT <= 0 && this.storyCorvus) e.crowT = 1e9;
+    if (e.crowT <= 0 && !this.hardCorvus) e.crowT = 1e9;
     if (e.crowT <= 0) {
       e.crowT = H.crows.every;
       const alive = this.enemies.filter(o => !o.dead && o.mob === 'magi_crow').length;
@@ -1941,10 +1948,10 @@ export class World implements SkillWorld {
 
   /** 마기 파도 시작: 떠오르며 양옆 기둥 벽이 솟음 */
   private startHardWave(e: Enemy) {
-    const H = CORVUS_HARD.wave, w = this.storyCorvus ? 0 : (this.bounds.r - this.bounds.l) * H.wallPct;
+    const H = CORVUS_HARD.wave, w = this.storyCorvus ? 0 : (this.bounds.r - this.bounds.l) * (this.normalCorvus ? CORVUS_NORMAL.wallPct : H.wallPct);
     e.bigT = CORVUS_HARD.bigGap; e.bigNext = 'purge';
     e.pat = 'hwave'; e.ph = 0; e.phT = CORVUS_HARD.wavePrep.close; e.leap = 'none'; e.vx = 0; e.stabs = 0;
-    e.wavesLeft = this.storyCorvus ? CORVUS_STORY.waves : H.waves; e.nextSide = this.rng() < 0.5 ? -1 : 1;
+    e.wavesLeft = this.storyCorvus ? CORVUS_STORY.waves : this.normalCorvus ? CORVUS_NORMAL.waves : H.waves; e.nextSide = this.rng() < 0.5 ? -1 : 1;
     // 벽은 맵 끝(폭 0)에서 시작해 좁혀 옴, 코르버스는 첫 자리(벽이 다 좁혀진 뒤의 안쪽)로 먼저 텔레포트
     this.magiWalls = this.storyCorvus ? null : { l: this.bounds.l, r: this.bounds.r, rise: 1 };
     e.diveX = w;
@@ -2144,7 +2151,7 @@ export class World implements SkillWorld {
         // 벽에 닿으면 큰 피해 + 안쪽으로 튕김 (무적이면 튕기기만)
         p.x = side < 0 ? W.l : W.r - p.w;
         if (!((p.invT > 0 && !p.touchInv) || (p.action && p.action.inv))) {
-          this.hurtPlayer(p, Math.round(p.stats.maxHp * H.wave.wallHpPct), -side, true);
+          this.hurtPlayer(p, Math.round(p.stats.maxHp * (this.normalCorvus ? CORVUS_NORMAL.wallHpPct : H.wave.wallHpPct)), -side, true);
           this.fx({ kind: 'ring', x: cx(p), y: cy(p), color: '#ff3030', r0: 10, r1: 70, life: 0.35 });
         }
         p.vx = -side * H.wave.wallPush;
@@ -2194,7 +2201,8 @@ export class World implements SkillWorld {
         if (w.small) { this.hurtPlayer(p, this.mobDmg(Math.round(T.smallDmg * T.p2Dmg)), w.dir); continue; }
         // 스토리 마기 파도: 최대 HP 비율 피해만 (방어력 무시, 기절 없음)
         if (this.storyCorvus) { this.hurtPlayer(p, Math.round(p.stats.maxHp * CORVUS_STORY.waveHpPct), w.dir, true); continue; }
-        // 노멀부터 즉사 (받아내기·슈퍼아머로도 못 버팀, 점프로 피함)
+        if (this.normalCorvus) { this.hurtPlayer(p, Math.round(p.stats.maxHp * CORVUS_NORMAL.waveHpPct), w.dir, true); continue; }
+        // 하드 즉사 (받아내기·슈퍼아머로도 못 버팀, 점프로 피함)
         if (this.diff.extra) {
           this.float(cx(p), p.y - 10, `-${Math.ceil(p.hp)}`, '#ff3030', 26, 1.2);
           p.hp = 0; p.action = null;

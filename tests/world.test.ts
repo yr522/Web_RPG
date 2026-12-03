@@ -807,24 +807,6 @@ describe('「(진) 코르버스」 (1장 Q16, 2026-12-01)', () => {
     expect(Math.abs(p.x + p.w / 2 - (e.x + e.w / 2))).toBeLessThan(260);
     void d1;
   });
-  it('전설행동 시작: 떠올랐다가 맵 양 끝 중 한쪽으로 텔레포트, 공격까지 대기가 길어짐', () => {
-    const ends = new Set<string>();
-    for (let seed = 0; seed < 8; seed++) {
-      const { w, e } = setup(false, 'normal');
-      toP2(w, e);
-      e.legendT = 0; e.leapCd = 0; e.pillarT = 99; e.pat = undefined; e.leap = 'none';
-      let lifted = 0, warned = 0, t = 0;
-      for (let i = 0; i < 8 / TICK; i++) {
-        e.pillarT = 99; w.step(new Map()); t += TICK;
-        if (e.pat === 'legend' && e.ph === 6) lifted = Math.max(lifted, e.lift ?? 0);
-        if (e.pat === 'legend' && e.ph === 1 && !warned) { warned = t; ends.add(e.x < 500 ? 'L' : 'R'); break; }
-      }
-      expect(lifted).toBeGreaterThan(20);
-      expect(warned).toBeGreaterThan(0);
-      void seed;
-    }
-    expect(ends.size).toBeGreaterThanOrEqual(1);
-  });
   it('마기 기둥은 일발형: 솟는 순간 그 자리에 있으면 한 번 맞고 코르버스 키 안팎으로 뜸, 피하면 안 맞음, 곧 사라짐', () => {
     for (const stay of [true, false]) {
       const { w, p, e } = setup();
@@ -852,8 +834,8 @@ describe('「(진) 코르버스」 (1장 Q16, 2026-12-01)', () => {
       } else expect(hits).toBe(0);
     }
   });
-  it('마기 기둥 피해: 스토리는 고정 피해(방어력·난이도 배율), 노멀부터 최대 HP 30%', () => {
-    for (const diff of ['story', 'normal'] as const) {
+  it('마기 기둥 피해: 스토리는 고정 피해(방어력·난이도 배율), 노멀 최대 HP 10%, 하드 20%', () => {
+    for (const diff of ['story', 'normal', 'hard'] as const) {
       const w = new World('reservoir', 7, diff);
       const p = w.addPlayer('p', newSave('t', 'warrior', 'M'), 1000);
       const e = w.enemies.find(o => o.mob === 'true_corvus')!;
@@ -866,11 +848,11 @@ describe('「(진) 코르버스」 (1장 Q16, 2026-12-01)', () => {
       let lost = 0;
       for (let i = 0; i < (TRUE_CORVUS.pillarWarn + 0.3) / TICK; i++) { e.pillarT = 99; e.legendT = 99; e.leapCd = 99; const h = p.hp; w.step(new Map()); lost = Math.max(lost, h - p.hp); }
       if (diff === 'story') expect(lost).toBe(Math.round(TRUE_CORVUS.pillarDmg * 0.7));
-      else expect(lost).toBe(Math.round(max * TRUE_CORVUS.pillarHpPct));
+      else expect(lost).toBe(Math.round(max * (diff === 'normal' ? 0.1 : 0.2)));
     }
   });
-  it('전설행동 파동: 노멀부터 맞으면 즉사 (점프로 피하면 무사), 스토리 마기 파도는 최대 HP 30%', () => {
-    for (const diff of ['story', 'normal'] as const) {
+  it('마기 파도 피해: 스토리 최대 HP 30%, 노멀 60%, 하드 즉사', () => {
+    for (const diff of ['story', 'normal', 'hard'] as const) {
       const w = new World('reservoir', 7, diff);
       const p = w.addPlayer('p', newSave('t', 'warrior', 'M'), 300);
       p.hp = p.stats.maxHp;
@@ -878,33 +860,8 @@ describe('「(진) 코르버스」 (1장 Q16, 2026-12-01)', () => {
       (w.shockwaves as { x: number; dir: number; hit: Set<string> }[]).push({ x: p.x - 30, dir: 1, hit: new Set() });
       for (let i = 0; i < 0.3 / TICK; i++) w.step(new Map());
       if (diff === 'story') { expect(p.hp).toBeCloseTo(p.stats.maxHp * 0.7, -1); expect(p.stunT).toBe(0); }
+      else if (diff === 'normal') expect(p.hp).toBeCloseTo(p.stats.maxHp * 0.4, -1);
       else expect(p.hp).toBeLessThanOrEqual(0);
-    }
-  });
-  it('전설행동 작은 파동: 노멀부터 대기 중 예고 없이 2~3번, 큰 파동과 안 겹침, 살짝 떠도 피함, 일반 피해(기절·즉사 아님). 스토리는 없음', () => {
-    for (const diff of ['story', 'normal'] as const) {
-      const w = new World('reservoir', 7, diff);
-      const p = w.addPlayer('p', newSave('t', 'warrior', 'M'), 300);
-      const e = w.enemies.find(o => o.mob === 'true_corvus')!;
-      e.dormant = false; e.held = false;
-      p.invT = 0; p.hp = p.stats.maxHp = 1e9;
-      e.hp = e.maxHp * 0.4;
-      for (let i = 0; i < 6 / TICK && e.phase !== 2; i++) w.step(new Map());
-      e.legendT = 0; e.leapCd = 0; e.pillarT = 99; e.pat = undefined; e.leap = 'none';
-      let small = 0, prev = 0, stun = 0, lost = false;
-      for (let i = 0; i < 12 / TICK; i++) {
-        e.pillarT = 99; e.volleyT = 99;
-        const sm = w.shockwaves.filter(sw => sw.small).length, bigN = w.shockwaves.length - sm;
-        if (sm > prev) small += sm - prev;
-        prev = sm;
-        // 작은 파동과 큰 파동이 동시에 있으면 안 됨
-        expect(sm > 0 && bigN > 0).toBe(false);
-        const hp = p.hp; w.step(new Map()); if (p.hp < hp && sm > 0) lost = true;
-        if (p.stunT > 0) stun++;
-        p.x = 20; p.invT = 0;
-      }
-      if (diff === 'story') expect(small).toBe(0);
-      else { expect(small).toBeGreaterThanOrEqual(2); expect(small).toBeLessThanOrEqual(3); expect(lost).toBe(true); }
     }
   });
   it('마기 기둥은 노멀부터 더 자주 생김', () => {
@@ -968,36 +925,6 @@ describe('「(진) 코르버스」 (1장 Q16, 2026-12-01)', () => {
       e.dormant = false; e.held = false;
       expect(e.maxHp).toBe(Math.round(MONSTERS.true_corvus.hp * k));
     }
-  });
-  it('단검 던지기: 노멀부터, 날아가 벽에 박히고 → 코르버스가 손 뻗어 회수 → 돌아오며 피해, 박힌 동안은 피해 없음', () => {
-    const w = new World('reservoir', 7, 'normal');
-    const p = w.addPlayer('p', newSave('t', 'warrior', 'M'), 300);
-    const e = w.enemies.find(o => o.mob === 'true_corvus')!;
-    e.dormant = false; e.held = false;
-    p.hp = p.stats.maxHp = 1e9; p.invT = 0;
-    e.speed = 0; e.leapCd = 0; e.dagT = 0; e.pillarT = 99; e.boomT = 99;
-    const seen = new Set<string>(); let stuckDmg = false, backDmg = false, slashedWhileOut = false;
-    for (let i = 0; i < 12 / TICK; i++) {
-      e.dagT = seen.size ? 99 : 0; e.boomT = 99;
-      const d = w.daggers[0];
-      const hp = p.hp;
-      if (d?.st === 'stuck') p.x = d.x - 200; // 박힌 단검 근처에서도 안 맞음
-      if (d?.st === 'back') p.x = (d.x + e.x) / 2;
-      w.step(new Map());
-      if (d) seen.add(d.st);
-      if (e.pat) seen.add(`pat:${e.pat}`);
-      if (d?.st === 'stuck' && p.hp < hp && e.pat !== 'slash') stuckDmg = true;
-      if (d?.st === 'back' && p.hp < hp) backDmg = true;
-      if (!w.daggers.length && seen.has('back')) break;
-      if (!d) p.x = 300;
-    }
-    expect(seen.has('pat:dagger')).toBe(true);
-    for (const st of ['fly', 'stuck', 'shake', 'back']) expect(seen.has(st)).toBe(true);
-    expect(seen.has('pat:recall')).toBe(true);
-    expect(stuckDmg).toBe(false);
-    expect(backDmg).toBe(true);
-    expect(w.daggers.length).toBe(0);
-    void slashedWhileOut;
   });
   it('마기 침식: 노멀부터 오라 안에서 중첩이 쌓여 최대 HP 가 줄고(노멀 30%), 밖에서 줄어듦. 스토리는 쌓이기만 하고 최대 HP 는 안 줄어듦 (하드는 아래 따로)', () => {
     for (const diff of ['story', 'normal'] as const) {
@@ -1095,6 +1022,56 @@ describe('「(진) 코르버스」 (1장 Q16, 2026-12-01)', () => {
       w.barrier = null;
       for (let i = 0; i < 1.5 / TICK; i++) w.step(new Map());
       expect(p.hp).toBe(hp1);
+    });
+  });
+  describe('노멀 (CORVUS_NORMAL, 2026-12-03)', () => {
+    const normalSetup = () => {
+      const w = new World('reservoir', 11, 'normal');
+      const p = w.addPlayer('p', newSave('t', 'warrior', 'M'), 300);
+      const e = w.enemies.find(o => o.mob === 'true_corvus')!;
+      e.dormant = false; e.held = false;
+      p.hp = p.stats.maxHp;
+      toP2(w, e);
+      return { w, p, e };
+    };
+    it('오라 밖 피해 감소: 2페이즈 1·2·3단계 20/30/40%, 1페이즈 30%', () => {
+      expect(corvusAuraOut(2, 1, true)).toBe(0.2);
+      expect(corvusAuraOut(2, 2, true)).toBe(0.3);
+      expect(corvusAuraOut(2, 3, true)).toBe(0.4);
+      expect(corvusAuraOut(1, 3, true)).toBe(0.3);
+    });
+    it('까마귀·대흡입·단검 없음, 정화 구슬은 나옴', () => {
+      const { w, p, e } = normalSetup();
+      let crows = 0, vortex = 0, dagger = 0, orbs = 0;
+      p.invT = 9999;
+      for (let i = 0; i < 70 / TICK; i++) {
+        e.pillarT = 99; e.bigT = 99; e.volleyT = 99;
+        w.step(new Map()); p.x = 20;
+        crows += w.enemies.filter(o => o.mob === 'magi_crow' && !o.dead).length;
+        if (e.pat === 'vortex') vortex++;
+        dagger += w.daggers.length; orbs = Math.max(orbs, w.cleanseOrbs.length);
+      }
+      expect(crows).toBe(0); expect(vortex).toBe(0); expect(dagger).toBe(0); expect(orbs).toBeGreaterThan(0);
+    });
+    it('마기 파도: 벽(맵 폭 10%), 파도 4번, 뒤에 유예(6초) → 탈진, 못 하면 실드 회복', () => {
+      const { w, p, e } = normalSetup();
+      e.bigT = 0; e.leapCd = 0; e.bigNext = 'wave'; e.pillarT = 99; e.volleyT = 99;
+      p.invT = 0; p.hp = p.stats.maxHp = 1e6;
+      let waves = 0, prev = 0, wall = 0, grace = false;
+      e.shield = 0.2;
+      for (let i = 0; i < 50 / TICK; i++) {
+        e.pillarT = 99; e.volleyT = 99; e.orbT = 99;
+        w.step(new Map());
+        if (w.magiWalls) wall = Math.max(wall, w.magiWalls.l - w.bounds.l);
+        if (e.pat === 'legend' && e.ph === 7) { grace = true; if ((e.phT ?? 9) < 5.5) break; }
+        const n = w.shockwaves.length; if (n > prev) waves += n - prev; prev = n;
+        p.x = 600; p.onGround = false; p.y = GROUND_Y - p.h - 400; p.vy = 0;
+      }
+      expect(waves).toBe(4); expect(grace).toBe(true);
+      expect(wall).toBeCloseTo((w.bounds.r - w.bounds.l) * 0.1, 0);
+      // 유예 동안 못 때리면 실드 회복
+      for (let i = 0; i < 8 / TICK; i++) { e.pillarT = 99; e.volleyT = 99; w.step(new Map()); p.x = 20; }
+      expect(e.shield ?? 0).toBeGreaterThan(0.5);
     });
   });
   describe('하드 2페이즈 리메이크 (CORVUS_HARD, 2026-12-02)', () => {
@@ -1250,30 +1227,6 @@ describe('「(진) 코르버스」 (1장 Q16, 2026-12-01)', () => {
       if (diff === 'hard') expect(e.hp).toBeGreaterThan(h0 + e.maxHp * 0.004 * 2); else expect(e.hp).toBe(h0);
     }
   });
-  it('전설행동 내려찍기: 노멀 3번, 탈진은 7초', () => {
-    for (const [diff, n] of [['normal', 3]] as const) {
-      const w = new World('reservoir', 7, diff);
-      const p = w.addPlayer('p', newSave('t', 'warrior', 'M'), 300);
-      const e = w.enemies.find(o => o.mob === 'true_corvus')!;
-      e.dormant = false; e.held = false;
-      p.invT = 9999; p.hp = p.stats.maxHp = 1e9;
-      e.hp = e.maxHp * 0.4;
-      for (let i = 0; i < 6 / TICK && e.phase !== 2; i++) w.step(new Map());
-      e.legendT = 0; e.leapCd = 0; e.pillarT = 99; e.pat = undefined; e.leap = 'none';
-      let waves = 0, prev = 0, tired = 0;
-      for (let i = 0; i < 40 / TICK; i++) {
-        e.pillarT = 99; e.volleyT = 99; w.step(new Map()); p.x = 20;
-        const big = w.shockwaves.filter(sw => !sw.small).length;
-        if (big > prev) waves += big - prev;
-        prev = big;
-        if (e.pat === 'legend' && e.ph === 7) e.graceDmg = 1e9; // 유예 동안 충분히 때림
-        if (e.pat === 'tired') tired += TICK;
-        if (waves >= n && !e.pat) break;
-      }
-      expect(waves).toBe(n);
-      expect(tired).toBeGreaterThan(6.5);
-    }
-  });
   it('탈진 조건: 유예 (스토리는 확정 탈진, 마기 파도 테스트에서) 동안 최대 HP 3% 이상 줘야 탈진 (못 주면 탈진 없이 다시 패턴)', () => {
     for (const [diff, give] of [['normal', false], ['normal', true], ['hard', true]] as const) {
       const w = new World('reservoir', 7, diff);
@@ -1300,33 +1253,6 @@ describe('「(진) 코르버스」 (1장 Q16, 2026-12-01)', () => {
       expect(grace).toBe(true);
     }
   });
-  it('대흡입(노멀부터): 길게 끌려오고, 틈이 있다가, 앞뒤 범위 공격. 스토리는 안 씀', () => {
-    for (const diff of ['story', 'normal'] as const) {
-      const w = new World('reservoir', 7, diff);
-      const p = w.addPlayer('p', newSave('t', 'warrior', 'M'), 300);
-      const e = w.enemies.find(o => o.mob === 'true_corvus')!;
-      e.dormant = false; e.held = false;
-      p.invT = 0; p.hp = p.stats.maxHp = 1e9; e.speed = 0;
-      e.hp = e.maxHp * 0.4;
-      for (let i = 0; i < 6 / TICK && e.phase !== 2; i++) w.step(new Map());
-      e.vortexT = 0; e.legendT = 999; e.pullT = 999; e.leapCd = 0; e.pillarT = 99; e.pat = undefined; e.leap = 'none';
-      p.x = e.x - 330;
-      let started = false, closest = 999, hit = 0, ph2 = 0;
-      for (let i = 0; i < 9 / TICK; i++) {
-        e.pillarT = 99; e.volleyT = 99; e.legendT = 999;
-        if (e.pat === 'vortex') { started = true; if (e.ph === 2) ph2 += TICK; }
-        if (started && e.pat === 'vortex' && e.ph === 2 && ph2 < 0.1) p.invT = 0;
-        const h = p.hp; w.step(new Map()); if (p.hp < h) hit++;
-        if (e.pat === 'vortex') closest = Math.min(closest, Math.abs(p.x + p.w / 2 - (e.x + e.w / 2)));
-        if (started && !e.pat) break;
-      }
-      if (diff === 'story') { expect(started).toBe(false); continue; }
-      expect(started).toBe(true);
-      expect(closest).toBeLessThan(TRUE_CORVUS.pullStop + 10);
-      expect(ph2).toBeGreaterThan(0.8);
-      expect(hit).toBeGreaterThan(0);
-    }
-  });
   it('HP 절반 아래로 → 2페이즈 (느려짐), 이야기로 깰 때만 컷신', () => {
     for (const coop of [false, true]) {
       const { w, e } = setup(coop);
@@ -1337,24 +1263,7 @@ describe('「(진) 코르버스」 (1장 Q16, 2026-12-01)', () => {
       expect(evs.some(ev => ev.type === 'cutscene')).toBe(coop);
     }
   });
-  it('2페이즈: 마기 기둥이 솟고, 전설행동 파동은 점프로 피함 · 땅에 있으면 즉사 (노멀)', () => {
-    for (const jump of [false, true]) {
-      const { w, p, e } = setup(false, 'normal');
-      toP2(w, e);
-      e.pillarT = 99; e.legendT = 0; e.leapCd = 0;
-      let stunned = false, legend = false;
-      for (let i = 0; i < 8 / TICK; i++) {
-        e.pillarT = 99;
-        const c = emptyCommand();
-        // 파동이 가까이 오면 점프
-        if (jump && w.shockwaves.some(sw => Math.abs(sw.x - (p.x + p.w / 2)) < 140) && p.onGround) c.jumpPressed = true;
-        w.step(new Map([['p', c]]));
-        if (e.pat === 'legend') legend = true;
-        if (p.hp < 1e5) stunned = true;
-      }
-      expect(legend).toBe(true);
-      expect(stunned).toBe(!jump);
-    }
+  it('2페이즈: 마기 기둥이 솟아 맞으면 피해', () => {
     const { w, p, e } = setup(false, 'normal');
     toP2(w, e);
     e.legendT = 99; e.pillarT = 0; e.leapCd = 99;

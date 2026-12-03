@@ -400,6 +400,19 @@ export const CORVUS_STORY = {
   purgeCharge: 10, purgeHpPct: 0.9,
 };
 
+/**
+ * 「(진) 코르버스」 노멀 난이도 (2026-12-03 유저 기획, 하드 2페이즈 구조에서 즉사·자힐을 뺀 중간판).
+ * 1페이즈: 3연 달려들기·칼날 부메랑, 단검 없음. 2페이즈: 큰 패턴 순환(마기 파도 ↔ 결계 즉사), 대흡입·까마귀·작은 파동·단검 없음, 끌어당기기·정화 구슬 있음.
+ * 오라 밖 피해 감소 auraOut (1·2·3단계 20/30/40%, 1페이즈 30% 그대로). 침식은 최대 HP 30% 까지(자힐 없음).
+ * 마기 파도: 벽(맵 폭의 wallPct, 닿으면 wallHpPct), 텔레포트, waves 번, 맞으면 최대 HP waveHpPct (즉사 아님). 결계 즉사는 하드와 같음 (준비 8초, 즉사)
+ */
+export const CORVUS_NORMAL = {
+  auraOut: [0, 0.2, 0.3, 0.4] as const,
+  pillarAvg: 1.5, pillarHpPct: 0.1,
+  wallPct: 0.1, wallHpPct: 0.5,
+  waves: 4, waveHpPct: 0.6,
+};
+
 /** 앉으면 플레이어 몸 위쪽이 이만큼(키 비율) 내려간 것으로 침 (칼날 부메랑 피하기) */
 export const CROUCH_TOP = 0.55;
 
@@ -447,6 +460,6 @@ export const ITEM_DROP = {
 export function corvusAuraRadius(phase: number | undefined, lv: number) {
   return (phase ?? 1) < 2 ? TRUE_CORVUS.auraP1.r : TRUE_CORVUS.auraRs[lv] ?? 0;
 }
-export function corvusAuraOut(phase: number | undefined, lv: number) {
-  return (phase ?? 1) < 2 ? TRUE_CORVUS.auraP1.out : TRUE_CORVUS.auraOut[lv] ?? 0;
+export function corvusAuraOut(phase: number | undefined, lv: number, normal = false) {
+  return (phase ?? 1) < 2 ? TRUE_CORVUS.auraP1.out : (normal ? CORVUS_NORMAL.auraOut : TRUE_CORVUS.auraOut)[lv] ?? 0;
 }
