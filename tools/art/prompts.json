@@ -1,20 +1,21 @@
 {
-  "_": "그림 요청에 항상 붙는 지정 프롬프트. 유저가 바꾸라고 할 때만 고친다.",
+  "_": "그림 요청에 항상 붙는 지정 프롬프트 (유저 양식). {subject} 자리에 [디자인] 내용, {ref} 자리에 참고 그림이 있을 때만 refPrompt 가 들어감. 유저가 바꾸라고 할 때만 고친다.",
   "bg": {
-    "refs": ["assets/img/bg/forest_day.png"],
-    "width": 1920,
+    "refs": [],
     "height": 1080,
+    "minWidth": 1920,
     "transparent": false,
-    "prompt": "2D side-scrolling RPG map background, 16:9 landscape. Bright detailed anime-style pixel art, same art style as the attached reference image (style only, do not copy its scene). Straight side view. A flat, level walkable ground surface runs across the whole width, its top edge at 76% of the image height from the top. Below that line only continuing ground or dark plain colours, nothing important (the game HUD covers it). Keep the top-left, top-right and middle-left areas calm (UI sits there). No characters, no monsters, no text, no UI, no watermark."
+    "prompt": "- 컴퓨터 화면 비율(16:9)+좌우로 더 확장한 크기의 메이플풍 도트 rpg의 횡스크롤 맵을 하나 그려줘.\n\n\n[조건]\n- 횡스크롤 맵이므로 완벽한 측면 뷰\n- 화면 하단에는 캐릭터가 발딛을 수 있는 타일이 쭉 있고 높낮이 차이 없음.\n- 장애물 없음, 추가 발판 없음\n- 캐릭터 없음\n- only 맵과 구조물\n- 타일 윗면(캐릭터 발이 닿는 줄)은 그림 위에서 76% 높이\n- 타일 윗면 아래는 바닥이 이어지는 그림이나 어두운 색만 (UI가 덮는 자리)\n- 왼쪽 위·오른쪽 위·왼쪽 가운데는 UI에 가려지니 중요한 것을 두지 않음\n- 글자·워터마크 없음\n\n[디자인]\n{subject}"
   },
   "portrait": {
-    "refs": ["assets/img/portrait/bram.png"],
+    "refs": [],
     "transparent": true,
-    "prompt": "Character portrait for an RPG dialogue window. Anime illustration with clean outlines and flat cel shading, same art style as the attached reference image (style only, do not copy that character). One character, waist-up, centred, facing slightly toward the viewer. Real transparent background with an alpha channel (never draw a checkerboard). No text, no frame, no watermark."
+    "refPrompt": "\nIf(같은 캐릭터를 그리거나 특정 옷 자료를 첨부해 참고 자료가 있는 경우):9. 그림체를 참고하되 완전히 새로운 구도를 그릴 것.\n",
+    "prompt": "마비노기 일러스트풍 스탠딩 일러스트 그려줘.\n\n[그림 조건]\n1. 단순한 그림체\n2. 셀식 채색(그라데이션 금지), 단단한 명암 표현\n3. 단단하고 덩어리감 있는 1도 명암 채색 (자잘한 명암을 한 덩어리로 합쳐서 간단하게 표현할 것)\n4. 선명한 선화\n5. 화려하지 않고 단순한 디자인\n7. 배경 투명화 (체크무늬를 그리지 말고 진짜 투명 배경)\n8. 반신\n{ref}\n[디자인]\n{subject}"
   },
   "monster": {
     "refs": ["assets/test/slime.png"],
     "transparent": true,
-    "prompt": "Single monster sprite for a 2D side-scrolling RPG. Cute pixel art with a thick dark outline, same art style as the attached reference image if one is attached. Full body, side view facing right, standing on a flat ground, centred. Real transparent background with an alpha channel (never draw a checkerboard). No ground, no shadow, no text, no watermark."
+    "prompt": "Single monster sprite for a 2D side-scrolling RPG. Cute pixel art with a thick dark outline, same art style as the attached reference image if one is attached. Full body, side view facing right, standing on a flat ground, centred. Real transparent background with an alpha channel (never draw a checkerboard). No ground, no shadow, no text, no watermark.\n\nSubject: {subject}"
   }
 }

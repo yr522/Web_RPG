@@ -12,16 +12,20 @@ import sharp from 'sharp';
 
 const GROUND_Y = 819; // CLAUDE.md 배경 규격
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
-const { values: opt, positionals } = parseArgs({
+// "- 청년의 여성 …" 처럼 '- ' 로 시작하는 설명이 옵션으로 읽히지 않게
+const MARK = '\u0001';
+const { values: opt, positionals: rawPositionals } = parseArgs({
+  args: process.argv.slice(2).map(a => (a.startsWith('- ') ? MARK + a : a)),
   allowPositionals: true,
   options: {
     ref: { type: 'string', multiple: true },
     raw: { type: 'string' },
     ground: { type: 'string' },
+    width: { type: 'string' },
     force: { type: 'boolean' },
   },
 });
-const [kind, out, subject] = positionals;
+const [kind, out, subject] = rawPositionals.map(a => (a.startsWith(MARK) ? a.slice(1) : a));
 const spec = JSON.parse(readFileSync(join(root, 'tools/art/prompts.json'), 'utf8'))[kind];
 const fail = msg => { console.error(msg); process.exit(1); };
 if (!spec?.prompt || !out || (!subject && !opt.raw)) fail('사용법: gen.mjs <bg|portrait|monster> <저장.png> "<설명>"');
@@ -40,7 +44,10 @@ function generate() {
   const refs = (opt.ref ?? spec.refs ?? []).map(r => resolve(root, r)).filter(existsSync);
   const work = mkdtempSync(join(tmpdir(), 'art-'));
   const before = new Set(listImages());
-  const request = `Use the built-in image generation tool to create exactly one image, then stop. Do not write or edit any files.\n\n${spec.prompt}\n\nSubject: ${subject}\n`;
+  const prompt = spec.prompt
+    .replace('{ref}', () => (refs.length ? spec.refPrompt ?? '' : ''))
+    .replace('{subject}', () => subject);
+  const request = `Use the built-in image generation tool to create exactly one image from the request below, then stop. Do not write or edit any files.\n\n${prompt}\n`;
   const args = [...codex[1], 'exec', '--skip-git-repo-check', '-s', 'read-only', '-C', work,
     ...refs.flatMap(r => ['-i', r]), '-'];
   const run = spawnSync(codex[0], args, { input: request, encoding: 'utf8', timeout: 540_000, maxBuffer: 1 << 26 });
@@ -55,12 +62,15 @@ const raw = opt.raw ? resolve(opt.raw) : generate();
 mkdirSync(dirname(target), { recursive: true });
 const meta = await sharp(raw).metadata();
 
-if (spec.width) {
-  const { width: W, height: H } = spec;
-  // 땅 줄 위치를 알면 그 줄이 819 에 오게, 모르면 가운데를 기준으로 채워 자른다
+if (spec.height) {
+  // 높이 1080 에 맞추고 가로는 그림대로 (최소 1920, --width 를 주면 그 폭으로 자름).
+  // 땅 줄 위치(--ground)를 알면 그 줄이 819 에 오게 맞춘다
+  const H = spec.height;
   const ground = opt.ground ? Number(opt.ground) : null;
-  let scale = Math.max(W / meta.width, H / meta.height);
+  let scale = H / meta.height;
   if (ground) scale = Math.max(scale, GROUND_Y / ground, (H - GROUND_Y) / (meta.height - ground));
+  const W = opt.width ? Number(opt.width) : Math.max(spec.minWidth, Math.floor(meta.width * scale));
+  scale = Math.max(scale, W / meta.width);
   const w = Math.ceil(meta.width * scale);
   const h = Math.ceil(meta.height * scale);
   const top = ground ? Math.min(Math.max(Math.round(ground * scale) - GROUND_Y, 0), h - H) : Math.floor((h - H) / 2);
