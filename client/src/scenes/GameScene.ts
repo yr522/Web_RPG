@@ -1172,7 +1172,7 @@ export class GameScene extends Phaser.Scene implements Stage {
     if (stack !== undefined) {
       // 같은 몬스터의 데미지는 새것이 아래, 먼저 것은 한 줄씩 위로
       const column = this.floats.filter(f => f.stack === stack && f.age < f.life);
-      for (const f of column) f.t.y -= DAMAGE_STACK.row;
+      for (const f of column) f.t.setPosition(x, f.t.y - DAMAGE_STACK.row); // 몹이 움직였으면 열도 따라감
       for (const f of column.slice(0, Math.max(0, column.length - DAMAGE_STACK.max + 1))) f.age = f.life;
       for (const f of column) if (f.age >= f.life) f.t.setVisible(false);
     }
