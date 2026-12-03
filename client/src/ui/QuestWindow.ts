@@ -40,7 +40,7 @@ export class QuestWindow extends PanelWindow<Tab> {
 
   protected signature() {
     const s = this.session.save, list = this.entries(this.tab);
-    return JSON.stringify([this.tab, this.picked[this.tab], [...this.folded[this.tab]], s.questPins, this.entries('active').length, this.entries('offer').length, list.map(q => [q.id, questLines(s, q, this.lineState())])]);
+    return JSON.stringify([s.level, this.tab, this.picked[this.tab], [...this.folded[this.tab]], s.questPins, this.entries('active').length, this.entries('offer').length, list.map(q => [q.id, questLines(s, q, this.lineState())])]);
   }
 
   /** 조건 줄 상태: 완료 탭은 전부 다 함, 수락 대기 탭은 전부 0 */
