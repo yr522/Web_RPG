@@ -539,8 +539,8 @@ export class World implements SkillWorld {
     return best;
   }
   fx(f: Fx) { this.events.push({ type: 'fx', fx: f }); }
-  float(x: number, y: number, text: string, color: string, size?: number, life?: number) {
-    this.events.push({ type: 'float', x, y, text, color, size, life });
+  float(x: number, y: number, text: string, color: string, size?: number, life?: number, color2?: string) {
+    this.events.push({ type: 'float', x, y, text, color, size, life, color2 });
   }
   chainText(p: PlayerState, skill: string, chain: boolean) {
     if (chain) this.float(cx(p), p.y - 30, `연계 제${this.slotOf(p, skill) + 1}초 ${SKILLS[skill].name}`, '#ffffff', 16, 0.8);
@@ -746,8 +746,8 @@ export class World implements SkillWorld {
         e.hp -= rd;
         dealt += rd;
         const rc = ELEMENTS[r.element].color;
-        this.float(cx(e), e.y - 34, `${r.name} ${rd}`, rc, 26, 1.2);
-        this.events.push({ type: 'banner', playerId: p.id, text: `${ELEMENTS[r.element].icon} ${r.name}`, color: rc });
+        // 반응 이름은 안 씀: 숫자 색이 이번 원소(위) → 직전 원소(아래)
+        this.float(cx(e), e.y - 34, `${rd}`, ELEMENTS[h.elem].color, 26, 1.2, ELEMENTS[e.record].color);
         this.fx({ kind: 'ring', x: cx(e), y: cy(e), color: rc, r0: 10, r1: 70, life: 0.35 });
       }
     }

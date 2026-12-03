@@ -36,7 +36,8 @@ export type GameEvent =
   /** 머리 위 말풍선 (who = 플레이어 id 또는 'npc:<NPC id>'). 시나리오 장면용 */
   | { type: 'say'; who: string; text: string; life?: number }
   /** 머리 위에 떠오르는 글자 (피해, 회복 등) */
-  | { type: 'float'; x: number; y: number; text: string; color: string; size?: number; life?: number }
+  /** color2 = 아래쪽 색 (원소 반응 데미지: 위 color → 아래 color2 그라데이션) */
+  | { type: 'float'; x: number; y: number; text: string; color: string; size?: number; life?: number; color2?: string }
   /** 화면 가운데 큰 글씨 */
   | { type: 'banner'; playerId: EntityId; text: string; color?: string }
   /** 화면 오른쪽 아래 시스템 로그 한 줄 (경험치·골드·아이템 획득 등, 2026-12-01) */

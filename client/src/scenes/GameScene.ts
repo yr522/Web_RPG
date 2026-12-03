@@ -679,7 +679,7 @@ export class GameScene extends Phaser.Scene implements Stage {
         const { to, toX, toY } = ev;
         this.deps.confirm(ev.confirm, () => session.takePortal(to, toX, toY));
       }
-      if (ev.type === 'float') this.addFloat(ev.x, ev.y, ev.text, ev.color, ev.size, ev.life);
+      if (ev.type === 'float') this.addFloat(ev.x, ev.y, ev.text, ev.color, ev.size, ev.life, ev.color2);
       if (ev.type === 'banner') hud.showBanner(ev.text, ev.color);
       if (ev.type === 'log' && ev.playerId === session.playerId) hud.log(ev.text, ev.color);
       if (ev.type === 'fx') {
@@ -1166,9 +1166,9 @@ export class GameScene extends Phaser.Scene implements Stage {
     }
   }
 
-  private addFloat(x: number, y: number, text: string, color: string, size = 18, life = 0.9) {
+  private addFloat(x: number, y: number, text: string, color: string, size = 18, life = 0.9, color2?: string) {
     // 데미지는 숫자 그림, 나머지 안내는 글자
-    const t = damageNumber(this, text, color, size, s => this.text(s, size, color)) ?? this.text(text, size, color).setOrigin(0.5, 1);
+    const t = damageNumber(this, text, color, size, s => this.text(s, size, color), color2) ?? this.text(text, size, color).setOrigin(0.5, 1);
     t.setPosition(x + (Math.random() - 0.5) * 14, y).setDepth(9);
     this.floats.push({ t, age: 0, life });
   }

@@ -6,10 +6,10 @@ const FILES = import.meta.glob('../../../assets/img/font/damage/*.png', { eager:
 const key = (d: string) => `dmg:${d}`;
 
 /**
- * 데미지 표기만 고름: "123" · "-45" · "반응이름 123".
+ * 데미지 표기만 고름: "123" · "-45".
  * "+20 MP", "1 / 3", "연계 제2초 …" 같은 안내 글자는 안 걸림 (글자 폰트 그대로)
  */
-const DAMAGE = /^((?:[^\d+/]+ )?)(-?)(\d+)$/;
+const DAMAGE = /^(-?)(\d+)$/;
 
 export function preloadDamageDigits(scene: Phaser.Scene) {
   for (const [path, url] of Object.entries(FILES)) scene.load.image(key(path.split('/').pop()!.replace(/\.png$/, '')), url);
@@ -17,18 +17,20 @@ export function preloadDamageDigits(scene: Phaser.Scene) {
 
 /**
  * 데미지면 숫자 그림을 이어 붙여 돌려줌 (기준점 = 아래 가운데), 아니면 null.
- * size = 숫자 높이(월드 px), label = 숫자 앞 글자(반응 이름 · -)를 만드는 함수
+ * size = 숫자 높이(월드 px), label = 숫자 앞 글자(-)를 만드는 함수,
+ * color2 = 있으면 위 color → 아래 color2 그라데이션 (원소 반응)
  */
-export function damageNumber(scene: Phaser.Scene, text: string, color: string, size: number, label: (s: string) => Phaser.GameObjects.Text) {
+export function damageNumber(scene: Phaser.Scene, text: string, color: string, size: number, label: (s: string) => Phaser.GameObjects.Text, color2?: string) {
   const m = DAMAGE.exec(text);
   if (!m) return null;
-  const [, name, minus, digits] = m;
-  const tint = Phaser.Display.Color.HexStringToColor(color).color;
+  const [, minus, digits] = m;
+  const hex = (c: string) => Phaser.Display.Color.HexStringToColor(c).color;
+  const top = hex(color), bottom = color2 ? hex(color2) : top;
   const parts: (Phaser.GameObjects.Text | Phaser.GameObjects.Image)[] = [];
   const word = (s: string) => { if (s) parts.push(label(s).setOrigin(0, 1)); };
-  word(name + minus);
+  word(minus);
   for (const d of digits) {
-    const img = scene.add.image(0, 0, key(d)).setOrigin(0, 1).setTint(tint);
+    const img = scene.add.image(0, 0, key(d)).setOrigin(0, 1).setTint(top, top, bottom, bottom);
     parts.push(img.setScale(size / img.height));
   }
   // 이웃한 숫자끼리만 외곽선 두께만큼 겹침 (앞 글자는 안 겹침)
