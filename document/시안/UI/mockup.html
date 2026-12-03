@@ -73,6 +73,15 @@ h5 b { color: var(--seal); }
 .cell.on::after { content: '착용'; position: absolute; right: -4px; top: -5px; font-size: 10px; background: var(--seal); color: #fff; border-radius: 4px; padding: 0 4px; }
 .cell.rare { border: 2px solid #4F7FB8; }
 .cell.sel { outline: 2px solid var(--ink); outline-offset: 1px; background: var(--paper-hi); }
+.rows.tight div { padding: 4px 0; }
+.sub { color: var(--ink2); font-size: 13px; background: var(--paper2); border-radius: 8px; padding: 10px 12px; align-self: start; }
+.sub h5 { border-color: var(--line); }
+.sub em { font: 700 11px P; font-style: normal; color: #3F7D5A; }
+.set { padding: 8px 2px 9px; border-bottom: 1px solid var(--line); }
+.set div { display: flex; justify-content: space-between; }
+.set div span { color: var(--sage); font-weight: 700; }
+.set p { font-size: 12px; margin-top: 4px; }
+.set.off p, .set.off div span { color: var(--ink2); opacity: .65; }
 .btn { display: inline-grid; place-items: center; height: 36px; padding: 0 18px; border-radius: 8px; border: 1px solid var(--ink); background: var(--paper-hi); font: 700 14px T; }
 .btn.go { background: var(--ink); color: var(--cream); }
 .plus { width: 24px; height: 24px; border-radius: 6px; background: var(--sage); color: #fff; display: inline-grid; place-items: center; margin-left: 12px; font-size: 17px; }
@@ -134,13 +143,13 @@ h5 b { color: var(--seal); }
 
 <!-- 2. 캐릭터 · 스탯 -->
 <section class="screen" id="s2">
-  <div class="win" style="left:380px;top:168px;width:840px;height:490px">
+  <div class="win" style="left:467px;top:170px;width:666px;height:495px">
     <div class="tag">캐릭터<small>C</small></div><div class="x">✕</div>
-    <div class="body" style="display:grid;grid-template-columns:260px 1fr 1fr;gap:24px;height:100%">
+    <div class="body" style="display:grid;grid-template-columns:200px 216px 164px;gap:22px;padding-top:46px">
       <div>
-        <div style="height:220px;background:var(--paper-hi);border:1px solid var(--line);border-radius:8px;display:grid;place-items:end center;padding-bottom:22px;position:relative">
-          <img src="img/char.png" style="width:168px;image-rendering:pixelated">
-          <span class="stamp" style="position:absolute;right:12px;top:14px">검술과</span>
+        <div style="height:210px;background:var(--paper-hi);border:1px solid var(--line);border-radius:8px;display:grid;place-items:end center;padding-bottom:18px;position:relative">
+          <img src="img/char.png" style="width:134px;image-rendering:pixelated">
+          <span class="stamp" style="position:absolute;right:10px;top:12px">검술과</span>
         </div>
         <div style="font:700 24px T;margin:14px 0 2px">테스터</div>
         <div style="color:var(--ink2)">Lv 13 · 검사</div>
@@ -149,29 +158,14 @@ h5 b { color: var(--seal); }
         <div class="rows" style="margin-top:12px"><div><span>칭호</span><b>없음</b></div><div><span>처치</span><b>1,284</b></div></div>
       </div>
       <div>
-        <h5>능력치 <b>남은 포인트 3</b></h5>
-        <div class="rows">
-          <div><span>근력 ★</span><span><b>29</b> <small style="color:var(--sage)">+2</small><i class="plus">+</i></span></div>
-          <div><span>민첩</span><span><b>8</b><i class="plus">+</i></span></div>
-          <div><span>지능</span><span><b>5</b><i class="plus">+</i></span></div>
-        </div>
-        <h5 style="margin-top:24px">전투</h5>
-        <div class="rows">
-          <div><span>공격력</span><b>64.0</b></div><div><span>방어력</span><b>20</b></div><div><span>최대 HP</span><b>400</b></div>
-          <div><span>최대 MP</span><b>150</b></div><div><span>이동속도</span><b>266</b></div><div><span>MP 회복</span><b>1.5 / 초</b></div>
-        </div>
+        <h5>능력치 <b>남은 3</b></h5>
+        <div class="rows tight"><div><span>근력 ★</span><span><b>31</b><i class="plus">+</i></span></div><div><span>민첩</span><span><b>8</b><i class="plus">+</i></span></div><div><span>지능</span><span><b>5</b><i class="plus">+</i></span></div></div>
+        <h5 style="margin-top:18px">부스탯 <b>남은 2</b></h5>
+        <div class="rows tight"><div><span>기민함</span><span>1 / 10<i class="plus">+</i></span></div><div><span>원소 공명</span><span>0 / 10<i class="plus">+</i></span></div><div><span>정밀함</span><span>3 / 10<i class="plus">+</i></span></div><div><span>예리함</span><span>0 / 10<i class="plus">+</i></span></div><div><span>마력 순환</span><span>0 / 10<i class="plus">+</i></span></div><div><span>투지</span><span>0 / 10<i class="plus">+</i></span></div><div><span>활력</span><span>0 / 10<i class="plus">+</i></span></div></div>
       </div>
-      <div>
-        <h5>부스탯 <b>2</b></h5>
-        <div class="rows">
-          <div><span>기민함</span><span>1 / 10<i class="plus">+</i></span></div>
-          <div><span>원소 공명</span><span>0 / 10<i class="plus">+</i></span></div>
-          <div><span>정밀함</span><span>3 / 10<i class="plus">+</i></span></div>
-          <div><span>예리함</span><span>0 / 10<i class="plus">+</i></span></div>
-          <div><span>마력 순환</span><span>0 / 10<i class="plus">+</i></span></div>
-          <div><span>투지</span><span>0 / 10<i class="plus">+</i></span></div>
-          <div><span>활력</span><span>0 / 10<i class="plus">+</i></span></div>
-        </div>
+      <div class="sub">
+        <h5>전투</h5>
+        <div class="rows"><div><span>공격력</span><span><b>64.0</b> <em>+27</em></span></div><div><span>방어력</span><span><b>0</b> <em>+20</em></span></div><div><span>최대 HP</span><span><b>375</b> <em>+25</em></span></div><div><span>최대 MP</span><span><b>150</b></span></div><div><span>이동속도</span><span><b>266</b></span></div><div><span>MP 회복</span><span><b>1.5/초</b></span></div></div>
       </div>
     </div>
   </div>
@@ -198,21 +192,18 @@ h5 b { color: var(--seal); }
 
 <!-- 4. 장비 -->
 <section class="screen" id="s4">
-  <div class="win" style="left:560px;top:170px;width:520px">
+  <div class="win" style="left:575px;top:200px;width:490px">
     <div class="tag">장비<small>U</small></div><div class="x">✕</div>
     <div class="body" style="padding:12px 20px 20px">
       <div class="tabs"><span class="on">장비</span><span>치장</span></div>
-      <div style="display:grid;grid-template-columns:230px 1fr;gap:22px">
-        <div id="body-slots" style="display:grid;grid-template-columns:repeat(3,62px);gap:12px;justify-content:center;align-content:start;padding-top:6px"></div>
-        <div>
-          <h5>장비 합계</h5>
-          <div class="rows"><div><span>공격력</span><b>+27</b></div><div><span>방어력</span><b>+20</b></div><div><span>최대 HP</span><b>+25</b></div></div>
-          <h5 style="margin-top:20px">세트</h5>
-          <div class="rows">
-            <div><span>슬라임 세트</span><b style="color:var(--sage)">2 / 2</b></div>
-            <div style="font-size:12px;color:var(--ink2)"><span>방어력 +5</span></div>
-            <div><span>마법 골렘 세트</span><b style="color:var(--ink2)">1 / 2</b></div>
-            <div style="font-size:12px;color:var(--ink2);opacity:.6"><span>공격력 +5 · 보스 피해 +10%</span></div>
+      <div style="display:grid;grid-template-columns:210px 1fr;gap:18px">
+        <div id="body-slots" style="display:grid;grid-template-columns:repeat(3,62px);gap:12px;justify-content:center;align-content:start;padding-top:2px"></div>
+        <div style="height:286px;display:flex;flex-direction:column">
+          <h5>세트 효과</h5>
+          <div style="flex:1;overflow:hidden;position:relative;padding-right:10px">
+            <div class="set"><div><b>슬라임 세트</b><span>2 / 2</span></div><p>2개 · 방어력 +5</p></div>
+            <div class="set off"><div><b>마법 골렘 세트</b><span>1 / 2</span></div><p>2개 · 공격력 +5 · 보스 피해 +10%</p></div>
+            <i style="position:absolute;right:0;top:2px;width:4px;height:60%;border-radius:2px;background:var(--sage-lt)"></i>
           </div>
         </div>
       </div>
@@ -232,8 +223,9 @@ h5 b { color: var(--seal); }
       <div style="background:var(--paper-hi);border:1px solid var(--line);border-radius:8px;padding:18px;margin-top:28px;display:flex;flex-direction:column">
         <div style="font:700 22px T">월참</div>
         <div style="color:var(--ink2);margin:2px 0 14px">Lv 3 / 5 · 불 · 물 · 빛</div>
-        <div class="rows"><div><span>MP</span><b>9</b></div><div><span>재사용 대기</span><b>2.5초</b></div><div><span>다음 레벨 데미지</span><b style="color:var(--sage)">+10%</b></div></div>
-        <h5 style="margin-top:22px">원소</h5>
+        <div style="display:flex;gap:18px;padding:9px 2px;border-block:1px solid var(--line)"><span>MP <b>9</b></span><span>재사용 <b>2.5초</b></span><span style="margin-left:auto">다음 Lv <b style="color:var(--sage)">+10%</b></span></div>
+        <p style="line-height:1.75;margin-top:12px;min-height:76px">반달 모양으로 크게 벤다.<br>↑ + 월참: 올려베며 띄운다.<br>쓰는 동안 슈퍼아머.</p>
+        <h5 style="margin-top:8px">원소</h5>
         <div style="display:flex;gap:6px"><span class="btn go" style="height:30px">불</span><span class="btn" style="height:30px">물</span><span class="btn" style="height:30px">빛</span></div>
         <h5 style="margin-top:22px">키 등록</h5>
         <div id="keys" style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px"></div>
@@ -245,11 +237,11 @@ h5 b { color: var(--seal); }
 
 <!-- 6. 퀘스트 -->
 <section class="screen" id="s6">
-  <div class="win" style="left:350px;top:150px;width:900px;height:560px">
+  <div class="win" style="left:450px;top:150px;width:700px;height:560px">
     <div class="tag">퀘스트</div><div class="x">✕</div>
     <div class="body" style="padding:12px 20px 20px;height:100%">
       <div class="tabs"><span class="on">진행 중 3</span><span>수락 대기 2</span><span>완료</span></div>
-      <div style="display:grid;grid-template-columns:310px 1fr;gap:20px;height:478px">
+      <div style="display:grid;grid-template-columns:230px 1fr;gap:16px;height:478px">
         <div>
           <h5>까마귀의 둥지</h5>
           <div style="background:var(--sage-lt);border-radius:8px;padding:10px 12px;border-left:4px solid var(--seal)"><b>마나폰 해킹 작전</b><div style="font-size:12px;color:var(--ink2)">메인 · 폐쇄 갱도 중층</div></div>
@@ -277,7 +269,7 @@ h5 b { color: var(--seal); }
 
 <!-- 7. 보스 (새 창) -->
 <section class="screen" id="s7">
-  <div class="win" style="left:300px;top:130px;width:1000px;height:620px">
+  <div class="win" style="left:300px;top:210px;width:1000px;height:455px">
     <div class="tag">보스</div><div class="x">✕</div>
     <div class="body" style="display:grid;grid-template-columns:280px 1fr;gap:20px;height:100%">
       <div id="boss-list" style="display:grid;gap:10px;align-content:start;padding-top:2px"></div>
@@ -289,10 +281,6 @@ h5 b { color: var(--seal); }
         </div>
         <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:14px 0">
           <span class="btn">스토리</span><span class="btn go">노멀</span><span class="btn">하드(열화판)</span><span class="btn">하드</span>
-        </div>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:24px">
-          <div><h5>노멀</h5><div class="rows"><div><span>보스 체력</span><b>×1.89</b></div><div><span>받는 피해</span><b>×1.25</b></div><div><span>경험치</span><b>×1</b></div><div><span>골드</span><b>×1</b></div></div></div>
-          <div><h5>획득</h5><div class="rows"><div><span>EXP</span><b>4,000</b></div><div><span>골드</span><b>900 ~ 1,200</b></div></div></div>
         </div>
         <div style="margin-top:auto;display:flex;justify-content:flex-end"><span class="btn go" style="width:200px;height:44px;font-size:17px">입장</span></div>
       </div>
