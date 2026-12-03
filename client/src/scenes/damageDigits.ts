@@ -32,14 +32,16 @@ export function damageNumber(scene: Phaser.Scene, text: string, color: string, s
     parts.push(img.setScale(size / img.height));
   }
   word(tail);
-  // 이웃 숫자는 외곽선 두께만큼 겹침
-  const overlap = size * 0.05;
-  const width = parts.reduce((w, p) => w + p.displayWidth - overlap, overlap);
+  // 이웃한 숫자끼리만 외곽선 두께만큼 겹침 (앞뒤 글자는 안 겹침)
+  const isImg = (p: unknown) => p instanceof Phaser.GameObjects.Image;
+  const overlap = parts.map((p, i) => (i && isImg(p) && isImg(parts[i - 1]) ? size * 0.05 : 0));
+  const width = parts.reduce((w, p, i) => w + p.displayWidth - overlap[i], 0);
   let x = -width / 2;
-  for (const p of parts) {
+  for (const [i, p] of parts.entries()) {
+    x -= overlap[i];
     // 글자는 아래 여백이 있어 조금 내려야 숫자와 밑선이 맞음
     p.setPosition(x, p instanceof Phaser.GameObjects.Text ? size * 0.15 : 0);
-    x += p.displayWidth - overlap;
+    x += p.displayWidth;
   }
   return scene.add.container(0, 0, parts);
 }

@@ -1,5 +1,5 @@
 // 데미지 숫자 원본(마젠타 배경, 윗줄 12345 · 아랫줄 67890) → 숫자별 투명 PNG 0.png ~ 9.png (높이 통일)
-//   node tools/art/digits.mjs <원본.png> <저장 폴더>
+//   node tools/art/digits.mjs tools/art/damage_digits_source.png assets/img/font/damage
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import sharp from 'sharp';
