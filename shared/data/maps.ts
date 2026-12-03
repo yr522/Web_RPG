@@ -318,7 +318,7 @@ export const MAPS: Record<MapId, MapDef> = {
     name: '마을', width: 1700, safe: true, top: -150,
     bgTime: { imgs: ['school_morning', 'school_day', 'school_night'], groundY: 584 },
     platforms: [{ x: TOWN_GATHER.x, y: TOWN_GATHER.y, w: TOWN_GATHER.w }],
-    portals: [{ x: 90, to: 'town', toX: 160, label: '마을' }],
+    portals: [{ x: 90, to: 'town', toX: 160, label: '마을', when: { not: C1_RAID_PENDING } }],
     // 입구의 모리·떠돌이 책 상인, 주민들, 단상의 영주님, 파말, 오른쪽 끝의 까마귀단 졸개 넷
     npcs: ([['mori', 230], ['book_merchant', 310], ['surgeon', 380], ['masha', 620], ['lord', 720], ['pamal', 960], ['sebastian', 1150], ['smith', 1250],
       ['choir_kid', 1360], ['firework_master', 1560], ['crow1', 1600], ['crow2', 1630], ['crow3', 1660], ['crow4', 1690]] as const)

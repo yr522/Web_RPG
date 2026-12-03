@@ -279,6 +279,10 @@ describe('메인스토리 1장 상부: 습격 → Q1 ~ Q5', () => {
       expect(visible(s, 'town', 'crow1')).toBe(false);
       expect(visible(s, 'town_raid', 'crow1')).toBe(false);
       expect(npcMark(s, 'sebastian')).toBe('?');
+      // 습격 장면 동안에는 장면 맵의 나가기 포탈이 안 보임
+      s.quests.bd_help = { active: false, counts: [], done: true };
+      expect(mapPortals(s, 'town_raid')).toHaveLength(0);
+      s.quests.bd_help = { active: true, counts: [] };
       // [예](첫 선택지) → 퀘스트 완료 + 습격 컷신
       talk(s, 'sebastian');
       expect(questState(s, 'bd_help')).toBe('done');
