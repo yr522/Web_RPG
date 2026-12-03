@@ -1,0 +1,20 @@
+{
+  "_": "그림 요청에 항상 붙는 지정 프롬프트. 유저가 바꾸라고 할 때만 고친다.",
+  "bg": {
+    "refs": ["assets/img/bg/forest_day.png"],
+    "width": 1920,
+    "height": 1080,
+    "transparent": false,
+    "prompt": "2D side-scrolling RPG map background, 16:9 landscape. Bright detailed anime-style pixel art, same art style as the attached reference image (style only, do not copy its scene). Straight side view. A flat, level walkable ground surface runs across the whole width, its top edge at 76% of the image height from the top. Below that line only continuing ground or dark plain colours, nothing important (the game HUD covers it). Keep the top-left, top-right and middle-left areas calm (UI sits there). No characters, no monsters, no text, no UI, no watermark."
+  },
+  "portrait": {
+    "refs": ["assets/img/portrait/bram.png"],
+    "transparent": true,
+    "prompt": "Character portrait for an RPG dialogue window. Anime illustration with clean outlines and flat cel shading, same art style as the attached reference image (style only, do not copy that character). One character, waist-up, centred, facing slightly toward the viewer. Real transparent background with an alpha channel (never draw a checkerboard). No text, no frame, no watermark."
+  },
+  "monster": {
+    "refs": ["assets/test/slime.png"],
+    "transparent": true,
+    "prompt": "Single monster sprite for a 2D side-scrolling RPG. Cute pixel art with a thick dark outline, same art style as the attached reference image if one is attached. Full body, side view facing right, standing on a flat ground, centred. Real transparent background with an alpha channel (never draw a checkerboard). No ground, no shadow, no text, no watermark."
+  }
+}
