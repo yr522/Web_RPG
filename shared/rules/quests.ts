@@ -159,15 +159,15 @@ export function autoReport(s: SaveData): ActionResult[] {
 export const nightLocked = (s: SaveData) => activeQuests(s).some(q => q.nightLock);
 /** 시간대 고정: 2 = 밤, 0 = 아침, null = 안 고정 */
 export function lockedPhase(s: SaveData): 0 | 2 | null {
-  if (nightLocked(s)) return 2;
-  return activeQuests(s).some(q => q.morningLock && !s.flags[q.morningLock]) ? 0 : null;
+  if (activeQuests(s).some(q => q.morningLock && !s.flags[q.morningLock])) return 0;
+  return nightLocked(s) ? 2 : null;
 }
 
-/** 지금 따라다니는 NPC (없으면 null). map = 지금 맵 (notOn 검사) */
+/** 지금 따라다니는 NPC (없으면 null). map = 지금 맵: 그 맵에 같은 NPC 가 서 있으면 안 따라옴 */
 export function companionNpc(s: SaveData, map?: MapId): string | null {
   for (const q of activeQuests(s)) {
     const c = q.companion;
-    if (!c || c.notCls === s.cls || (c.until && s.flags[c.until]) || (map && c.notOn?.includes(map))) continue;
+    if (!c || c.notCls === s.cls || (c.until && s.flags[c.until]) || (map && mapNpcs(s, map).some(n => n.id === c.npc))) continue;
     return classNpc(c.npc, s.cls);
   }
   return null;

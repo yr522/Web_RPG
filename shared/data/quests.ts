@@ -75,7 +75,7 @@ export interface QuestDef {
   /** 완료 조건을 채우는 순간 이 맵으로 옮기고 컷신 (직업마다 다른 컷신이면 cutsceneFor) */
   readyScene?: { map: MapId; x: number; cutscene: string; cutsceneFor?: Partial<Record<'warrior' | 'mage' | 'archer', string>> };
   /** 하는 동안 따라다니는 NPC (연출, 무적. 플레이어 직업이 그 NPC 와 같으면 안 나옴) */
-  companion?: { npc: string; notCls?: 'warrior' | 'mage' | 'archer'; /** 이 플래그가 서면 안 따라옴 */ until?: string; /** 이 맵에서는 안 따라옴 (거기엔 맵 NPC 로 서 있음) */ notOn?: MapId[] };
+  companion?: { npc: string; notCls?: 'warrior' | 'mage' | 'archer'; /** 이 플래그가 서면 안 따라옴 */ until?: string };
   /** 길 안내 목적지 (없으면 목표에서 짐작: 말 걸기 → 그 NPC 맵, 가기 → 그 맵, 처치 → 그 몬스터 맵) */
   where?: MapId;
 }
@@ -238,7 +238,7 @@ export const QUESTS: QuestDef[] = [
     desc: '변장한 모리와 함께 내 학과 강의실에 들어가 빈자리에 앉자.',
     goals: [{ kind: 'flags', flags: ['mori_class'], label: '강의실 빈자리에 앉기' }],
     morningLock: 'mori_class',
-    companion: { npc: 'mori_d', until: 'mori_class', notOn: ['classroom_sword', 'classroom_magic', 'classroom_bow'] },
+    companion: { npc: 'mori_d', until: 'mori_class' },
     reward: { exp: 1000, gold: 1500, items: [{ id: 'messy_wig', n: 1 }] },
   },
 

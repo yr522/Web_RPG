@@ -547,6 +547,7 @@ describe('서브퀘스트 모리의 서당개 프로젝트', () => {
       expect(mapNpcs(s, 'school').some(n => n.id === 'shop')).toBe(false);
       expect(mapNpcs(s, 'classroom_magic').map(n => n.id)).toEqual(['prof', 'class_seat', 'mori_d']);
       expect(mapNpcs(s, 'classroom_sword').some(n => n.id === 'class_seat')).toBe(false);
+      expect(companionNpc(s, 'classroom_sword')).toBe('mori_d');
       talk('class_seat');
       expect(questState(s, 'mori5')).toBe('ready');
       expect(lockedPhase(s)).toBe(null);
