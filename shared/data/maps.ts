@@ -268,7 +268,7 @@ export const MAPS: Record<MapId, MapDef> = {
     signs: [{ x: 220, text: '← 학교 뒷숲' }],
     spawns: [],
     // 튜토리얼 벌청소: 정원 쪽 쓰레기
-    pickups: [trash('trash4', 420), trash('trash5', 1540)],
+    pickups: [trash('trash4', 270), trash('trash5', 1540)],
   },
   field: {
     // 2026-11-18: 폭 1300 → 975 (3/4), 슬라임 5 → 10마리 (땅 5 · 발판 5). 오른쪽 입구 쪽은 비워 둠
