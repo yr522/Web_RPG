@@ -682,8 +682,45 @@ const C1: Record<string, CutStep[]> = {
   ],
 };
 
+/** 서브퀘스트 「모리의 서당개 프로젝트」 (2026-12-03, 연출 임시) */
+const MORI: Record<string, CutStep[]> = {
+  // 3단계: 첫 시전 실패 → 매점에 꼬마 슬라임이 달라붙음 (학교 앞, 매점 x 1160). 컷신이 끝나면 밀어내기 (↑)
+  mori_slimes: [
+    { lock: true },
+    { ui: false },
+    { cam: { x: 1160, zoom: 1.3, time: 0.8 } },
+    { say: { who: 'npc:shop', text: '불이 붙어라!', life: 1.4 }, wait: 1.6 },
+    { fx: { kind: 'smoke', at: 'npc:shop' } },
+    { spawn: { mob: 'cling_slime', x: 1090 } },
+    { spawn: { mob: 'cling_slime', x: 1160 } },
+    { spawn: { mob: 'cling_slime', x: 1230 } },
+    { say: { who: 'npc:shop', text: '으아악, 불 대신 슬라임이?!', life: 2 }, wait: 2 },
+    { cam: 'follow', time: 0.6 },
+  ],
+  // 5단계: 마지막 시전 → 아주 작은 불씨 성공, 앞머리에 옮겨붙음
+  mori_fire: [
+    { lock: true },
+    { ui: false },
+    { walk: { who: 'player', to: 1060 } },
+    { face: { who: 'player', dir: 1 } },
+    { cam: { x: 1130, zoom: 1.4, time: 0.8 } },
+    { say: { who: 'npc:shop', text: '숨 쉬듯이…… 숨 쉬듯이……', life: 2 }, wait: 2.2 },
+    { fx: { kind: 'pulse', at: 'npc:shop' } },
+    { say: { who: 'npc:shop', text: '됐다! 불씨다!', life: 1.6 }, wait: 1.8 },
+    { fx: { kind: 'boom', at: 'npc:shop' } },
+    { say: { who: 'npc:shop', text: '앗 뜨거! 앞머리! 내 앞머리가!!', life: 2 }, wait: 1.2 },
+    { pose: { who: 'npc:shop', motion: 'jump', time: 0.4 } },
+    { fx: { kind: 'smoke', at: 'npc:shop' } },
+    { wait: 1 },
+    { say: { who: 'npc:shop', text: '……공약은 지켰다. 반쯤.', life: 2.2 }, wait: 2.4 },
+    { cam: 'follow', time: 0.6 },
+    { do: { flag: 'mori_fire', set: 1 } },
+  ],
+};
+
 export const CUTSCENES: Record<string, CutStep[]> = {
   ...TUT,
+  ...MORI,
   ...C1,
   mg_steal: steal('npc:mage_friend'),
   // 마법사 직업: 동급생 검사와 함께

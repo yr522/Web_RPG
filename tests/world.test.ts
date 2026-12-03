@@ -8,7 +8,8 @@ import { GROUND_Y } from '../shared/data/maps';
 import { ITEMS } from '../shared/data/items';
 import { playerBuffs } from '../shared/data/buffs';
 import { GATHER } from '../shared/data/gather';
-import { keySkill } from '../shared/rules/progress';
+import { keySkill, shopPrice } from '../shared/rules/progress';
+import { acceptQuest, questState } from '../shared/rules/quests';
 import { repair } from '../shared/rules/gear';
 import { newSave } from '../shared/sim/save';
 import type { Enemy, PlayerState } from '../shared/sim/entities';
@@ -1332,5 +1333,32 @@ describe('들꽃 양봉장 (성실한 꿀벌)', () => {
     expect(p.hp).toBe(hp);
     (w as unknown as { hitEnemy(e: Enemy, h: unknown): void }).hitEnemy(bee!, { owner: p, coef: 1, sm: 1, elem: null });
     expect(bee!.mob).toBe('angry_bee');
+  });
+});
+
+describe('모리의 서당개 프로젝트', () => {
+  const up = () => ({ ...emptyCommand(), upPressed: true });
+  it('꼬마 슬라임을 ↑ 로 밀어내면 찌꺼기를 얻고, 3개면 퀘스트 완료 가능', () => {
+    const w = new World('school', 3);
+    const s = newSave('t', 'warrior', 'M');
+    expect(acceptQuest(s, 'mori3').ok).toBe(true);
+    const p = w.addPlayer('p', s, 50);
+    for (let i = 0; i < 3; i++) {
+      const e = (w as unknown as { spawnEnemy(m: string, x: number, e: null): Enemy }).spawnEnemy('cling_slime', 600, null);
+      p.x = e.x + e.w / 2 - p.w / 2; p.y = GROUND_Y - p.h;
+      run(w, 0.2);
+      w.step(new Map([['p', up()]]));
+      run(w, 1.3);
+      expect(e.dead).toBe(true);
+    }
+    expect(questState(s, 'mori3')).toBe('ready');
+  });
+  it('원소 슬라임 점액은 모리 퀘스트 중에만 떨어지고, 쿠폰이 있으면 5% 할인', () => {
+    expect(MONSTERS.slime_elem.drops?.find(d => d.item === 'elem_gel')?.quest).toBe('mori1');
+    const s = newSave('t', 'warrior', 'M');
+    expect(shopPrice(s, 100)).toBe(100);
+    s.flags.mori_coupon = 1;
+    expect(shopPrice(s, 100)).toBe(95);
+    expect(shopPrice(s, 1)).toBe(1);
   });
 });

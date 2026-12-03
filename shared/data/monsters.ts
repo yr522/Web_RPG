@@ -4,7 +4,7 @@
 export type MonsterId = 'training_doll' | 'training_doll_x' | 'slime' | 'slime_elem' | 'honey_slime' | 'beast' | 'guard_a' | 'guard_b' | 'guard_c' | 'guard_d' | 'golem' | 'guard_boss' | 'dummy'
   | 'swamp_frog' | 'swamp_vine' | 'mine_mole' | 'stone_crab' | 'manaphone'
   | 'corvus_x' | 'canyon_crow' | 'graven' | 'crow_elite' | 'true_corvus' | 'magi_crow' | 'magi_seal'
-  | 'angry_bee' | 'worker_bee';
+  | 'angry_bee' | 'worker_bee' | 'cling_slime';
 
 /**
  * 움직임 종류
@@ -67,7 +67,7 @@ export const MONSTERS: Record<MonsterId, MonsterDef> = {
     // 2026-11-25: 목표 Lv 4~5, 경험치 20 → 14
     name: '원소 슬라임', level: 4, hp: 260, exp: 14, touch: 12, gold: [12, 18], w: 50, h: 36, ai: 'slime', speed: [40, 60], chase: 1.7, elemental: true,
     // 원소 구슬 10% (2026-11-21, 점액과 따로 굴림)
-    drops: [{ item: 'slime_gel', chance: 0.4 }, { item: 'elem_orb', chance: 0.1 }, { item: 'slime_armor', chance: 0.03 }, { item: 'slime_ring', chance: 0.03 }],
+    drops: [{ item: 'slime_gel', chance: 0.4 }, { item: 'elem_gel', chance: 0.5, quest: 'mori1' }, { item: 'elem_orb', chance: 0.1 }, { item: 'slime_armor', chance: 0.03 }, { item: 'slime_ring', chance: 0.03 }],
   },
   // 꿀 슬라임 (영주님의 생일잔치, 2026-11-21): 세기는 원소 슬라임과 같음. 그림 assets/img/sprites/enemies/03_honeySlime
   honey_slime: {
@@ -141,6 +141,9 @@ export const MONSTERS: Record<MonsterId, MonsterDef> = {
   // 성실한 꿀벌: 열받은 꿀벌 자리에 낮은 확률로 대신 나옴 (maps.ts 의 rare). 채집 대상, 때리면 열받은 꿀벌이 됨
   worker_bee: { name: '성실한 꿀벌', level: 8, hp: 380, exp: 0, touch: 0, gold: [0, 0], w: 34, h: 28, ai: 'flyer', speed: [20, 30], chase: 1,
     gather: { item: 'honeycomb', becomes: 'angry_bee' } },
+  // 꼬마 슬라임 (서브퀘스트 「모리의 서당개 프로젝트」 3단계): 매점에 들러붙은 슬라임. 때리지 말고 ↑ 로 살살 밀어내기 (때리면 그냥 슬라임으로 바뀜). 슬라임 그림을 빌림
+  cling_slime: { name: '꼬마 슬라임', level: 3, hp: 140, exp: 0, touch: 0, gold: [0, 0], w: 30, h: 22, ai: 'slime', speed: [15, 25], chase: 1, look: 'slime',
+    gather: { item: 'mini_slime_goo', becomes: 'slime' } },
   // 훈련장 허수아비 (그림 임시). HP 는 표시용이 아니라 맞은 피해를 세는 그릇 (매 틱 다시 채움)
   dummy: { name: '허수아비', hp: 1e9, exp: 0, touch: 0, gold: [0, 0], w: 34, h: 64, ai: 'dummy', speed: [0, 0], chase: 0 },
 };

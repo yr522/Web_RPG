@@ -187,6 +187,9 @@ const ITEM_LIST = {
   honey: { name: '꿀', kind: 'etc', icon: '🍯', img: 'item/material/honey', desc: '꿀 슬라임에게서 얻은 달콤한 꿀', sell: 2 },
   // 들꽃 양봉장 (2026-12-01, 값 임시): 성실한 꿀벌 채집 → 양봉업자가 맛있는 꿀로 (나중에 요리 재료)
   honeycomb: { name: '벌집 조각', kind: 'etc', icon: '🐝', desc: '', sell: 5 },
+  // 서브퀘스트 「모리의 서당개 프로젝트」 (2026-12-03, 그림 없음 → 이모지 임시)
+  elem_gel: { name: '원소 슬라임 점액', kind: 'etc', icon: '🧪', desc: '', sell: 2 },
+  mini_slime_goo: { name: '꼬마 슬라임 찌꺼기', kind: 'etc', icon: '🟢', desc: '' },
   tasty_honey: { name: '맛있는 꿀', kind: 'etc', icon: '🍯', desc: '', sell: 15 },
   scrap_rusty: { name: '녹슨 고철', kind: 'etc', icon: '🔩', img: 'item/material/bad_slate', desc: '경비기계에서 떨어진 녹슨 쇳조각', sell: 5 },
   scrap_good: { name: '쓸만한 고철', kind: 'etc', icon: '⚙️', img: 'item/material/good_slate', desc: '경비기계에서 떨어진 아직 쓸 만한 쇳조각', sell: 30 },

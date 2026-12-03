@@ -262,6 +262,8 @@ export const MAPS: Record<MapId, MapDef> = {
     ],
     signs: [{ x: 220, text: '← 학교 뒷숲' }],
     spawns: [],
+    // 「모리의 서당개 프로젝트」 3단계: 들어올 때마다 매점에 꼬마 슬라임이 붙음
+    enterScene: [{ when: { quest: 'mori3', state: 'active' }, cutscene: 'mori_slimes' }],
     // 튜토리얼 벌청소: 정원 쪽 쓰레기
     pickups: [trash('trash4', 420), trash('trash5', 1540)],
   },
@@ -507,7 +509,11 @@ export const MAPS: Record<MapId, MapDef> = {
       { x: HALLWAY_DOORS[3], to: 'school_hallway', toX: HALLWAY_DOORS[3], label: '', closed: '지금은 들어갈 수 없다.' },
       { x: HALLWAY_DOORS[4], to: 'school_hallway', toX: HALLWAY_DOORS[4], label: '', closed: '지금은 들어갈 수 없다.' },
     ],
-    npcs: [], signs: [], spawns: [],
+    // 「모리의 서당개 프로젝트」 2단계: 마법학과 강의실 앞에서 수업을 엿듣는 모리, 시간을 끌 교수님 (아침에 모리와 말한 뒤)
+    npcs: [
+      { id: 'mori', x: 700, when: { any: [{ quest: 'mori2', state: 'active' }, { quest: 'mori2', state: 'ready' }] } },
+      { id: 'prof', x: 440, when: { all: [{ quest: 'mori2', state: 'active' }, { flag: 'mori_peek', gte: 1 }, { flag: 'mori_stall', lt: 1 }] } },
+    ], signs: [], spawns: [],
   },
   classroom_sword: classroom('검술과 강의실', 0, 'warrior'),
   classroom_magic: classroom('마법학과 강의실', 1, 'mage'),

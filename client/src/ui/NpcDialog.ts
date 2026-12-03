@@ -16,7 +16,7 @@ import type { ClassId } from '@shared/data/classes';
 import { checkCond, pickTalk } from '@shared/rules/story';
 import { BOSSES, DIFFICULTIES, DIFFICULTY_ORDER, bossDef } from '@shared/data/bosses';
 import { PHASES, PHASE_MS, timeInfo } from '@shared/sim/clock';
-import { canAttend, learnable, learned, nextLocked, skillKeyOf, skillLevel, type ActionResult, type MenuAction } from '@shared/rules/progress';
+import { canAttend, shopPrice, learnable, learned, nextLocked, skillKeyOf, skillLevel, type ActionResult, type MenuAction } from '@shared/rules/progress';
 import type { Session } from '../session/LocalSession';
 import { growthOpen } from '@shared/rules/growth';
 import type { Hud } from '../hud/Hud';
@@ -745,7 +745,7 @@ export class NpcDialog {
     b.appendChild(el('p', 'line', `"어서 와~ 필요한 거 있으면 골라봐!" <span class="gold">💰 ${s.gold} G</span>`));
     b.appendChild(tabs);
     for (const id of SHOP_ITEMS) {
-      const it = ITEMS[id], card = el('div', 'card shop'), price = it.price ?? 0;
+      const it = ITEMS[id], card = el('div', 'card shop'), price = shopPrice(s, it.price ?? 0);
       card.appendChild(itemIcon(id));
       const g = itemGrade(it);
       card.appendChild(el('div', 'grow', `<b${g ? ` style="color:${GRADES[g].color}"` : ''}>${it.name}</b> <span class="gold">${price} G</span><br><span class="note">${it.desc} · 가진 개수 ${countItem(s, id)}</span>`));

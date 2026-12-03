@@ -209,6 +209,34 @@ export const QUESTS: QuestDef[] = [
     goals: [{ kind: 'gather', item: 'honeycomb', n: 3 }], reward: { exp: 300, gold: 600, items: [{ id: 'tasty_honey', n: 3 }] },
   },
 
+  // ---- 서브퀘스트 「모리의 서당개 프로젝트」 (2026-12-03, document/서브퀘스트 구상 ①). 1장 끝(입문서 돌려받음) 뒤 매점 모리가 줌. 대사·보상 임시 ----
+  {
+    id: 'mori1', name: '모리의 서당개 프로젝트', giver: 'shop', where: 'field2',
+    desc: '되찾은 입문서로 서당 개 3년을 일주일로 줄이겠다는 모리. 입문서 1장 「촛불에 불 붙이기」 연습에 쓸 촉매, 원소 슬라임 점액을 모아 오자.',
+    goals: [{ kind: 'collect', item: 'elem_gel', n: 5 }], reward: { exp: 400, gold: 500 },
+  },
+  {
+    id: 'mori2', name: '아침 수업 망보기', giver: 'shop', where: 'school_hallway',
+    desc: '모리가 학교 복도에서 마법학과 아침 수업을 몰래 엿듣는다. 아침에 복도의 모리에게 가서 망을 봐 주고, 교수님이 다가오면 말을 걸어 시간을 끌자.',
+    goals: [{ kind: 'flags', flags: ['mori_stall'], label: '교수님 시간 끌기' }], reward: { exp: 400, gold: 500 },
+  },
+  {
+    id: 'mori3', name: '매점에 들러붙은 슬라임', giver: 'shop', where: 'school',
+    desc: '첫 시전이 실패해서 매점에 꼬마 슬라임이 소환됐다. 때리지 말고 살살 밀어내서 떼어내자.',
+    goals: [{ kind: 'gather', item: 'mini_slime_goo', n: 3 }], reward: { exp: 400, gold: 500 },
+  },
+  {
+    id: 'mori4', name: '입문서 서문의 비밀', giver: 'shop', where: 'school_hallway',
+    desc: '모리가 입문서 저자 서문을 읽어 줬다. 내 학과 교수님께 서문 내용이 정말인지 물어보자.',
+    goals: [{ kind: 'talk', npc: 'prof' }], reward: { exp: 400, gold: 500 },
+  },
+  {
+    id: 'mori5', name: '마지막 시전', giver: 'shop', where: 'school',
+    desc: '모리의 마지막 시전을 지켜보자.',
+    goals: [{ kind: 'flags', flags: ['mori_fire'], label: '모리의 마지막 시전 지켜보기' }],
+    reward: { exp: 600, gold: 1000 },
+  },
+
   // 2026-11-25: 생일잔치 목표 Lv 10~12. 사냥(꿀·고철) 경험치는 사람마다 달라서 레벨은 보상 EXP 로 맞춤 (확인: npm run curve)
   // 2026-11-21 유저 기획: 초대장 배달 · 날아간 악보 · 폭죽은 처음이지?(필수 아님, 반복). 보상 임시
   {
