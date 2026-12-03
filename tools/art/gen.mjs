@@ -53,7 +53,7 @@ function generate() {
   const today = new Date().toLocaleDateString('sv-SE');
   appendFileSync(join(root, 'document/이미지_프롬프트_기록.txt'),
     `- ${today}\n- ${opt.for ?? `${kind} → ${out}`}\n- "${prompt}"\n\n---\n\n`);
-  const request = `Use the built-in image generation tool to create exactly one image from the request below, then stop. Do not write or edit any files.\n\n${prompt}\n`;
+  const request = `Use the built-in image generation tool to create exactly one image from the request below, then stop. Do not write or edit any files. Do not open, view or inspect the generated image afterwards, and keep the reply to the saved file path only.\n\n${prompt}\n`;
   const args = [...codex[1], 'exec', '--skip-git-repo-check', '-s', 'read-only', '-C', work,
     ...refs.flatMap(r => ['-i', r]), '-'];
   const run = spawnSync(codex[0], args, { input: request, encoding: 'utf8', timeout: 540_000, maxBuffer: 1 << 26 });

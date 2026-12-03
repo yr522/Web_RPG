@@ -79,7 +79,8 @@ export const MONSTERS: Record<MonsterId, MonsterDef> = {
   beast: {
     // 2026-11-25: 목표 Lv 11~12 → 체력 480 → 720, 피해 18 → 24, 경험치 32 → 48
     name: '들짐승', level: 9, hp: 500, exp: 48, touch: 17, gold: [20, 30], w: 64, h: 42, ai: 'charger', speed: [45, 60], chase: 1.6,
-    drops: [{ item: 'rawhide', chance: 0.2 }],
+    // 짐승털 (2026-12-04, 「모리의 서당개 프로젝트」 재료, 확률 임시)
+    drops: [{ item: 'rawhide', chance: 0.2 }, { item: 'beast_fur', chance: 0.5 }],
   },
   // 마법공학의 유산 (임시 그림, 수치 임시)
   // 훈련 인형 (튜토리얼 · 훈련실, 2026-11-25): Lv 1~2. 마법으로 움직이는 나무 인형, 그림은 코드로 그린 임시

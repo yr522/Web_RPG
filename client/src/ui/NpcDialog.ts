@@ -459,7 +459,7 @@ export class NpcDialog {
         // 컷신: 대화창을 닫고 재생
         if ('cutscene' in step) { cutscene = step.cutscene; this.host.close(); return; }
         // 다른 창 열기 (주화 상점 등)
-        if ('open' in step) { this.host.close(); if (step.open === 'coinShop') this.openCoinShop(); else if (step.open === 'npcShop') this.openNpcShop(id); else if (step.open === 'mountShop') this.openMountShop(id); else if (step.open === 'shellGame') this.onShellGame(); return; }
+        if ('open' in step) { this.host.close(); if (step.open === 'coinShop') this.openCoinShop(); else if (step.open === 'npcShop') this.openNpcShop(id); else if (step.open === 'mountShop') this.openMountShop(id); else if (step.open === 'shellGame') this.onShellGame(); else if (step.open === 'moriShop') this.openShop(); return; }
         // 그 직업으로 할 때만 나오는 대사
         if (step.cls && !step.cls.includes(cls)) continue;
         if (step.gender && step.gender !== this.session.save.gender) continue;

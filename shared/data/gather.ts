@@ -15,7 +15,8 @@ export const GATHER = {
 };
 
 /** 채집물 종류: 캐면 나오는 물건 · 필요한 도구 종류 · 임시 그림 색 */
-export const GATHER_NODES: Record<string, { item: string; tool: GatherKind; color: number }> = {
-  blue_herb: { item: 'blue_herb', tool: 'herb', color: 0x5aa8e8 },
+/** extra = 캘 때 확률로 같이 나오는 물건 (2026-12-04 유저 기획: 푸른나비초 → 섬유 80%) */
+export const GATHER_NODES: Record<string, { item: string; tool: GatherKind; color: number; extra?: { item: string; chance: number } }> = {
+  blue_herb: { item: 'blue_herb', tool: 'herb', color: 0x5aa8e8, extra: { item: 'fiber', chance: 0.8 } },
   tin: { item: 'tin', tool: 'ore', color: 0x9aa0a8 },
 };

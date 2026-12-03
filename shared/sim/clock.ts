@@ -18,6 +18,12 @@ export function nightOf(ms: number) {
   return day * PHASE_MS * 3 + PHASE_MS * 2.5;
 }
 
+/** ms 가 속한 날의 아침 한가운데 (아침 고정용) */
+export function morningOf(ms: number) {
+  const day = Math.floor(ms / (PHASE_MS * 3));
+  return day * PHASE_MS * 3 + PHASE_MS * 0.5;
+}
+
 export function timeInfo(ms: number): TimeInfo {
   const idx = Math.floor(ms / PHASE_MS);
   return {

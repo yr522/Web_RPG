@@ -27,6 +27,7 @@ export function checkCond(s: SaveData, c: Cond, nowMs?: number): boolean {
   if ('level' in c) return (c.level.gte === undefined || s.level >= c.level.gte) && (c.level.lt === undefined || s.level < c.level.lt);
   if ('has' in c) return countItem(s, c.has) >= (c.n ?? 1);
   if ('cls' in c) return s.cls === c.cls;
+  if ('gender' in c) return s.gender === c.gender;
   if ('wear' in c) return wearingLook(s, c.wear);
   const v = s.flags[c.flag] ?? 0;
   return (c.eq === undefined || v === c.eq) && (c.gte === undefined || v >= c.gte) && (c.lt === undefined || v < c.lt);

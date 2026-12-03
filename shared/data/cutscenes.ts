@@ -682,7 +682,31 @@ const C1: Record<string, CutStep[]> = {
   ],
 };
 
+/** 서브퀘스트 「모리의 서당개 프로젝트」 도강 작전 (2026-12-04, 대사·연출 임시). 강의실 빈자리 x 620, 모리 520 */
+const MORI: Record<string, CutStep[]> = {
+  mori_class: [
+    { lock: true },
+    { ui: false },
+    { walk: { who: 'player', to: 600 } },
+    { face: { who: 'player', dir: 1 } },
+    { face: { who: 'npc:mori_d', dir: 1 } },
+    { cam: { x: 760, zoom: 1.2, time: 0.8 } },
+    { say: { who: 'npc:prof', text: '자, 오늘은 마력의 흐름부터 짚어 보겠다.', life: 2.2 }, wait: 2.4 },
+    { say: { who: 'npc:mori_d', text: '(초롱초롱)', life: 1.6 }, wait: 1.8 },
+    { say: { who: 'npc:prof', text: '음? 거기 머리가 독특한 학생.', life: 2 }, wait: 2.2 },
+    { say: { who: 'npc:mori_d', text: '네, 넵?!', life: 1.4 }, wait: 1.6 },
+    { say: { who: 'npc:prof', text: '자세가 아주 모범적이군. 다들 본받도록.', life: 2.2 }, wait: 2.4 },
+    { say: { who: 'npc:mori_d', text: '가, 감사합니다!', life: 1.6 }, wait: 1.8 },
+    { fade: 'out', time: 0.8 },
+    { do: { flag: 'mori_class', set: 1 } },
+    { go: { map: 'school', x: 1060 } },
+    { cam: 'follow', time: 0 },
+    { fade: 'in', time: 0.8 },
+  ],
+};
+
 export const CUTSCENES: Record<string, CutStep[]> = {
+  ...MORI,
   ...TUT,
   ...C1,
   mg_steal: steal('npc:mage_friend'),

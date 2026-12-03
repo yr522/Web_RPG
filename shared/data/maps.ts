@@ -2,7 +2,7 @@
 // 학교에서 왼쪽으로 쭉 들어가는 구성: 학교 → 뒷숲 → 원소 슬라임 서식지 → 갈림길 → (가운데 포탈) 경비기계 A·B 지역 → 공방 입구
 import type { Element } from './elements';
 import type { MonsterId } from './monsters';
-import { C1_RAID_DONE, C1_RAID_PENDING, TUT_DONE, type Cond } from './npcs';
+import { C1_RAID_DONE, C1_RAID_PENDING, MORI_ESCORT, TUT_DONE, type Cond } from './npcs';
 export const GROUND_Y = 470;
 /** 슬라임 숲 배경 (학교 뒷숲·원소 슬라임 서식지). 1672×941, 바닥 풀 윗면이 위에서 768px */
 const FOREST_BG: { imgs: [string, string, string]; groundY: number } = { imgs: ['forest_morning', 'forest_day', 'forest_night'], groundY: 768 };
@@ -227,7 +227,12 @@ const classroom = (name: string, door: number, cls: 'warrior' | 'mage' | 'archer
   platforms: [],
   portals: [{ x: 70, to: 'school_hallway', toX: HALLWAY_DOORS[door], label: '학교 복도' }],
   // 교수님(내 학과 교수님)은 내 학과 강의실 교탁 앞에만 서 있음
-  npcs: [{ id: 'prof', x: CLASSROOM_PROF_X, when: { cls } }], signs: [], spawns: [],
+  // 「모리의 서당개 프로젝트」 도강 작전: 앞줄 빈자리 · 변장한 모리 (2026-12-04)
+  npcs: [
+    { id: 'prof', x: CLASSROOM_PROF_X, when: { cls } },
+    { id: 'class_seat', x: 620, when: { all: [{ cls }, MORI_ESCORT] } },
+    { id: 'mori_d', x: 520, when: { all: [{ cls }, MORI_ESCORT] } },
+  ], signs: [], spawns: [],
 });
 
 export const MAPS: Record<MapId, MapDef> = {
@@ -248,7 +253,7 @@ export const MAPS: Record<MapId, MapDef> = {
     ],
     npcs: [
       // 2026-12-02: 이야기 테스트 NPC 둘 자리에 야바위 체험 브람 (테스터용)
-      { id: 'bram_game', x: 420 }, { id: 'shop', x: 1160 }, { id: 'smith', x: 1400 },
+      { id: 'bram_game', x: 420 }, { id: 'shop', x: 1160, when: { not: MORI_ESCORT } }, { id: 'smith', x: 1400 },
       // 대장장이의 딸 (2026-11-21)
       { id: 'smith_daughter', x: 1465 },
       // 떠돌이 상인 (2026-11-21): 학교 앞
@@ -464,7 +469,9 @@ export const MAPS: Record<MapId, MapDef> = {
     ],
     // 동급생 검사 (마법사만): 평소엔 여기, 밤에 깨우러 옴(mgm5). 이야기를 끝내면 다시 여기 (튜토리얼을 끝낸 뒤)
     npcs: [
-      { id: 'storage', x: 250 }, { id: 'warrior_friend', x: 1000, when: wfriend({ all: [TUT_DONE, { any: [{ quest: 'mg5', state: 'none' }, { quest: 'mg12', state: 'done' }] }] }) },
+      { id: 'storage', x: 250 },
+      // 「모리의 서당개 프로젝트」 2단계: 도강 전문가 녹스
+      { id: 'nox', x: 520, when: { all: [{ quest: 'mori1', state: 'done' }, { not: { quest: 'mori2', state: 'done' } }] } }, { id: 'warrior_friend', x: 1000, when: wfriend({ all: [TUT_DONE, { any: [{ quest: 'mg5', state: 'none' }, { quest: 'mg12', state: 'done' }] }] }) },
       // 1장 Q17-2: 하웰·루시안·녹스·파말 (학교 홀 장면 동안)
       ...([['pamal', 800], ['howell', 900], ['lucian', 970], ['nox', 1050]] as const).map(([id, x]) => ({ id, x, when: { quest: 'c1q17b', state: 'ready' } as Cond })),
       // 튜토리얼: 훈련교관 레온 (기숙사 문 옆)
@@ -517,7 +524,8 @@ export const MAPS: Record<MapId, MapDef> = {
     name: '기숙사 방', width: 1113, indoor: true, safe: true, bg: { img: 'school_room', groundY: 706 },
     platforms: [],
     portals: [{ x: 126, to: 'school_hall', toX: HALL_DORM_X - 80, label: '학교 홀' }],
-    npcs: [{ id: 'bed', x: 413 }],
+    // 장롱 (「모리의 서당개 프로젝트」, 그림 속 장롱 자리)
+    npcs: [{ id: 'bed', x: 413 }, { id: 'wardrobe', x: 866 }],
     signs: [],
     spawns: [],
     // 튜토리얼: 처음 들어오면 혼잣말
