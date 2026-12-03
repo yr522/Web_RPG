@@ -21,7 +21,7 @@ svg.i { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-widt
 /* ---------- HUD ---------- */
 .menu { position: absolute; left: 20px; top: 16px; display: flex; gap: 6px; }
 .menu b { width: 46px; height: 46px; border-radius: 8px; background: var(--hud); color: var(--cream); display: grid; place-items: center; position: relative; }
-.menu b em { position: absolute; bottom: -7px; font: 500 10px P; background: var(--paper); color: var(--ink); border-radius: 3px; padding: 0 4px; font-style: normal; }
+.menu b em { position: absolute; bottom: -7px; font: 700 12px P; background: var(--paper); color: var(--ink); border-radius: 3px; padding: 0 4px; font-style: normal; }
 .menu b.new::after { content: ''; position: absolute; right: -2px; top: -2px; width: 11px; height: 11px; border-radius: 50%; background: var(--seal); border: 2px solid var(--cream); }
 .menu i { width: 1px; background: rgba(251,246,234,.5); margin: 8px 6px; }
 .info { position: absolute; right: 20px; top: 16px; display: flex; background: var(--hud); color: var(--cream); border-radius: 8px; height: 36px; align-items: center; font-size: 14px; }
@@ -31,10 +31,10 @@ svg.i { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-widt
 .mini i { position: absolute; width: 6px; height: 6px; border-radius: 50%; background: #cfc8b4; bottom: 18px; }
 .mini u { position: absolute; left: 12px; right: 12px; bottom: 14px; height: 2px; background: rgba(251,246,234,.35); }
 .track { position: absolute; left: 20px; top: 190px; width: 258px; display: grid; gap: 8px; }
-.track div { background: linear-gradient(90deg, var(--hud) 70%, rgba(36,40,34,.45)); color: var(--cream); border-radius: 6px; padding: 9px 12px 10px 14px; border-left: 3px solid var(--sage-lt); }
+.track div { background: rgba(30,34,28,.93); color: var(--cream); border-radius: 6px; padding: 9px 12px 10px 14px; border-left: 3px solid var(--sage-lt); }
 .track div.main { border-left-color: #D98C80; }
-.track h4 { font: 700 14px T; margin-bottom: 4px; }
-.track p { font-size: 12.5px; opacity: .85; }
+.track h4 { font: 700 15px T; margin-bottom: 4px; }
+.track p { font-size: 14px; line-height: 1.5; }
 .bars { position: absolute; left: 50%; transform: translateX(-50%); bottom: 112px; display: flex; gap: 16px; }
 .bar { width: 250px; height: 22px; border-radius: 6px; background: var(--hud); position: relative; overflow: hidden; border: 1px solid rgba(251,246,234,.45); }
 .bar i { position: absolute; inset: 0 auto 0 0; }
@@ -76,7 +76,8 @@ h5 b { color: var(--seal); }
 .rows.tight div { padding: 4px 0; }
 .sub { color: var(--ink2); font-size: 13px; background: var(--paper2); border-radius: 8px; padding: 10px 12px; align-self: start; }
 .sub h5 { border-color: var(--line); }
-.sub em { font: 700 11px P; font-style: normal; color: #3F7D5A; }
+.sub .val { text-align: right; line-height: 1.3; }
+.sub em { display: block; font: 500 11px P; font-style: normal; color: #3F7D5A; }
 .set { padding: 8px 2px 9px; border-bottom: 1px solid var(--line); }
 .set div { display: flex; justify-content: space-between; }
 .set div span { color: var(--sage); font-weight: 700; }
@@ -165,7 +166,7 @@ h5 b { color: var(--seal); }
       </div>
       <div class="sub">
         <h5>전투</h5>
-        <div class="rows"><div><span>공격력</span><span><b>64.0</b> <em>+27</em></span></div><div><span>방어력</span><span><b>0</b> <em>+20</em></span></div><div><span>최대 HP</span><span><b>375</b> <em>+25</em></span></div><div><span>최대 MP</span><span><b>150</b></span></div><div><span>이동속도</span><span><b>266</b></span></div><div><span>MP 회복</span><span><b>1.5/초</b></span></div></div>
+        <div class="rows"><div><span>공격력</span><span class="val"><b>91.0</b><em>64.0 + 27</em></span></div><div><span>방어력</span><span class="val"><b>20</b><em>0 + 20</em></span></div><div><span>최대 HP</span><span class="val"><b>400</b><em>375 + 25</em></span></div><div><span>최대 MP</span><span class="val"><b>150</b></span></div><div><span>이동속도</span><span class="val"><b>266</b></span></div><div><span>MP 회복</span><span class="val"><b>1.5/초</b></span></div></div>
       </div>
     </div>
   </div>
@@ -229,7 +230,7 @@ h5 b { color: var(--seal); }
         <div style="display:flex;gap:6px"><span class="btn go" style="height:30px">불</span><span class="btn" style="height:30px">물</span><span class="btn" style="height:30px">빛</span></div>
         <h5 style="margin-top:22px">키 등록</h5>
         <div id="keys" style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px"></div>
-        <span class="btn go" style="margin-top:auto">배우기 · SP 1</span>
+        <span class="btn go" style="margin-top:auto">강화 · SP 1</span>
       </div>
     </div>
   </div>
@@ -260,7 +261,7 @@ h5 b { color: var(--seal); }
           <div class="rows"><div><span>□ 마나폰 격파</span><b>0 / 1</b></div><div style="color:var(--ink2)"><span>□ 해킹당한 마나폰에 접속</span></div></div>
           <h5 style="margin-top:24px">보상</h5>
           <div style="display:flex;gap:10px"><span class="btn">EXP 500</span></div>
-          <div style="margin-top:auto;display:flex;justify-content:flex-end;gap:8px"><span class="btn go">화면에 고정</span></div>
+          <div style="margin-top:auto;display:flex;justify-content:flex-end;gap:8px"><span class="btn go">고정 해제</span></div>
         </div>
       </div>
     </div>
@@ -277,7 +278,7 @@ h5 b { color: var(--seal); }
         <div style="height:270px;border-radius:8px;position:relative;overflow:hidden;background:url('../../../assets/img/bg/sluice_reservoir.png') 62% 62% / 150%">
           <div style="position:absolute;inset:0;background:linear-gradient(90deg,rgba(24,22,34,.85),rgba(24,22,34,0) 70%)"></div>
           <img src="../../../assets/img/portrait/corvus_after.png" style="position:absolute;right:40px;top:12px;height:330px">
-          <div style="position:absolute;left:24px;bottom:20px;color:var(--cream)"><div style="font:700 30px T">「(진) 코르버스」</div><div style="opacity:.8">Lv 18 · 수문 관리소 지하 배수 저수조</div></div>
+          <div style="position:absolute;left:24px;bottom:20px;color:var(--cream)"><div style="font:700 30px T">「(진) 코르버스」</div><div style="opacity:.8">권장 Lv 18 · 수문 관리소 지하 배수 저수조</div></div>
         </div>
         <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:14px 0">
           <span class="btn">스토리</span><span class="btn go">노멀</span><span class="btn">하드(열화판)</span><span class="btn">하드</span>
@@ -300,7 +301,7 @@ document.querySelectorAll('.screen').forEach((s, i) => {
 // 가방
 const bag = [
   { img: I + 'item/potion/red_medium.png', n: 20 }, { img: I + 'item/potion/blue_medium.png', n: 17 }, { img: E + 'weapon.png', cls: 'on rare' }, { img: I + 'equipment/armor/slime_armor.png', cls: 'on' },
-  { img: I + 'equipment/ring/slime_ring.png', cls: 'on' }, { img: E + 'gloves.png', cls: 'rare sel' }, { img: I + 'item/material/a_001_slime_fluid.png', n: 14 }, { img: I + 'item/material/honey.png', n: 6 },
+  { img: I + 'equipment/ring/slime_ring.png', cls: 'on' }, { img: E + 'gloves.png', cls: 'on rare sel' }, { img: I + 'item/material/a_001_slime_fluid.png', n: 14 }, { img: I + 'item/material/honey.png', n: 6 },
   { img: I + 'item/scroll/skill_reset.png', n: 1 },
 ];
 for (let i = 0; i < 20; i++) {
@@ -321,7 +322,7 @@ for (const [n, r, c, v, sel, off] of sk) t += `<div style="position:absolute;lef
 $('#tree').innerHTML = t;
 for (const [k, n] of [['Z', '기본 공격'], ['A', '월참'], ['S', '질풍참'], ['D', '천붕'], ['Q', '회류참'], ['W', '혈섬'], ['E', '']]) $('#keys').insertAdjacentHTML('beforeend', `<div style="height:44px;border:1px solid ${n === '월참' ? 'var(--seal)' : 'var(--line)'};border-radius:7px;background:var(--paper);text-align:center;font-size:11px;line-height:1.5;padding-top:4px"><b>${k}</b><br>${n}</div>`);
 // 보스 목록: 한 번 잡은 난이도는 도장으로
-const bosses = [['마법 골렘', 'Lv 7', 'img/boss_golem.png', 'center', ['토벌 · 하드']], ['폭풍부리 그레이븐', 'Lv 15', '../../../assets/img/bg/canyon_outpost.png', '68% 30%', ['토벌 · 노멀']], ['「(진) 코르버스」', 'Lv 18', '../../../assets/img/portrait/corvus_after.png', 'center 8%', []]];
+const bosses = [['마법 골렘', '권장 Lv 7', 'img/boss_golem.png', 'center', ['토벌 · 하드']], ['폭풍부리 그레이븐', '권장 Lv 15', '../../../assets/img/bg/canyon_outpost.png', '68% 30%', ['토벌 · 노멀']], ['「(진) 코르버스」', '권장 Lv 18', '../../../assets/img/portrait/corvus_after.png', 'center 8%', []]];
 bosses.forEach(([n, l, img, pos, st], i) => $('#boss-list').insertAdjacentHTML('beforeend', `<div style="position:relative;display:flex;gap:12px;align-items:center;padding:12px;border-radius:8px;border:${i === 2 ? '2px solid var(--ink)' : '1px solid var(--line)'};background:${i === 2 ? 'var(--sage-lt)' : 'var(--paper-hi)'};height:96px"><div style="width:70px;height:70px;flex:none;border-radius:6px;background:#39364a url('${img}') ${pos} / cover"></div><div><b style="font:700 15px T">${n}</b><div style="font-size:12px;color:var(--ink2)">${l}</div></div>${st.map(s => `<span class="stamp" style="position:absolute;right:8px;bottom:6px;font-size:11px">${s}</span>`).join('')}</div>`));
 </script>
 </body>
