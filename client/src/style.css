@@ -253,6 +253,8 @@ html.mobile { --gx: 0px; --gy: 0px; --gw: 100vw; --gh: 100vh; }
 /* 포트레이트가 있는 창: 왼쪽에 포트레이트 자리(--pic)를 비우고 대사창은 오른쪽. 포트레이트는 그 자리에, 대사창보다 앞에 */
 .npc-dlg.pic { width: min(760px, calc(var(--gw) / var(--ui) * .95 - var(--pic))); margin-left: var(--pic); }
 .npc-dlg.pic .npc-name { left: 48px; }
+/* 포트레이트가 대사창 안으로 36px 겹치므로 글은 그 오른쪽에서 시작 */
+.npc-dlg.pic .npc-panel { padding-left: 46px; }
 @keyframes dlgIn { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
 .npc-portrait {
   position: absolute; right: calc(100% - 36px); bottom: 0; z-index: 2; line-height: 0; pointer-events: none;
