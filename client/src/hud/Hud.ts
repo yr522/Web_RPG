@@ -128,7 +128,7 @@ export class Hud {
     this.els.syslog = r.appendChild(h('div', 'syslog'));
 
     // 쓰러짐 창: 닫을 수 없음. [부활하기]로 바로, 안 누르면 시간이 다 되면 저절로
-    const down = h('div', 'down', '<div class="down-title">너의 죽음!</div><button class="down-btn">부활하기</button><div class="down-time"></div><div class="down-gauge"><i></i></div>');
+    const down = h('div', 'down', '<div class="down-title">너의 죽음</div><button class="down-btn">부활하기</button><div class="down-time"></div><div class="down-gauge"><i></i></div>');
     down.querySelector('button')!.addEventListener('click', () => this.onRevive());
     this.els.down = r.appendChild(down);
 

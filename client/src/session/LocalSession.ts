@@ -309,7 +309,7 @@ export class LocalSession implements Session {
     const day = dayKey(Date.now());
     if (this.save.dailyDay !== day) this.save.dailyDay = day;
     // 업적 달성 → 큰 글씨 알림
-    for (const a of checkAchievements(this.save)) out.push({ type: 'banner', playerId: this.playerId, text: `업적 달성! 「${a.name}」`, color: a.color ?? '#ffe066' });
+    for (const a of checkAchievements(this.save)) out.push({ type: 'banner', playerId: this.playerId, text: `업적 달성 「${a.name}」`, color: a.color ?? '#ffe066' });
     out.push(...this.pending.splice(0));
     this.alpha = this.acc / TICK;
     this.saveTimer += realDt;

@@ -5,7 +5,7 @@ const COLORS = ['#ffd84a', '#ff7b5c', '#ABC4AA', '#8ab0ff', '#ff9ad8', '#ffffff'
 
 export function showGameResult(win: boolean) {
   const root = el('div', `game-result ${win ? 'gr-is-win' : 'gr-is-lose'}`);
-  root.appendChild(el('div', 'gr-text', win ? 'VICTORY!!' : 'LOSE...'));
+  root.appendChild(el('div', 'gr-text', win ? 'VICTORY' : 'LOSE...'));
   if (win) {
     for (let i = 0; i < 70; i++) {
       const c = el('i', 'gr-confetti');

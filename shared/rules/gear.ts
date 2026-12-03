@@ -106,7 +106,7 @@ export function enhance(s: SaveData, uid: number, protect: boolean, rng: Rng): R
   const name = itemDef(e.id)!.name;
   if (r < t.ok) {
     e.enh = lv + 1;
-    return { ok: true, banner: `강화 성공! +${lv + 1} ${name}`, statsChanged: true };
+    return { ok: true, banner: `강화 성공 +${lv + 1} ${name}`, statsChanged: true };
   }
   if (r < t.ok + t.boom && !protect) {
     e.broken = true;

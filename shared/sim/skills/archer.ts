@@ -41,7 +41,7 @@ function chargeShot(w: SkillWorld, p: PlayerState, name: string, el: Element | n
         kind: 'arrow', x: cx(p) + p.face * 18, y: cy(p) - 6, vx: p.face * (520 + 900 * g), vy: 0, range: ARROW_RANGE.min + (ARROW_RANGE.max - ARROW_RANGE.min) * g, size: 14, len: 26 + 14 * g,
         coef: (0.8 + 2.4 * g) * power, elem: el, kb: 80 + 220 * g, skill: name,
       });
-      if (g >= 1) w.float(cx(p), p.y - 26, '최대 충전!', color(el), 14, 0.6);
+      if (g >= 1) w.float(cx(p), p.y - 26, '최대 충전', color(el), 14, 0.6);
       // 정령의 숨결 (패시브): 풀차징 마법 화살에 정령 화살 1발
       const sp = passiveLv(p.data, 'jeongryeong');
       if (g >= 1 && name === 'hwasal' && sp > 0) {

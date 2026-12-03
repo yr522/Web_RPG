@@ -71,8 +71,8 @@ function goalsDone(s: SaveData, q: QuestDef) {
 export function questReadyText(q: QuestDef, s: SaveData) {
   const to = reportTo(q, s);
   // 혼자 하는 퀘스트(내 머리 위 [✔] 로 보고)
-  if (to === 'self') return '퀘스트 완료!';
-  return `퀘스트 완료! ${to === 'prof' ? '교수님' : TALK_NPCS[to]?.name ?? to}께 가자`;
+  if (to === 'self') return '퀘스트 완료';
+  return `퀘스트 완료 ${to === 'prof' ? '교수님' : TALK_NPCS[to]?.name ?? to}께 가자`;
 }
 
 /** 보고할 NPC: 말 걸기 목표가 있으면 그 NPC, 없으면 준 사람 */
@@ -136,7 +136,7 @@ export function reportQuest(s: SaveData, id: string): ActionResult {
   let nextMsg: string | undefined;
   const next = q.next ?? (q.solo?.cls === s.cls ? q.solo.next : undefined);
   if (next) nextMsg = acceptQuest(s, next).msg;
-  return { ...res, ok: true, logs, banner: res.banner ?? q.doneBanner ?? `퀘스트 완료!${parts.length ? ` ${parts.join(' · ')}` : ''}`, msg: nextMsg ?? res.msg };
+  return { ...res, ok: true, logs, banner: res.banner ?? q.doneBanner ?? `퀘스트 완료${parts.length ? ` ${parts.join(' · ')}` : ''}`, msg: nextMsg ?? res.msg };
 }
 
 /** 시스템 로그의 아이템 획득 줄 (World 의 logItem 과 같은 모양) */

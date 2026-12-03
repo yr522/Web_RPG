@@ -66,7 +66,7 @@ export interface QuestDef {
   auto?: boolean;
   /** 보고하면 바로 받는 다음 퀘스트 (자동 수락) */
   next?: string;
-  /** 끝났을 때 "퀘스트 완료!" 대신 띄울 큰 글씨 */
+  /** 끝났을 때 "퀘스트 완료" 대신 띄울 큰 글씨 */
   doneBanner?: string;
   /** 하는 동안 밤으로 고정 */
   nightLock?: boolean;

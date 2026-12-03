@@ -170,7 +170,7 @@ export function gainExp(s: SaveData, n: number): ActionResult {
   if (!ups) return { ok: true, msg: `+${n} EXP` };
   const opened = classSkillIds(s.cls).filter(id => !learned(s, id) && unlockLevel(s.cls, id) === s.level);
   const unlock = opened.length ? ` · 새 스킬 해금: ${opened.map(id => SKILLS[id].name).join(', ')}` : '';
-  return { ok: true, msg: `+${n} EXP`, banner: `레벨 업! Lv ${s.level}${unlock}`, statsChanged: true, fullHeal: true };
+  return { ok: true, msg: `+${n} EXP`, banner: `레벨 업 Lv ${s.level}${unlock}`, statsChanged: true, fullHeal: true };
 }
 
 /** 교수님 머리 위 "!" : 배울 스킬, 받을·보고할 퀘스트, 들을 수업이 있음 */
@@ -214,7 +214,7 @@ export function applyAction(s: SaveData, a: MenuAction, nowMs: number, rng: () =
       if (!canAdd(s, a.item, a.n)) return fail(BAG_FULL);
       s.gold -= cost;
       addItem(s, a.item, a.n);
-      return { ok: true, msg: `${it.icon} ${it.name} ${a.n}개 구매!` };
+      return { ok: true, msg: `${it.icon} ${it.name} ${a.n}개 구매` };
     }
     case 'coinBuy': {
       const c = COIN_SHOP.find(o => o.item === a.item);
@@ -223,7 +223,7 @@ export function applyAction(s: SaveData, a: MenuAction, nowMs: number, rng: () =
       if (!canAdd(s, c.item, 1)) return fail(BAG_FULL);
       removeItem(s, c.coin, c.price);
       addItem(s, c.item, 1);
-      return { ok: true, msg: `${itemDef(c.item)?.name ?? c.item} 구매!` };
+      return { ok: true, msg: `${itemDef(c.item)?.name ?? c.item} 구매` };
     }
     case 'npcBuy': {
       const it = NPC_SHOPS[a.npc]?.includes(a.item as ItemId) ? itemDef(a.item) : undefined;
@@ -232,7 +232,7 @@ export function applyAction(s: SaveData, a: MenuAction, nowMs: number, rng: () =
       if (!canAdd(s, a.item, 1)) return fail(BAG_FULL);
       s.gold -= it.price;
       addItem(s, a.item, 1);
-      return { ok: true, msg: `${it.name} 구매!` };
+      return { ok: true, msg: `${it.name} 구매` };
     }
     case 'sell': {
       const r = sellItem(s, a.index, a.n);
@@ -264,7 +264,7 @@ export function applyAction(s: SaveData, a: MenuAction, nowMs: number, rng: () =
         const k = SLOT_KEYS.find(k => !s.skillKeys[k]);
         if (k) s.skillKeys[k] = a.skill;
       }
-      return { ok: true, banner: `${sk.name} 습득!`, statsChanged: sk.passive };
+      return { ok: true, banner: `${sk.name} 습득`, statsChanged: sk.passive };
     }
     case 'attend': {
       const why = canAttend(s, nowMs);
@@ -274,7 +274,7 @@ export function applyAction(s: SaveData, a: MenuAction, nowMs: number, rng: () =
       if (lv >= MAX_SKILL_LEVEL) return fail('이미 마스터한 스킬이야');
       s.skillLevels[a.skill] = lv + 1;
       s.attendedCycle = timeInfo(nowMs).cycle;
-      return { ok: true, statsChanged: SKILLS[a.skill].passive, banner: `${SKILLS[a.skill].name} Lv ${lv + 1}${lv + 1 >= MAX_SKILL_LEVEL ? ' (마스터!)' : ''}` };
+      return { ok: true, statsChanged: SKILLS[a.skill].passive, banner: `${SKILLS[a.skill].name} Lv ${lv + 1}${lv + 1 >= MAX_SKILL_LEVEL ? ' (마스터)' : ''}` };
     }
     case 'skillUp': {
       if (s.skillPts <= 0) return fail('스킬 포인트가 없어');
@@ -329,7 +329,7 @@ export function applyAction(s: SaveData, a: MenuAction, nowMs: number, rng: () =
       s.gold -= m.price;
       s.mounts.push(a.mount);
       s.mountPick ??= a.mount;
-      return { ok: true, banner: `${m.name} 구매!` };
+      return { ok: true, banner: `${m.name} 구매` };
     }
     case 'useReset': {
       if (!removeItem(s, 'reset')) return fail('초기화 주문서가 없어');
@@ -337,7 +337,7 @@ export function applyAction(s: SaveData, a: MenuAction, nowMs: number, rng: () =
       for (const lv of Object.values(s.skillLevels)) s.skillPts += Math.max(0, lv - 1);
       s.skillLevels = {};
       s.learned = {};
-      return { ok: true, statsChanged: true, banner: '스킬트리 초기화! 교수님께 다시 배우자' };
+      return { ok: true, statsChanged: true, banner: '스킬트리 초기화. 교수님께 다시 배우자' };
     }
     case 'equip': {
       const why = toggleEquip(s, a.index);
@@ -428,7 +428,7 @@ export function applyAction(s: SaveData, a: MenuAction, nowMs: number, rng: () =
       if (a.what === 'advLine') { s.flags[ADVANCE.flag] = (s.flags[ADVANCE.flag] ?? 0) % 3 + 1; return { ok: true, msg: `전직 갈래 ${s.flags[ADVANCE.flag]}` }; }
       if (a.what === 'growthPts') { s.growth.pts += 1000; return { ok: true, msg: '노력치 +1000' }; }
       // 최대 레벨을 넘어서도 올라감 (테스트용, 스탯 포인트 정상 지급)
-      if (s.level >= MAX_LEVEL) { s.level++; s.exp = 0; s.statPts += 3; return { ok: true, banner: `레벨 업! Lv ${s.level}`, statsChanged: true, fullHeal: true }; }
+      if (s.level >= MAX_LEVEL) { s.level++; s.exp = 0; s.statPts += 3; return { ok: true, banner: `레벨 업 Lv ${s.level}`, statsChanged: true, fullHeal: true }; }
       return gainExp(s, expNeed(s.level) - s.exp);
     }
   }
