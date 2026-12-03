@@ -85,8 +85,10 @@ export class LocalSession implements Session {
     // 컷신 도중에 껐으면: 시작했던 자리로 돌아감 (화면이 save.cutscene 을 보고 처음부터 재생).
     // 보스 방은 다시 들어갈 때 맵의 enterScene 이 처리
     const c = save.cutscene;
-    if (c && CUTSCENES[c.id] && MAPS[c.map] && !BOSSES.some(b => b.room === c.map)) this.enter(c.map, c.x);
-    else {
+    if (c && CUTSCENES[c.id] && MAPS[c.map] && !BOSSES.some(b => b.room === c.map)) {
+      Object.assign(save, JSON.parse(c.before) as SaveData);
+      this.enter(c.map, c.x, undefined, c.y);
+    } else {
       delete save.cutscene;
       if (r) this.enter(r.map, r.x, undefined, r.y);
       else this.enter(save.map, 600);
@@ -101,7 +103,8 @@ export class LocalSession implements Session {
     p.data.riding = null;
     p.vx = 0; p.downT = 0; p.stunT = 0; p.slowT = 0;
     p.hp = Math.max(1, p.hp);
-    this.save.cutscene = { id, map: this.world.mapId, x: Math.round(p.x + p.w / 2) };
+    delete this.save.cutscene;
+    this.save.cutscene = { id, map: this.world.mapId, x: Math.round(p.x + p.w / 2), y: Math.round(p.y + p.h), before: JSON.stringify(this.save) };
     void this.store.save(this.save);
   }
 

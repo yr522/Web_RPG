@@ -41,8 +41,13 @@ describe('컷신 재생 중', () => {
     const ses = start(s);
     ses.beginCutscene('c1_raid');
     ses.cutGo('town_raid', 840);
+    s.flags.c1_raid = 1;
+    s.gold += 500;
     const again = start(s);
     expect(again.world.mapId).toBe('town');
     expect(s.cutscene?.id).toBe('c1_raid');
+    // 중간에 바뀐 것은 시작할 때로
+    expect(s.flags.c1_raid).toBeUndefined();
+    expect(s.gold).toBe(newSave('t', 'warrior', 'M').gold);
   });
 });
