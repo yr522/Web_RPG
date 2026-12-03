@@ -22,6 +22,7 @@ import icoTop from '../../../assets/UI/equipment_icons/top.png';
 import icoGloves from '../../../assets/UI/equipment_icons/gloves.png';
 import icoBottom from '../../../assets/UI/equipment_icons/bottom.png';
 import icoShoes from '../../../assets/UI/equipment_icons/shoes.png';
+import icoGold from '../../../assets/UI/menu_icons/2D Icons - Menu Icon Set 1/PNG/128/Icon_Gold.png';
 import { clampToStage } from './stage';
 import type { EquipWindow } from './EquipWindow';
 
@@ -42,6 +43,8 @@ type Tab = 'all' | ItemKind;
 export class InventoryWindow {
   private root = el('div', 'inv invwin');
   private grid = el('div', 'inv-grid');
+  private goldEl = el('span', 'inv-gold');
+  private countEl = el('span', 'inv-title inv-count');
   private tabsEl = el('div', 'inv-tabs');
   private tab: Tab = 'all';
   private sig = '';
@@ -57,7 +60,7 @@ export class InventoryWindow {
     const main = el('div', 'inv-panel inv-main');
     const bar = el('div', 'inv-bar');
     this.bindDrag(bar);
-    bar.appendChild(el('span', 'inv-title', 'inventory'));
+    bar.appendChild(el('span', 'inv-title', '인벤토리<small>I</small>'));
     bar.appendChild(el('button', 'inv-btn inv-close', '✕', () => this.close()));
     main.appendChild(bar);
     for (const t of ITEM_TABS) {
@@ -70,11 +73,11 @@ export class InventoryWindow {
     body.appendChild(this.grid);
     body.appendChild(this.makeScrollbar());
     main.appendChild(body);
-    // 아래 여백줄: 오른쪽에 자동 정렬 버튼
+    // 아래줄: 골드 · 쓴 칸 수 · 자동 정렬
     const foot = el('div', 'inv-bar inv-foot');
     this.bindDrag(foot);
-    foot.appendChild(el('span', 'inv-title'));
-    const sortBtn = el('button', 'inv-btn inv-sort', '<i></i><i></i><i></i>', () => this.result(this.session.act({ type: 'sortBag' })));
+    foot.append(this.goldEl, this.countEl);
+    const sortBtn = el('button', 'inv-btn inv-sort', '정렬', () => this.result(this.session.act({ type: 'sortBag' })));
     sortBtn.title = '자동 정렬';
     foot.appendChild(sortBtn);
     main.appendChild(foot);
@@ -151,7 +154,7 @@ export class InventoryWindow {
   update() {
     if (!this.isOpen || this.drag?.on) return;
     const s = this.session.save;
-    const sig = JSON.stringify([s.bag, s.equip, this.tab]);
+    const sig = JSON.stringify([s.bag, s.equip, this.tab, s.gold]);
     if (sig === this.sig) return;
     this.sig = sig;
     this.render();
@@ -159,8 +162,10 @@ export class InventoryWindow {
 
   private render() {
     const s = this.session.save;
-    this.sig = JSON.stringify([s.bag, s.equip, this.tab]);
+    this.sig = JSON.stringify([s.bag, s.equip, this.tab, s.gold]);
     this.tip.hide();
+    this.goldEl.innerHTML = `<img class="gold-ico" src="${icoGold}" alt="">${s.gold.toLocaleString('ko-KR')} G`;
+    this.countEl.textContent = `${s.bag.filter(Boolean).length} / ${BAG_SIZE}`;
     for (const b of this.tabsEl.children) (b as HTMLElement).classList.toggle('on', (b as HTMLElement).dataset.tab === this.tab);
 
     // 가방: 전체 탭은 실제 칸 그대로(빈 칸 유지), 다른 탭은 그 종류만 앞에서부터
@@ -180,7 +185,7 @@ export class InventoryWindow {
         cell.appendChild(itemIcon(e.id));
         decorateGear(cell, e);
         if (e.n > 1) cell.appendChild(el('span', 'inv-n', String(e.n)));
-        if (isWorn(s, e.uid)) { cell.classList.add('on'); cell.appendChild(el('span', 'inv-on', 'on')); }
+        if (isWorn(s, e.uid)) { cell.classList.add('on'); cell.appendChild(el('span', 'inv-on', '착용')); }
         this.bindCell(cell, `bag${it.i}:${e.id}:${e.uid ?? ''}:${e.enh ?? 0}:${e.broken ? 1 : 0}:${JSON.stringify(e.opts ?? '')}`, e, () => this.useBag(it.i, e.id));
         this.bindItemDrag(cell, it.i);
       }

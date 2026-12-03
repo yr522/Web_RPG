@@ -15,12 +15,9 @@ import { MONSTERS } from '@shared/data/monsters';
 import type { Session } from '../session/LocalSession';
 import { Minimap } from './Minimap';
 import type { Action, Input } from '../input/Input';
-import icoProfile from '../../../assets/UI/menu_icons/2D Icons - Menu Icon Set 1/PNG/128/Icon_Profile.png';
-import icoInventory from '../../../assets/UI/menu_icons/2D Icons - Menu Icon Set 1/PNG/128/Icon_Inventory.png';
-import icoSpell from '../../../assets/UI/menu_icons/2D Icons - Menu Icon Set 1/PNG/128/Icon_Spell.png';
-import icoBattle from '../../../assets/UI/menu_icons/2D Icons - Menu Icon Set 1/PNG/128/Icon_Battle.png';
-import icoPicto from '../../../assets/UI/menu_icons/2D Icons - Menu Icon Set 1/PNG/128/Icon_PictoIcon_Thumbnails.Png?url';
-import icoSkill from '../../../assets/UI/menu_icons/2D Icons - Menu Icon Set 1/PNG/128/Icon_Skill.png';
+import { LINE_ICONS } from '../ui/lineIcons';
+import potionHp from '../../../assets/img/icon/item/potion/red_medium.png';
+import potionMp from '../../../assets/img/icon/item/potion/blue_medium.png';
 import icoGold from '../../../assets/UI/menu_icons/2D Icons - Menu Icon Set 1/PNG/128/Icon_Gold.png';
 
 export type UiMode = 'pc' | 'mobile';
@@ -33,19 +30,19 @@ const h = <K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', html = '') =
 };
 
 
-/** 왼쪽 위 메뉴 버튼. icon 이 있으면 그림만 (이름은 마우스를 올리면), 없으면 글자 */
+/** 왼쪽 위 메뉴 버튼 (선 아이콘, 이름은 마우스를 올리면). sep = 이 버튼 앞에 구분선 */
 const MENU = [
-  { id: 'char', label: '캐릭터', key: 'C', icon: icoProfile },
-  { id: 'inv', label: '인벤토리', key: 'I', icon: icoInventory },
-  { id: 'equip', label: '장비', key: 'U', icon: '' },
-  { id: 'skill', label: '스킬', key: 'K', icon: icoSkill },
-  { id: 'quest', label: '퀘스트', key: '', icon: icoSpell },
-  { id: 'boss', label: '보스', key: '', icon: icoBattle },
-  { id: 'map', label: '지도', key: 'M', icon: '' },
-  { id: 'notice', label: '🔔', key: '', icon: '' },
-  { id: 'menu', label: '메뉴', key: 'Esc', icon: icoPicto },
-  { id: 'home', label: '귀환', key: '', icon: '' },
-  { id: 'full', label: '전체 화면', key: '', icon: '' },
+  { id: 'char', label: '캐릭터', key: 'C' },
+  { id: 'inv', label: '인벤토리', key: 'I' },
+  { id: 'equip', label: '장비', key: 'U' },
+  { id: 'skill', label: '스킬', key: 'K' },
+  { id: 'quest', label: '퀘스트', key: '', sep: true },
+  { id: 'boss', label: '보스', key: '' },
+  { id: 'map', label: '지도', key: 'M' },
+  { id: 'notice', label: '공지', key: '', sep: true },
+  { id: 'home', label: '귀환', key: '' },
+  { id: 'full', label: '전체 화면', key: '' },
+  { id: 'menu', label: '메뉴', key: 'Esc' },
 ] as const;
 export type MenuId = (typeof MENU)[number]['id'];
 
@@ -97,7 +94,9 @@ export class Hud {
     // 왼쪽 위: 메뉴 버튼
     const menu = h('div', 'menu');
     for (const m of MENU) {
-      const b = h('button', m.icon ? 'menu-btn ico' : 'menu-btn', m.icon ? `<img src="${m.icon}" alt="${m.label}" draggable="false">` : `<span>${m.label}</span>`);
+      if ('sep' in m) menu.appendChild(h('i', 'menu-sep'));
+      const b = h('button', 'menu-btn', LINE_ICONS[m.id] + (m.key ? `<em>${m.key}</em>` : ''));
+      b.setAttribute('aria-label', m.label);
       b.title = m.key ? `${m.label} (${m.key})` : m.label;
       b.dataset.menu = m.id;
       b.addEventListener('click', () => this.onMenu(m.id));
@@ -134,22 +133,19 @@ export class Hud {
 
     // 아래: 버프 · 포션 · HP/MP · (PC) 스킬 슬롯
     const bottom = h('div', 'bottom');
-    const top = h('div', 'bottom-top');
-    this.els.buffs = top.appendChild(h('div', 'buffs'));
-    const potions = h('div', 'potions');
-    this.els.potHp = potions.appendChild(this.potion('hp'));
-    this.els.potMp = potions.appendChild(this.potion('mp'));
-    top.appendChild(potions);
-    bottom.appendChild(top);
+    this.els.buffs = bottom.appendChild(h('div', 'buffs'));
+    this.els.potHp = this.potion('hp');
+    this.els.potMp = this.potion('mp');
 
     const bars = h('div', 'bars');
-    this.els.hp = bars.appendChild(h('div', 'bar hp', '<i></i><u></u><b></b>'));
-    this.els.mp = bars.appendChild(h('div', 'bar mp', '<i></i><b></b>'));
+    this.els.hp = bars.appendChild(h('div', 'bar hp', '<i></i><u></u><s>HP</s><b></b>'));
+    this.els.mp = bars.appendChild(h('div', 'bar mp', '<i></i><s>MP</s><b></b>'));
     bottom.appendChild(bars);
 
     if (this.mode === 'pc') {
       const slots = h('div', 'slots');
       for (const k of SLOT_KEYS) slots.appendChild(this.slot(k));
+      slots.append(h('i', 'slot-sep'), this.els.potHp, this.els.potMp);
       bottom.appendChild(slots);
     }
     r.appendChild(bottom);
@@ -185,7 +181,7 @@ export class Hud {
 
   private potion(kind: 'hp' | 'mp') {
     const action: Action = kind === 'hp' ? 'potionHp' : 'potionMp';
-    const el = h('div', `potion ${kind}`, `<span class="key">${kind === 'hp' ? '1' : '2'}</span><b></b><i class="cd"></i>`);
+    const el = h('div', `potion ${kind}`, `<span class="key">${kind === 'hp' ? '1' : '2'}</span><img src="${kind === 'hp' ? potionHp : potionMp}" alt="" draggable="false"><b></b><i class="cd"></i>`);
     el.dataset.action = action;
     el.title = kind === 'hp' ? 'HP 포션 (1)' : 'MP 포션 (2)';
     this.bindButton(el, action);
@@ -437,7 +433,7 @@ export class Hud {
 
     const ti = timeInfo(s.nowMs());
     const sec = Math.ceil(ti.remain / 1000);
-    const info = `${escHtml(s.world.map.name)}　${PHASES[ti.phase].icon} ${PHASES[ti.phase].name} ${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}　<img class="gold-ico" src="${icoGold}" alt=""> ${save.gold} G　Lv ${save.level}`;
+    const info = [`<b>${escHtml(s.world.map.name)}</b>`, `${PHASES[ti.phase].icon} ${PHASES[ti.phase].name} ${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`, `<img class="gold-ico" src="${icoGold}" alt=""> ${save.gold} G`, `Lv ${save.level}`].map(x => `<span>${x}</span>`).join('');
     this.set('info', this.els.info, 'html', info);
 
     // 퀘스트: 바뀌었을 때만 다시 그림

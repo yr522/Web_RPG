@@ -1,8 +1,9 @@
 // 장비창 (U). 인벤토리 창과 따로 떠 있는 창 (따로 끌어서 옮김). 인벤토리에서 장착·해제하면 자동으로 열림.
 // 캐릭터 그림 위에 장비 칸. PC: 마우스를 올리면 설명, 우클릭으로 해제. 모바일: 터치 = 설명, 두 번 터치 = 해제.
 // 인벤토리 칸을 끌어다 장비 칸에 놓으면 장착 (부위가 안 맞으면 아무 일도 없음) — 놓는 처리는 InventoryWindow.
-import { EQUIP_SLOTS, type EquipSlot } from '@shared/data/items';
-import { equippedEntry, lookEntry, type BagEntry } from '@shared/rules/inventory';
+import { EQUIP_SLOTS, bonusText, type EquipSlot } from '@shared/data/items';
+import { GEAR_SETS } from '@shared/data/sets';
+import { equippedEntry, lookEntry, wornSets, type BagEntry } from '@shared/rules/inventory';
 import { compareGear } from '@shared/rules/gear';
 import type { ActionResult } from '@shared/rules/progress';
 import type { Session } from '../session/LocalSession';
@@ -42,6 +43,7 @@ const EQUIP_GRID: (EquipSlot | null)[] = [
 export class EquipWindow {
   readonly root = el('div', 'inv eqwin');
   private grid = el('div', 'inv-eq-grid');
+  private setList = el('div', 'eq-set-list');
   private sig = '';
   private tip = new ItemTip();
   private lastTap = { key: '', t: 0 };
@@ -54,12 +56,12 @@ export class EquipWindow {
   constructor(private session: Session, private hud: Hud) {
     const panel = el('div', 'inv-panel inv-equip');
     const bar = el('div', 'inv-bar');
-    bar.appendChild(el('span', 'inv-title', 'equipment'));
+    bar.appendChild(el('span', 'inv-title', '장비<small>U</small>'));
     bar.appendChild(el('button', 'inv-btn inv-close', '✕', () => this.close()));
     this.bindDrag(bar);
     panel.appendChild(bar);
     const tabs = el('div', 'inv-tabs');
-    for (const t of [{ id: 'armor', label: 'armor' }, { id: 'looks', label: 'Looks' }] as const) {
+    for (const t of [{ id: 'armor', label: '장비' }, { id: 'looks', label: '치장' }] as const) {
       const b = el('button', 'inv-tab' + (t.id === this.tab ? ' on' : ''), t.label, () => { this.tab = t.id; this.sig = ''; this.update(); }) as HTMLButtonElement;
       b.dataset.tab = t.id;
       this.tabBtns.push(b);
@@ -69,8 +71,11 @@ export class EquipWindow {
     const body = el('div', 'inv-body inv-eq-body');
     const fig = el('div', 'inv-figure');
     fig.style.backgroundImage = [walkArm, walkHead, walkBody].map(u => `url("${u}")`).join(', ');
-    body.appendChild(fig);
-    body.appendChild(this.grid);
+    const left = el('div', 'eq-left');
+    left.append(fig, this.grid);
+    const sets = el('div', 'eq-sets');
+    sets.append(el('h5', 'ui-head', '<span>세트 효과</span>'), this.setList);
+    body.append(left, sets);
     panel.appendChild(body);
     const foot = el('div', 'inv-bar inv-foot');
     this.bindDrag(foot);
@@ -130,6 +135,7 @@ export class EquipWindow {
     const s = this.session.save;
     this.tip.hide();
     this.grid.innerHTML = '';
+    this.renderSets();
     for (const b of this.tabBtns) b.classList.toggle('on', b.dataset.tab === this.tab);
     if (this.tab === 'looks') return this.renderLooks();
     for (const slot of EQUIP_GRID) {
@@ -151,6 +157,17 @@ export class EquipWindow {
         cell.appendChild(img);
       }
       this.grid.appendChild(cell);
+    }
+  }
+
+  /** 한 조각이라도 낀 세트: 이름 · 낀 개수 · 효과 (켜진 것만 진하게) */
+  private renderSets() {
+    const sets = wornSets(this.session.save);
+    this.setList.innerHTML = sets.length ? '' : '<p class="eq-none">없음</p>';
+    for (const { set, n } of sets) {
+      const g = GEAR_SETS[set];
+      this.setList.appendChild(el('div', 'eq-set', `<div><b>${g.name}</b><span>${n} / ${g.items.length}</span></div>`
+        + g.effects.map(ef => `<p class="${n >= ef.n ? '' : 'off'}">${ef.n}개 · ${bonusText(ef.bonus)}</p>`).join('')));
     }
   }
 

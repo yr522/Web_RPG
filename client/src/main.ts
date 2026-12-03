@@ -16,6 +16,7 @@ import { InventoryWindow } from './ui/InventoryWindow';
 import { EquipWindow } from './ui/EquipWindow';
 import { CraftWindow } from './ui/CraftWindow';
 import { QuestWindow } from './ui/QuestWindow';
+import { BossWindow } from './ui/BossWindow';
 import { SkillWindow } from './ui/SkillWindow';
 import { showSelectScreen } from './ui/SelectScreen';
 import { pickTalk } from '@shared/rules/story';
@@ -108,6 +109,8 @@ async function boot() {
   const skillWindow = new SkillWindow(session, hud);
   hud.onUpdate.push(() => skillWindow.update());
   hud.onUpdate.push(() => questWindow.update());
+  const bossWindow = new BossWindow(session);
+  hud.onUpdate.push(() => bossWindow.update());
   const charWindow = new CharWindow(session, hud);
   const codexWindow = new CodexWindow(session);
   const achieveWindow = new AchieveWindow(session, hud);
@@ -171,7 +174,7 @@ async function boot() {
     else if (id === 'equip') equipWindow.toggle();
     else if (id === 'quest') questWindow.toggle();
     else if (id === 'skill') skillWindow.toggle();
-    else if (id === 'boss') npcDialog.openBoss();
+    else if (id === 'boss') bossWindow.toggle();
     else if (id === 'map') mapWindow.toggle();
     else if (id === 'notice') noticeWindow.toggle();
     else if (id === 'home') { if (!session.returnHome()) hud.toast('이미 학교에 있어'); }
@@ -186,7 +189,7 @@ async function boot() {
     if (code === 'KeyJ') craftWindow.toggle();
     if (code === 'KeyK') hud.onMenu('skill');
     if (code === 'KeyM') hud.onMenu('map');
-    if (code === 'Escape') { if (charWindow.isOpen) charWindow.close(); else if (equipWindow.isOpen) equipWindow.close(); else if (invWindow.isOpen) invWindow.close(); else if (craftWindow.isOpen) craftWindow.close(); else if (questWindow.isOpen) questWindow.close(); else if (skillWindow.isOpen) skillWindow.close(); else if (storageWindow.isOpen) storageWindow.close(); else if (beautyWindow.isOpen) beautyWindow.close(); else if (codexWindow.isOpen) codexWindow.close(); else if (achieveWindow.isOpen) achieveWindow.close(); else if (noticeWindow.isOpen) noticeWindow.close(); else if (mountWindow.isOpen) mountWindow.close(); else if (mapWindow.isOpen) mapWindow.close(); else hud.onMenu('menu'); }
+    if (code === 'Escape') { if (charWindow.isOpen) charWindow.close(); else if (equipWindow.isOpen) equipWindow.close(); else if (invWindow.isOpen) invWindow.close(); else if (craftWindow.isOpen) craftWindow.close(); else if (questWindow.isOpen) questWindow.close(); else if (skillWindow.isOpen) skillWindow.close(); else if (bossWindow.isOpen) bossWindow.close(); else if (storageWindow.isOpen) storageWindow.close(); else if (beautyWindow.isOpen) beautyWindow.close(); else if (codexWindow.isOpen) codexWindow.close(); else if (achieveWindow.isOpen) achieveWindow.close(); else if (noticeWindow.isOpen) noticeWindow.close(); else if (mountWindow.isOpen) mountWindow.close(); else if (mapWindow.isOpen) mapWindow.close(); else hud.onMenu('menu'); }
   };
 
   const layout = canvasLayout();

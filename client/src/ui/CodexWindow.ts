@@ -18,7 +18,7 @@ const LOOK: Partial<Record<MonsterId, { url: string; frames: number; filter?: st
 export class CodexWindow extends PanelWindow {
   private picked: MonsterId = CODEX_MOBS[0];
 
-  constructor(private session: Session) { super('monster book', 'codex', [], ''); }
+  constructor(private session: Session) { super('몬스터 도감', 'codex', [], ''); }
 
   protected signature() {
     return JSON.stringify([this.picked, CODEX_MOBS.map(id => this.session.save.mobKills[id] ?? 0)]);

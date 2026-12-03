@@ -54,6 +54,8 @@ export interface BossEntry {
   unlock: Cond;
   /** 난이도별로 열리는 조건 (없으면 처음부터 열림) */
   open: Partial<Record<Difficulty, Cond>>;
+  /** 이 보스에는 없는 난이도 */
+  skip?: Difficulty[];
 }
 
 export const BOSSES: BossEntry[] = [
@@ -81,6 +83,7 @@ export const BOSSES: BossEntry[] = [
   {
     id: 'true_corvus', name: '「(진) 코르버스」', room: 'reservoir', roomX: 200, gate: { map: 'sluice2', x: 1230 },
     unlock: { quest: 'c1q16', state: 'done' },
+    skip: ['easy'],
     open: {
       normal: { quest: 'c1q16', state: 'done' },
       hard: { quest: 'c1q16', state: 'done' },
@@ -90,6 +93,8 @@ export const BOSSES: BossEntry[] = [
 ];
 
 export function bossDef(id: string) { return BOSSES.find(b => b.id === id); }
+/** 이 보스의 입장 화면에 보이는 난이도 */
+export const bossDifficulties = (id: string) => DIFFICULTY_ORDER.filter(d => !bossDef(id)?.skip?.includes(d) && (!DIFFICULTIES[d].only || DIFFICULTIES[d].only!.includes(id)));
 
 /** 화면 위 보스 HP 바: 한 줄 = layerHp. 다 깎이면 아래 줄 색이 나옴 (colors[줄 번호 % 개수], 0 = 마지막 줄) */
 export const BOSS_BAR = { layerHp: 1000, colors: ['#e04848', '#e8892e', '#d8c234', '#4fbf5f', '#3f8fe8', '#9b5ee8'] };
