@@ -201,11 +201,16 @@ const TUT: Record<string, CutStep[]> = {
 /** 습격 때 까마귀단 졸개 넷 */
 const CROWS = ['npc:crow1', 'npc:crow2', 'npc:crow3', 'npc:crow4'] as const;
 const C1: Record<string, CutStep[]> = {
-  // 잔치 당일: 생일 준비(bd1~bd4)를 다 끝내고 마을에 들어오면 (town enterScene)
+  // 잔치 당일: 세바스찬의 [도움이 필요한 주민들] 보고에서 [예]. 장면 맵 town_raid 에서 하고 마을로 돌아옴
   c1_raid: [
     { do: { flag: 'c1_rs', set: 0 } },
     { lock: true },
     { ui: false },
+    { fade: 'out', time: 0.5 },
+    { go: { map: 'town_raid', x: 840 } },
+    { face: { who: 'player', dir: 1 } },
+    { cam: { x: 270, zoom: 1.3, time: 0 } },
+    { fade: 'in', time: 0.6 },
     // 마을 입구: 모리가 떠돌이 책 상인에게서 입문서를 삼
     { cam: { x: 270, zoom: 1.3, time: 0.8 } },
     { talk: 'c1_scene' },
@@ -230,6 +235,7 @@ const C1: Record<string, CutStep[]> = {
     { walk: { who: CROWS[2], to: 'npc:lord', speed: 260 }, wait: false },
     { walk: { who: CROWS[3], to: 'npc:sebastian', speed: 260 }, wait: 1.2 },
     { fade: 'out', time: 0.8 },
+    { go: { map: 'town', x: 840 } },
     { do: { flag: 'c1_raid', set: 1 } },
     { wait: 0.4 },
     { cam: 'follow', time: 0.1 },

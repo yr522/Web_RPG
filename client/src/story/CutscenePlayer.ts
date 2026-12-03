@@ -52,6 +52,9 @@ const STEP_LIMIT = 8;
 
 export class CutscenePlayer {
   running = false;
+  /** 지금 재생 중인 컷신 · 재생 중에 들어온 다음 컷신들 (버리지 않고 차례로) */
+  private current: string | null = null;
+  private queue: string[] = [];
   /** 지금 플레이어를 직접 움직이는 중 */
   private driving = false;
   private held = { move: 0 as -1 | 0 | 1, down: false };
@@ -64,6 +67,8 @@ export class CutscenePlayer {
     private session: Session,
     private input: Input,
     private talk: (npc: string) => Promise<void>,
+    /** 컷신 시작(true)·끝(false): 열린 창 닫기, 창을 못 닫게 잠그기 등 */
+    private cinematic: (on: boolean) => void,
   ) {}
 
   /** 매 프레임 */
@@ -86,8 +91,17 @@ export class CutscenePlayer {
 
   async play(id: string) {
     const steps = CUTSCENES[id];
-    if (!steps || this.running) return;
+    if (!steps) return;
+    if (this.running) {
+      if (id !== this.current && !this.queue.includes(id)) this.queue.push(id);
+      return;
+    }
     this.running = true;
+    this.current = id;
+    // 컷신 동안은 처음부터 끝까지 조작·메뉴·창·피해를 막고, 재생 중이라는 것을 저장 (도중에 끄면 다음에 처음부터)
+    this.cinematic(true);
+    this.session.beginCutscene(id);
+    this.input.locked = true;
     // 컷신 동안 몬스터는 가만히 (끝나면 releaseHeld)
     this.session.holdAll();
     const cls = this.session.save.cls;
@@ -103,6 +117,9 @@ export class CutscenePlayer {
         if (step.wait !== false) await done;
         if (typeof step.wait === 'number') await this.sleep(step.wait);
       }
+    } catch (e) {
+      // 단계 하나가 터져도 게임이 잠긴 채 남지 않게
+      console.error(`컷신 ${id} 오류`, e);
     } finally {
       this.driving = false;
       this.held = { move: 0, down: false };
@@ -113,8 +130,14 @@ export class CutscenePlayer {
       this.stage.camTo(null, 1, 0.5);
       this.stage.resetActors();
       this.session.releaseHeld();
+      this.once = {};
+      this.session.endCutscene();
+      this.cinematic(false);
       this.running = false;
+      this.current = null;
     }
+    const next = this.queue.shift();
+    if (next) void this.play(next);
   }
 
   private until(check: () => boolean, limit = STEP_LIMIT) {
@@ -174,7 +197,7 @@ export class CutscenePlayer {
     }
     if ('spawn' in step) { const sp = step.spawn; this.session.spawnStory(sp.x, null, sp.tag, sp.mob, undefined, sp.y); return; }
     // 새 맵의 몬스터도 컷신 동안 가만히
-    if ('go' in step) { this.session.takePortal(step.go.map, step.go.x); this.session.holdAll(); await this.sleep(0.4); return; }
+    if ('go' in step) { this.session.cutGo(step.go.map, step.go.x); this.session.holdAll(); await this.sleep(0.4); return; }
     if ('say' in step) { this.stage.say(step.say.who, step.say.text, step.say.life ?? CUTSCENE.sayLife); return; }
     if ('cam' in step) {
       const c = step.cam;

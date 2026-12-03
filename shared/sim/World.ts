@@ -54,6 +54,8 @@ export class World implements SkillWorld {
   readonly solids: Solid[];
   readonly players = new Map<EntityId, PlayerState>();
   readonly enemies: Enemy[] = [];
+  /** 컷신 재생 중: 플레이어는 피해를 받지 않음 */
+  cinematic = false;
   /** 같이 싸우는 동급생 (맵 allies) */
   allies: Ally[] = [];
   coins: Coin[] = [];
@@ -256,6 +258,8 @@ export class World implements SkillWorld {
   step(commands: Map<EntityId, Command>): GameEvent[] {
     const dt = TICK;
     this.time += dt;
+    // 컷신 중: 즉사 장치처럼 HP 를 직접 깎는 것까지 틱 끝에 되돌림
+    const keep = this.cinematic ? [...this.players.values()].map(p => ({ p, hp: p.hp })) : null;
     for (const p of this.players.values()) this.stepPlayer(p, commands.get(p.id) ?? emptyCommand(), dt);
     this.stepEnemies(dt);
     this.stepAllies(dt);
@@ -277,6 +281,7 @@ export class World implements SkillWorld {
     this.stepCorvusRot(dt);
     this.stepTimers(dt);
     this.stepCoins(dt);
+    for (const k of keep ?? []) { k.p.hp = Math.max(k.p.hp, k.hp); k.p.downT = 0; k.p.stunT = 0; k.p.slowT = 0; }
     const out = this.events;
     this.events = [];
     return out;
@@ -413,7 +418,7 @@ export class World implements SkillWorld {
 
     // 몬스터와 부딪히면 피해
     // 이동기 무적은 다 막음. 몸통 접촉 무적은 보스 돌진을 못 막음
-    if (!riding && !invAtStart && !(p.action && p.action.inv)) {
+    if (!this.cinematic && !riding && !invAtStart && !(p.action && p.action.inv)) {
       for (const e of this.enemies) {
         if (e.dead || e.held || MONSTERS[e.mob].ai === 'dummy' || MONSTERS[e.mob].ai === 'seal' || MONSTERS[e.mob].gather || !overlaps(p, e)) continue;
         // 3연 달려들기 이동 중(순식간에 이동)에는 몸통 접촉 피해 없음
@@ -2504,6 +2509,7 @@ export class World implements SkillWorld {
   penalty(p: PlayerState, dmg: number) { this.hurtPlayer(p, dmg, -p.face, true); }
 
   private hurtPlayer(p: PlayerState, dmg: number, dir: number, pierce = false) {
+    if (this.cinematic) return;
     // 탈것을 타고 있으면 몬스터 공격을 전혀 안 받음
     if (p.data.riding) return;
     const grit = this.gritRoll(p);

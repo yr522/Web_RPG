@@ -111,7 +111,7 @@ export class NpcDialog {
     panel.appendChild(el('div', 'npc-name', esc(name)));
     const body = el('div', 'npc-body');
     panel.appendChild(body);
-    panel.appendChild(el('button', 'npc-x', '✕', () => this.host.close()));
+    panel.appendChild(el('button', 'npc-x', '✕', () => this.host.dismiss()));
     box.appendChild(panel);
     this.body = body;
     return box;
@@ -137,7 +137,7 @@ export class NpcDialog {
     opts.appendChild(el('button', 'opt', '아니오', () => this.host.close()));
     body.appendChild(opts);
     panel.appendChild(body);
-    panel.appendChild(el('button', 'npc-x', '✕', () => this.host.close()));
+    panel.appendChild(el('button', 'npc-x', '✕', () => this.host.dismiss()));
     box.appendChild(panel);
     this.host.open(box);
   }
@@ -163,7 +163,7 @@ export class NpcDialog {
     for (const o of opts) list.appendChild(el('button', 'opt', esc(o.label), () => { this.host.close(); o.go(); }));
     body.appendChild(list);
     panel.appendChild(body);
-    panel.appendChild(el('button', 'npc-x', '✕', () => this.host.close()));
+    panel.appendChild(el('button', 'npc-x', '✕', () => this.host.dismiss()));
     box.appendChild(panel);
     this.host.open(box);
   }
@@ -185,7 +185,7 @@ export class NpcDialog {
     }
     body.appendChild(opts);
     panel.appendChild(body);
-    panel.appendChild(el('button', 'npc-x', '✕', () => this.host.close()));
+    panel.appendChild(el('button', 'npc-x', '✕', () => this.host.dismiss()));
     box.appendChild(panel);
     this.host.open(box);
   }
@@ -217,7 +217,7 @@ export class NpcDialog {
     opts.appendChild(el('button', 'opt', '캐릭터 선택', () => { this.host.close(); onCharSelect(); }));
     body.appendChild(opts);
     panel.appendChild(body);
-    panel.appendChild(el('button', 'npc-x', '✕', () => this.host.close()));
+    panel.appendChild(el('button', 'npc-x', '✕', () => this.host.dismiss()));
     box.appendChild(panel);
     this.host.open(box);
   }
@@ -241,7 +241,7 @@ export class NpcDialog {
     opts.appendChild(el('button', 'opt', '📖 이야기 테스트 초기화', () => this.act({ type: 'debug', what: 'resetStory' })));
     body.appendChild(opts);
     panel.appendChild(body);
-    panel.appendChild(el('button', 'npc-x', '✕', () => this.host.close()));
+    panel.appendChild(el('button', 'npc-x', '✕', () => this.host.dismiss()));
     box.appendChild(panel);
     this.host.open(box);
   }
@@ -263,7 +263,7 @@ export class NpcDialog {
     body.appendChild(mute);
     show();
     panel.appendChild(body);
-    panel.appendChild(el('button', 'npc-x', '✕', () => this.host.close()));
+    panel.appendChild(el('button', 'npc-x', '✕', () => this.host.dismiss()));
     box.appendChild(panel);
     this.host.open(box);
   }
@@ -281,7 +281,7 @@ export class NpcDialog {
     }
     body.appendChild(opts);
     panel.appendChild(body);
-    panel.appendChild(el('button', 'npc-x', '✕', () => this.host.close()));
+    panel.appendChild(el('button', 'npc-x', '✕', () => this.host.dismiss()));
     box.appendChild(panel);
     this.host.open(box);
   }

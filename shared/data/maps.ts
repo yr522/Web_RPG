@@ -39,7 +39,7 @@ export interface Spawn {
 
 export type MapId = 'school' | 'field' | 'field2' | 'crossroad' | 'guard_a' | 'guard_b' | 'workshop_gate' | 'dorm' | 'guard_a_quiet' | 'workshop' | 'under_trial' | 'under_cleared' | 'under' | 'golem_room' | 'golem_scene'
   | 'school_hall' | 'school_hallway' | 'classroom_sword' | 'classroom_magic' | 'classroom_bow' | 'my_workshop' | 'road'
-  | 'dungeon1' | 'dungeon2' | 'dungeon3' | 'training' | 'town' | 'honey_field' | 'bee_farm' | 'gather_test'
+  | 'dungeon1' | 'dungeon2' | 'dungeon3' | 'training' | 'town' | 'town_raid' | 'honey_field' | 'bee_farm' | 'gather_test'
   | 'auditorium' | 'training_wing' | 'training_room' | 'training_joint' | 'training_joint2'
   | 'swamp' | 'mine_entry' | 'mine_mid' | 'refinery'
   | 'hideout_gate' | 'hideout' | 'hideout_back' | 'hideout_store'
@@ -297,13 +297,10 @@ export const MAPS: Record<MapId, MapDef> = {
     ],
     npcs: [
       { id: 'surgeon', x: 380 }, { id: 'masha', x: 620 }, { id: 'sebastian', x: 1150 }, { id: 'choir_kid', x: 1360 }, { id: 'firework_master', x: 1560 },
-      // ---- 메인스토리 1장 (2026-11-30) ----
-      // 잔치 당일 (습격 컷신 동안만): 입구의 모리·떠돌이 책 상인, 대 장장이, 오른쪽 끝의 까마귀단 졸개 넷
-      { id: 'mori', x: 230, when: C1_RAID_PENDING }, { id: 'book_merchant', x: 310, when: C1_RAID_PENDING }, { id: 'smith', x: 1250, when: C1_RAID_PENDING },
-      ...[1600, 1630, 1660, 1690].map((x, i) => ({ id: `crow${i + 1}`, x, when: C1_RAID_PENDING })),
-      // 광장 단상의 영주님, 로스 경비대 파말 (잔치 당일부터)
-      { id: 'lord', x: 720, when: { any: [C1_RAID_PENDING, C1_RAID_DONE] } },
-      { id: 'pamal', x: 960, when: { any: [C1_RAID_PENDING, C1_RAID_DONE] } },
+      // ---- 메인스토리 1장 (2026-11-30). 습격 장면의 배우들은 장면 맵 town_raid (2026-12-04) ----
+      // 광장 단상의 영주님, 로스 경비대 파말 (습격 뒤)
+      { id: 'lord', x: 720, when: C1_RAID_DONE },
+      { id: 'pamal', x: 960, when: C1_RAID_DONE },
       // 1장 Q17: 되찾은 물건을 받을 대 장장이·모리, 엔딩 잔치 (c1_party 1) 의 녹스
       { id: 'smith', x: 1250, when: { any: [{ quest: 'c1q17', state: 'active' }, { quest: 'c1q17', state: 'ready' }, { flag: 'c1_party', eq: 1 }] } },
       { id: 'mori', x: 820, when: { any: [{ quest: 'c1q17', state: 'active' }, { quest: 'c1q17', state: 'ready' }, { flag: 'c1_party', eq: 1 }] } },
@@ -313,7 +310,21 @@ export const MAPS: Record<MapId, MapDef> = {
     ],
     signs: [],
     spawns: [],
+    // 습격 컷신을 놓친 경우(오류 등)에만: 마을에 들어오면 다시
     enterScene: [{ when: C1_RAID_PENDING, cutscene: 'c1_raid' }],
+  },
+  // 습격 장면 전용 마을 (2026-12-04): 마을과 같은 그림. c1_raid 컷신만 여기로 왔다가 마을로 돌아감 (포탈은 만일을 위한 나가기)
+  town_raid: {
+    name: '마을', width: 1700, safe: true, top: -150,
+    bgTime: { imgs: ['school_morning', 'school_day', 'school_night'], groundY: 584 },
+    platforms: [{ x: TOWN_GATHER.x, y: TOWN_GATHER.y, w: TOWN_GATHER.w }],
+    portals: [{ x: 90, to: 'town', toX: 160, label: '마을', when: { not: C1_RAID_PENDING } }],
+    // 입구의 모리·떠돌이 책 상인, 주민들, 단상의 영주님, 파말, 오른쪽 끝의 까마귀단 졸개 넷
+    npcs: ([['mori', 230], ['book_merchant', 310], ['surgeon', 380], ['masha', 620], ['lord', 720], ['pamal', 960], ['sebastian', 1150], ['smith', 1250],
+      ['choir_kid', 1360], ['firework_master', 1560], ['crow1', 1600], ['crow2', 1630], ['crow3', 1660], ['crow4', 1690]] as const)
+      .map(([id, x]) => ({ id, x, when: C1_RAID_PENDING })),
+    signs: [],
+    spawns: [],
   },
   // 영지 가도 (2026-11-21): 마을과 같은 배경(건물 없음), 마을 폭의 4/5, 같은 길이 2층 발판 2개 대칭. 들짐승
   // 악보 5장 (날아간 악보 bd4 하는 동안만 보임, 주우면 영영 사라짐)
@@ -988,7 +999,7 @@ export const MAPS: Record<MapId, MapDef> = {
  */
 export const MAP_BGM: Partial<Record<MapId, string>> = {
   // 마을 · 학교 바깥 · 학교 안 전부
-  town: 'Noblesse nostalgia', school: 'Noblesse nostalgia', school_hall: 'Noblesse nostalgia', school_hallway: 'Noblesse nostalgia',
+  town: 'Noblesse nostalgia', town_raid: 'Noblesse nostalgia', school: 'Noblesse nostalgia', school_hall: 'Noblesse nostalgia', school_hallway: 'Noblesse nostalgia',
   classroom_sword: 'Noblesse nostalgia', classroom_magic: 'Noblesse nostalgia', classroom_bow: 'Noblesse nostalgia',
   dorm: 'Noblesse nostalgia', my_workshop: 'Noblesse nostalgia', training: 'Noblesse nostalgia',
   auditorium: 'Noblesse nostalgia', training_wing: 'Noblesse nostalgia', training_room: 'Noblesse nostalgia', training_joint: 'Noblesse nostalgia', training_joint2: 'Noblesse nostalgia',

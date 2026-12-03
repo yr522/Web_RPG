@@ -15,10 +15,12 @@ type Listener = (open: boolean) => void;
 export class DialogHost {
   private current: { root: HTMLElement; onClose?: () => void } | null = null;
   private listeners: Listener[] = [];
+  /** 컷신 중: Esc·바깥 클릭·✕ 로 못 닫음 (대화를 끝까지 넘겨야 그 안의 효과가 안 빠짐) */
+  sticky = false;
 
   constructor() {
     addEventListener('keydown', e => {
-      if (e.code === 'Escape' && this.current) { e.preventDefault(); e.stopImmediatePropagation(); this.close(); }
+      if (e.code === 'Escape' && this.current) { e.preventDefault(); e.stopImmediatePropagation(); this.dismiss(); }
     }, true);
   }
 
@@ -29,11 +31,14 @@ export class DialogHost {
     this.close();
     const overlay = el('div', 'dlg-overlay');
     overlay.appendChild(root);
-    overlay.addEventListener('pointerdown', e => { if (e.target === overlay) this.close(); });
+    overlay.addEventListener('pointerdown', e => { if (e.target === overlay) this.dismiss(); });
     document.body.appendChild(overlay);
     this.current = { root: overlay, onClose };
     this.listeners.forEach(f => f(true));
   }
+
+  /** 플레이어가 직접 닫기 */
+  dismiss() { if (!this.sticky) this.close(); }
 
   close() {
     if (!this.current) return;

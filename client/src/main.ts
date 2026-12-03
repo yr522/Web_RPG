@@ -138,7 +138,8 @@ async function boot() {
     if (m === lastMap) return;
     const swapped = MAPS[lastMap]?.becomes?.to === m;
     lastMap = m;
-    if (swapped) return;
+    // 컷신의 장면 전환은 창을 닫지 않음 (이어지는 컷신 대화가 닫히면 효과가 빠짐)
+    if (swapped || session.cinematic) return;
     dialogs.close(); storageWindow.close(); beautyWindow.close();
   });
   hud.onRevive = () => session.revive();
@@ -152,8 +153,18 @@ async function boot() {
     if (document.fullscreenElement) void document.exitFullscreen();
     else void document.documentElement.requestFullscreen?.().catch(() => {});
   };
+  // 컷신 시작: 열려 있는 창을 다 닫고, 대화창은 끝까지 넘겨야만 닫히게
+  const cinematic = (on: boolean) => {
+    if (on) {
+      dialogs.close();
+      for (const w of [charWindow, equipWindow, invWindow, craftWindow, questWindow, skillWindow, storageWindow, beautyWindow, codexWindow, achieveWindow, noticeWindow, mountWindow, mapWindow, growthWindow]) w.close();
+    }
+    dialogs.sticky = on;
+    document.body.classList.toggle('in-cut', on);
+  };
   hud.onMenu = id => {
     if (id === 'full') toggleFullscreen();
+    else if (session.cinematic) return;
     else if (id === 'char') charWindow.toggle();
     else if (id === 'inv') invWindow.toggle();
     else if (id === 'equip') equipWindow.toggle();
@@ -167,6 +178,7 @@ async function boot() {
     else npcDialog.openMenu(() => { void store.save(session.save).then(() => location.reload()); });
   };
   input.onHotkey = code => {
+    if (session.cinematic) return;
     if (code === 'KeyC') hud.onMenu('char');
     if (code === 'KeyI') hud.onMenu('inv');
     if (code === 'KeyU') hud.onMenu('equip');
@@ -189,7 +201,7 @@ async function boot() {
     banner: false,
   });
   if (import.meta.env.DEV) Object.assign(window, { __game: game, __session: session, __openNpc: openNpc });
-  game.scene.add('game', GameScene, true, { loading, session, input, hud, isTouch, openNpc, talk: (npc: string) => npcDialog.openTalk(npc), notice: (text: string) => npcDialog.notice(text), minigame: () => playShellGame(dialogs), confirm: (text: string, yes: () => void) => npcDialog.confirm(text, yes), choosePortal: (opts: { label: string; go: () => void }[]) => npcDialog.choose(opts), chooseBoss: (boss: string, text?: string) => npcDialog.openDifficulty(boss, text) });
+  game.scene.add('game', GameScene, true, { loading, session, input, hud, isTouch, openNpc, talk: (npc: string) => npcDialog.openTalk(npc), cinematic, notice: (text: string) => npcDialog.notice(text), minigame: () => playShellGame(dialogs), confirm: (text: string, yes: () => void) => npcDialog.confirm(text, yes), choosePortal: (opts: { label: string; go: () => void }[]) => npcDialog.choose(opts), chooseBoss: (boss: string, text?: string) => npcDialog.openDifficulty(boss, text) });
   // 대사 안의 컷신 → 게임 화면에서 재생
   npcDialog.onCutscene = id => (game.scene.getScene('game') as GameScene).playCutscene(id);
   if (import.meta.env.DEV) Object.assign(window, { __cutscene: (id: string) => (game.scene.getScene('game') as GameScene).playCutscene(id) });

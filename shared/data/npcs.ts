@@ -125,8 +125,10 @@ const deliver = (id: string, reply: string, who?: string): { when: Cond; steps: 
 // ---- 메인스토리 1장 「까마귀의 둥지」 상부 (2026-11-30, 대사는 유저 시나리오 그대로) ----
 /** 까마귀단 습격 컷신을 본 뒤 (c1_raid) */
 export const C1_RAID_DONE: Cond = { flag: 'c1_raid', gte: 1 };
-/** 생일 준비(bd1~bd4)를 다 끝내고 아직 습격 전: 마을에 들어가면 습격 컷신 */
-export const C1_RAID_PENDING: Cond = { all: [...(['bd1', 'bd2', 'bd3', 'bd4'] as const).map(id => ({ quest: id, state: 'done' }) as Cond), { flag: 'c1_raid', lt: 1 }] };
+/** [도움이 필요한 주민들]을 끝내고([예]) 아직 습격을 안 본 동안 (습격 장면 맵 town_raid 의 NPC · 놓쳤을 때 마을에서 다시) */
+export const C1_RAID_PENDING: Cond = { all: [{ quest: 'bd_help', state: 'done' }, { flag: 'c1_raid', lt: 1 }] };
+/** 마을 주민 퀘스트가 열림: [도움이 필요한 주민들]을 받은 뒤 */
+const BD_OPEN: Cond = { not: { quest: 'bd_help', state: 'none' } };
 /** 장면 대화 한 토막 (컷신 talk 로 차례로 엶): flag 값이 n 일 때, 끝나면 n + 1 */
 const chunk = (flag: string, n: number, steps: DialogueStep[], extra?: Cond): { when: Cond; steps: DialogueStep[] } => ({
   when: extra ? { all: [extra, { flag, eq: n }] } : { flag, eq: n },
@@ -911,7 +913,7 @@ export const TALK_NPCS: Record<string, TalkNpcDef> = {
       { when: C1_RAID_DONE, steps: [{ line: '어떡해, 정말 큰일이네... 도적단이 마을까지 들이닥치다니. 그런데 꿀케이크는 왜 하나도 훔쳐가지 않았을까?' }] },
       deliver('masha', '어머, 초대장이 이제야 왔네! 잔치 날 꿀케이크 잔뜩 구워 갈게.'),
       {
-        when: { all: [{ quest: 'mg13', state: 'done' }, { level: { gte: 3 } }, { quest: 'bd1', state: 'none' }] },
+        when: { all: [BD_OPEN, { quest: 'bd1', state: 'none' }] },
         steps: [
           { line: '세상에, 들었어? 영주님 생신 잔치가 올해도 신기록이래. 이번엔 진짜 역대급이라고 또 예고를 하셨다지 뭐야.' },
           { line: '잔치에 온 사람들 모두한테 내 꿀케이크를 먹이려면… 꿀이 턱없이 모자라.' },
@@ -969,6 +971,21 @@ export const TALK_NPCS: Record<string, TalkNpcDef> = {
         when: { quest: 'bd3', state: 'ready' },
         steps: [{ line: '모두 전해 주셨군요. 덕분에 한시름 덜었습니다. 약소하지만 받아 주십시오.' }, { do: { quest: 'report', id: 'bd3' } }],
       },
+      // 2026-12-04: 초대장 다음 [도움이 필요한 주민들] (받는 대사는 임시)
+      {
+        when: { all: [{ quest: 'bd3', state: 'done' }, { quest: 'bd_help', state: 'none' }, { flag: 'c1_raid', lt: 1 }] },
+        steps: [{ line: '마을 분들이 잔치 준비로 곤란을 겪고 계십니다. 도와주시겠습니까?' }, { do: { quest: 'give', id: 'bd_help' } }],
+      },
+      {
+        when: { quest: 'bd_help', state: 'ready' },
+        steps: [
+          { line: '영주님의 생일 잔치를 즐길 준비가 되셨습니까?' },
+          { choices: [
+            { label: '예', reply: [{ do: { quest: 'report', id: 'bd_help' } }, { cutscene: 'c1_raid' }] },
+            { label: '아니오', reply: [] },
+          ] },
+        ],
+      },
       { when: { quest: 'bd3', state: 'done' }, steps: [{ line: '잔치 날 뵙겠습니다. 그 도적단 일은… 저희도 알아보는 중입니다.' }] },
     ],
     guide: true,
@@ -982,7 +999,7 @@ export const TALK_NPCS: Record<string, TalkNpcDef> = {
       { when: C1_RAID_DONE, steps: [{ line: '훌쩍... 축가 악보는 안 가져갔는데, 시커먼 아저씨들이 갑자기 소리를 질러서 너무 무서웠어요... 영주님 생일잔치가 엉망이 돼서 속상해요...' }] },
       deliver('choir_kid', '……초대장. 고, 고마워요.'),
       {
-        when: { all: [{ flag: 'bd3_choir_kid', gte: 1 }, { quest: 'bd4', state: 'none' }] },
+        when: { all: [BD_OPEN, { quest: 'bd4', state: 'none' }] },
         steps: [
           { line: '저, 저기… 잔치에서 노래하기로 했는데요…' },
           { line: '사람들 앞이 부끄러워서, 아무도 없는 밤에 가도에서 혼자 연습했어요.' },
@@ -1013,7 +1030,7 @@ export const TALK_NPCS: Record<string, TalkNpcDef> = {
       },
       deliver('firework_master', '초대장? 당연히 가지. 내 폭죽이 없는 잔치는 잔치가 아니니까!'),
       {
-        when: { all: [{ flag: 'bd3_firework_master', gte: 1 }, { quest: 'bd_fw', state: 'none' }] },
+        when: { all: [{ any: [BD_OPEN, C1_RAID_DONE] }, { quest: 'bd_fw', state: 'none' }] },
         steps: [
           { line: '이번에 내가 신기술을 개발했거든. 원소의 힘으로 하늘을 수놓는 거지!' },
           { line: '너한테도 특별히 보여 주마. 원소 구슬 10개만 가져와. 공짜로 만들어 줄 테니.' },
@@ -1068,7 +1085,7 @@ export const TALK_NPCS: Record<string, TalkNpcDef> = {
       // 까마귀단 습격 뒤 한 번만 (그다음은 대장간 창)
       { when: { all: [C1_RAID_DONE, { flag: 'c1_smith', lt: 1 }] }, steps: [{ line: '젠장할, 내가 그 동상들을 어떻게 만들었는데...', who: 'smith' }, { do: { flag: 'c1_smith', set: 1 } }] },
       {
-        when: { all: [{ quest: 'mg13', state: 'done' }, { level: { gte: 3 } }, { quest: 'bd2', state: 'none' }] },
+        when: { all: [BD_OPEN, { quest: 'bd2', state: 'none' }] },
         steps: [
           { line: '하… 영주님이 또 특별 의뢰를 하셨어. 잔치 때 모두한테 나눠 줄 본인 동상을, 그것도 작은 걸로 잔뜩.', who: 'smith' },
           { line: '귀찮아 죽겠는데… 보수가 워낙 두둑해서 말이야.', who: 'smith' },

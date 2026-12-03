@@ -89,6 +89,8 @@ export interface SceneDeps {
   chooseBoss: (boss: string, text?: string) => void;
   /** 대화 NPC 대화창 (닫힐 때까지 기다림) — 컷신의 talk 단계 */
   talk: (npc: string) => Promise<void>;
+  /** 컷신 시작(true)·끝(false) */
+  cinematic: (on: boolean) => void;
   /** 안내 팝업 (닫힐 때까지) — 컷신의 notice 단계 */
   notice: (text: string) => Promise<void>;
   /** 컷신의 미니게임 (이겼으면 true) */
@@ -279,7 +281,7 @@ export class GameScene extends Phaser.Scene implements Stage {
     this.cutG = this.add.graphics().setDepth(6.8);
     // 하늘 불꽃은 밤 화면(오버레이)보다 위에
     this.skyG = this.add.graphics().setDepth(10.5);
-    this.cut = new CutscenePlayer(this, this.deps.session, this.deps.input, this.deps.talk);
+    this.cut = new CutscenePlayer(this, this.deps.session, this.deps.input, this.deps.talk, this.deps.cinematic);
     this.nameTag = this.text('', 11, '#fff').setOrigin(0.5, 0).setDepth(6);
     this.titleTag = this.text('', 10, '#ffe066').setOrigin(0.5, 0).setDepth(6).setVisible(false);
     this.bubble = this.add.text(0, 0, '', {
@@ -303,6 +305,9 @@ export class GameScene extends Phaser.Scene implements Stage {
     this.applyView();
     this.buildMap();
     this.deps.hud.showBanner(this.deps.session.world.map.name);
+    // 컷신 도중에 껐던 캐릭터: 처음부터 다시
+    const resume = this.deps.session.save.cutscene;
+    if (resume) this.playCutscene(resume.id);
   }
 
   private text(s: string, size: number, color: string) {
@@ -575,7 +580,9 @@ export class GameScene extends Phaser.Scene implements Stage {
     this.allyViews.clear();
     // 들어오면 나오는 컷신 (맵 enterScene)
     const sc = (map.enterScene ?? []).find(e => checkCond(save, e.when));
-    if (sc && !this.cut.running) this.time.delayedCall(50, () => this.playCutscene(sc.cutscene));
+    // 잠깐 뒤에 틀 때 다시 확인 (그 사이 다른 맵으로 갔거나 다른 컷신이 시작됐으면 안 틂)
+    const here = this.deps.session.world;
+    if (sc && !this.cut.running) this.time.delayedCall(50, () => { if (!this.cut.running && this.deps.session.world === here) this.playCutscene(sc.cutscene); });
   }
 
   /** 지금 보이는 NPC·포탈 목록 (퀘스트 진행으로 바뀌면 맵을 다시 그림) */
