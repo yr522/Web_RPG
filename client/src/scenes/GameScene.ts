@@ -28,6 +28,7 @@ import { ICON_URLS } from '../ui/icons';
 import { FIREWORK, itemDef } from '@shared/data/items';
 import { GATHER_NODES } from '@shared/data/gather';
 import { VFX, createVfxAnims, preloadVfx, vfxKey } from './vfx';
+import { damageNumber, preloadDamageDigits } from './damageDigits';
 import { AVATAR_HEAD, AVATAR_SCALE, ClassAvatar, PlayerAvatar, addStaticHat, makeStaticAvatar, poseStaticAvatar, preloadAvatar } from './PlayerAvatar';
 import { CutscenePlayer, type Stage } from '../story/CutscenePlayer';
 import type { FxKind, Motion } from '@shared/data/cutscenes';
@@ -178,7 +179,7 @@ export class GameScene extends Phaser.Scene implements Stage {
   /** 칭호 (이름 위, 달고 있을 때만) */
   private titleTag!: Phaser.GameObjects.Text;
   private bubble!: Phaser.GameObjects.Text;
-  private floats: { t: Phaser.GameObjects.Text; age: number; life: number }[] = [];
+  private floats: { t: Phaser.GameObjects.Text | Phaser.GameObjects.Container; age: number; life: number }[] = [];
   /** 내 머리 위 [?]·[✔] 말풍선 (혼자 하는 퀘스트, 누르면 혼잣말 대화) */
   private selfMark!: Phaser.GameObjects.Container;
   /** NPC id → 머리 위 퀘스트 말풍선 */
@@ -250,6 +251,7 @@ export class GameScene extends Phaser.Scene implements Stage {
     this.load.image('qmark:!', qmarkNew); this.load.image('qmark:?', qmarkDone); this.load.image('qmark:tail', qmarkTail);
     preloadAvatar(this);
     preloadVfx(this);
+    preloadDamageDigits(this);
     // 슬라임: 32×32 칸 3개 (1 기본 · 2 이동 · 3 점프 준비)
     this.load.spritesheet('slime', slimeUrl, { frameWidth: 32, frameHeight: 32 });
     // 꿀 슬라임: 32×32 칸 5개 (1·2 이동 · 3·4 공격 · 5 죽음), 오른쪽을 봄
@@ -1165,7 +1167,9 @@ export class GameScene extends Phaser.Scene implements Stage {
   }
 
   private addFloat(x: number, y: number, text: string, color: string, size = 18, life = 0.9) {
-    const t = this.text(text, size, color).setOrigin(0.5, 1).setPosition(x + (Math.random() - 0.5) * 14, y).setDepth(9);
+    // 데미지는 숫자 그림, 나머지 안내는 글자
+    const t = damageNumber(this, text, color, size, s => this.text(s, size, color)) ?? this.text(text, size, color).setOrigin(0.5, 1);
+    t.setPosition(x + (Math.random() - 0.5) * 14, y).setDepth(9);
     this.floats.push({ t, age: 0, life });
   }
 
