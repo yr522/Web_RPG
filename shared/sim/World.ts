@@ -539,8 +539,14 @@ export class World implements SkillWorld {
     return best;
   }
   fx(f: Fx) { this.events.push({ type: 'fx', fx: f }); }
-  float(x: number, y: number, text: string, color: string, size?: number, life?: number, color2?: string) {
-    this.events.push({ type: 'float', x, y, text, color, size, life, color2 });
+  float(x: number, y: number, text: string, color: string, size?: number, life?: number) {
+    this.events.push({ type: 'float', x, y, text, color, size, life });
+  }
+  /** 몬스터가 맞은 데미지 숫자. 돌려준 이벤트에 원소 반응을 덧붙일 수 있음 */
+  private hitFloat(e: Enemy, dmg: number, color: string, size: number, crit = false) {
+    const ev: Extract<GameEvent, { type: 'float' }> = { type: 'float', x: cx(e), y: e.y - 8, text: `${dmg}`, color, size, stack: e.id, crit };
+    this.events.push(ev);
+    return ev;
   }
   chainText(p: PlayerState, skill: string, chain: boolean) {
     if (chain) this.float(cx(p), p.y - 30, `연계 제${this.slotOf(p, skill) + 1}초 ${SKILLS[skill].name}`, '#ffffff', 16, 0.8);
@@ -732,7 +738,8 @@ export class World implements SkillWorld {
     e.hp -= d;
     if (e.pat === 'legend' && e.ph === 7) e.graceDmg = (e.graceDmg ?? 0) + d;
     const col = h.elem ? ELEMENTS[h.elem].color : '#c8c8e0';
-    this.float(cx(e), e.y - 8, `${d}`, col, (m >= 2 ? 24 : m < 1 ? 15 : h.coef >= 2.5 ? 23 : 19) + (crit ? 7 : 0));
+    // 크기는 타격 무게(큰 스킬)만. 상성은 표시 안 함, 치명타는 별로 표시
+    const num = this.hitFloat(e, d, col, h.coef >= 2.5 ? 23 : 19, crit);
     let dealt = d;
     let reaction = false;
     // 원소 반응: 마지막으로 맞은 원소 + 이번 원소
@@ -746,8 +753,8 @@ export class World implements SkillWorld {
         e.hp -= rd;
         dealt += rd;
         const rc = ELEMENTS[r.element].color;
-        // 반응 이름은 안 씀: 숫자 색이 이번 원소(위) → 직전 원소(아래)
-        this.float(cx(e), e.y - 34, `${rd}`, ELEMENTS[h.elem].color, 26, 1.2, ELEMENTS[e.record].color);
+        // 반응 이름은 안 씀: 타격 숫자 옆에 이번 원소(위) → 직전 원소(아래) 색 숫자
+        num.react = { text: `${rd}`, color: ELEMENTS[h.elem].color, color2: ELEMENTS[e.record].color };
         this.fx({ kind: 'ring', x: cx(e), y: cy(e), color: rc, r0: 10, r1: 70, life: 0.35 });
       }
     }
@@ -846,7 +853,7 @@ export class World implements SkillWorld {
     const d = Math.max(1, Math.round(st.dmg * (0.92 + this.rng() * 0.16) * (e.elite?.includes('iron') ? ELITE.affixes.iron.taken : 1)));
     e.hp -= d;
     const col = a.cls === null ? NPC_ALLY[a.npc]?.color ?? '#ffffff' : a.cls === 'mage' ? '#c8b8ff' : a.cls === 'archer' ? '#b8f0a0' : '#ffd8a0';
-    this.float(cx(e), e.y - 8, `${d}`, col, 17);
+    this.hitFloat(e, d, col, 17);
     // 원거리: 날아가는 선 (임시 연출)
     if (a.cls === 'mage' || a.cls === 'archer') this.fx({ kind: 'line', x1: a.x, y1: GROUND_Y - 34, x2: cx(e), y2: cy(e), color: col, w: a.cls === 'mage' ? 4 : 2, life: 0.18 });
     else this.fx({ kind: 'ring', x: cx(e), y: cy(e), color: col, r0: 6, r1: 30, life: 0.2 });
@@ -1685,7 +1692,7 @@ export class World implements SkillWorld {
     e.rooted = T.volleyRoot;
     if (!e.pat) { e.leap = 'none'; e.vx = 0; }
     e.hp = Math.max(1, e.hp - T.volleyDmg);
-    this.float(cx(e), e.y - 8, `${T.volleyDmg}`, '#e8e0c0', 18);
+    this.hitFloat(e, T.volleyDmg, '#e8e0c0', 18);
   }
 
   /** 전설행동 시작: 붉은 오라 → 맵 끝으로 달려감 (플레이어와 먼 쪽) */

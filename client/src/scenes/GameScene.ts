@@ -10,7 +10,7 @@ import { professorMark } from '@shared/rules/progress';
 import { playBgm } from '../audio/bgm';
 import { achievementDef } from '@shared/data/achievements';
 import { ELEMENTS, type Element } from '@shared/data/elements';
-import type { Fx } from '@shared/sim/types';
+import type { Fx, GameEvent } from '@shared/sim/types';
 import type { Enemy } from '@shared/sim/entities';
 
 import { CART_PX, CART_TOP, WHEELS_X, WHEEL_D, WHEEL_Y, cartBody, cartWheel } from '../ui/mountArt';
@@ -28,7 +28,7 @@ import { ICON_URLS } from '../ui/icons';
 import { FIREWORK, itemDef } from '@shared/data/items';
 import { GATHER_NODES } from '@shared/data/gather';
 import { VFX, createVfxAnims, preloadVfx, vfxKey } from './vfx';
-import { damageNumber, preloadDamageDigits } from './damageDigits';
+import { DAMAGE_STACK, damageNumber, preloadDamageDigits } from './damageDigits';
 import { AVATAR_HEAD, AVATAR_SCALE, ClassAvatar, PlayerAvatar, addStaticHat, makeStaticAvatar, poseStaticAvatar, preloadAvatar } from './PlayerAvatar';
 import { CutscenePlayer, type Stage } from '../story/CutscenePlayer';
 import type { FxKind, Motion } from '@shared/data/cutscenes';
@@ -179,7 +179,7 @@ export class GameScene extends Phaser.Scene implements Stage {
   /** 칭호 (이름 위, 달고 있을 때만) */
   private titleTag!: Phaser.GameObjects.Text;
   private bubble!: Phaser.GameObjects.Text;
-  private floats: { t: Phaser.GameObjects.Text | Phaser.GameObjects.Container; age: number; life: number }[] = [];
+  private floats: { t: Phaser.GameObjects.Text | Phaser.GameObjects.Container; age: number; life: number; stack?: string | number }[] = [];
   /** 내 머리 위 [?]·[✔] 말풍선 (혼자 하는 퀘스트, 누르면 혼잣말 대화) */
   private selfMark!: Phaser.GameObjects.Container;
   /** NPC id → 머리 위 퀘스트 말풍선 */
@@ -679,7 +679,7 @@ export class GameScene extends Phaser.Scene implements Stage {
         const { to, toX, toY } = ev;
         this.deps.confirm(ev.confirm, () => session.takePortal(to, toX, toY));
       }
-      if (ev.type === 'float') this.addFloat(ev.x, ev.y, ev.text, ev.color, ev.size, ev.life, ev.color2);
+      if (ev.type === 'float') this.addFloat(ev);
       if (ev.type === 'banner') hud.showBanner(ev.text, ev.color);
       if (ev.type === 'log' && ev.playerId === session.playerId) hud.log(ev.text, ev.color);
       if (ev.type === 'fx') {
@@ -1166,11 +1166,18 @@ export class GameScene extends Phaser.Scene implements Stage {
     }
   }
 
-  private addFloat(x: number, y: number, text: string, color: string, size = 18, life = 0.9, color2?: string) {
+  private addFloat({ x, y, text, color, size = 18, life = 0.9, stack, crit, react }: Extract<GameEvent, { type: 'float' }>) {
     // 데미지는 숫자 그림, 나머지 안내는 글자
-    const t = damageNumber(this, text, color, size, s => this.text(s, size, color), color2) ?? this.text(text, size, color).setOrigin(0.5, 1);
-    t.setPosition(x + (Math.random() - 0.5) * 14, y).setDepth(9);
-    this.floats.push({ t, age: 0, life });
+    const t = damageNumber(this, text, color, size, s => this.text(s, size, color), { crit, react }) ?? this.text(text, size, color).setOrigin(0.5, 1);
+    if (stack !== undefined) {
+      // 같은 몬스터의 데미지는 새것이 아래, 먼저 것은 한 줄씩 위로
+      const column = this.floats.filter(f => f.stack === stack && f.age < f.life);
+      for (const f of column) f.t.y -= DAMAGE_STACK.row;
+      for (const f of column.slice(0, Math.max(0, column.length - DAMAGE_STACK.max + 1))) f.age = f.life;
+      for (const f of column) if (f.age >= f.life) f.t.setVisible(false);
+    }
+    t.setPosition(x + (stack === undefined ? (Math.random() - 0.5) * 14 : 0), y).setDepth(9);
+    this.floats.push({ t, age: 0, life, stack });
   }
 
   /** 몬스터 (3단계에서 스프라이트로 교체) */
