@@ -28,6 +28,8 @@ export type QuestGoal = (
   | { kind: 'gather'; item: string; n: number }
   /** 플래그 여러 개 켜기 (대사의 { do: { flag, set: 1 } }, 켜진 수로 셈. 초대장 전달 등) */
   | { kind: 'flags'; flags: string[]; label: string }
+  /** 다른 퀘스트 끝내기. optional 이면 안 해도 보고할 수 있음 (조건 줄에만 보임) */
+  | { kind: 'quest'; quest: string; optional?: boolean }
 ) & {
   /** 퀘스트 창·화면 왼쪽에 보일 조건 글 (없으면 목표에서 만듦: "경비기계A 처치 3/5" 등) */
   text?: string;
@@ -251,6 +253,17 @@ export const QUESTS: QuestDef[] = [
     goals: [{ kind: 'flags', flags: BD3_TARGETS.map(t => `bd3_${t}`), label: '초대장 전달 (대 장장이·마샤·합창단 꼬마·모리·폭죽 장인)' }],
     reward: { exp: 200, gold: 1000 }, where: 'town',
   },
+  // 2026-12-04 유저: 초대장 배달 다음. 받으면 마을 주민 퀘스트 4개가 열리고, 폭죽 빼고 3개를 끝낸 뒤 보고에서 [예] → 습격 컷신
+  {
+    id: 'bd_help', name: '도움이 필요한 주민들', giver: 'sebastian', desc: '', where: 'town',
+    goals: [
+      { kind: 'quest', quest: 'bd1', text: '마샤를 돕기' },
+      { kind: 'quest', quest: 'bd2', text: '대 장장이를 돕기' },
+      { kind: 'quest', quest: 'bd4', text: '합창단 꼬마 돕기' },
+      { kind: 'quest', quest: 'bd_fw', optional: true, text: '(선택) 폭죽 장인 돕기' },
+    ],
+    reward: {},
+  },
   {
     id: 'bd4', name: '날아간 악보', giver: 'choir_kid',
     desc: '이 꼬마는 영주의 생일 잔치에서 노래를 부르기로 예정되어 있다. 부끄러운 성격 때문에 아무도 없는 밤에 가도에서 혼자 노래를 불렀다. 그러자 노랫소리를 듣고 온 들짐승 무리가 나타나 가도를 점령해버렸다. 그 때 들짐승이 악보를 물고 가버렸다. 꼬마는 악보를 꼭 되찾아야 한다고 부탁한다.',
@@ -263,7 +276,7 @@ export const QUESTS: QuestDef[] = [
   },
 
   // ---- 메인스토리 1장 「까마귀의 둥지」 상부 (2026-11-30, 유저 시나리오 document/scenario/메인스토리 1장 전반부 …). 목표 Lv 9 → 12 ----
-  // 생일 준비(bd1~bd4)를 다 끝내고 마을에 가면 까마귀단 습격 컷신(c1_raid) → 세바스찬이 Q1
+  // 세바스찬의 [도움이 필요한 주민들] 보고에서 [예] → 까마귀단 습격 컷신(c1_raid) → 세바스찬이 Q1
   {
     id: 'c1q1', name: '도난당한 물건의 행방 (1)', main: true, desc: '로스 경비대 리더 파말에게 피해 상황을 보고하자.', giver: 'sebastian', where: 'town',
     goals: [{ kind: 'talk', npc: 'pamal' }], reward: { exp: 300 },

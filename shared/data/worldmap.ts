@@ -20,7 +20,7 @@ export const MAP_REGIONS: MapRegion[] = [
     id: 'outside', name: '학교 바깥',
     nodes: [
       { id: 'school', x: 440, y: 500, kind: 'town' },
-      { id: 'town', x: 640, y: 500, kind: 'town' },
+      { id: 'town', x: 640, y: 500, kind: 'town', also: ['town_raid'] },
       { id: 'gather_test', x: 640, y: 600, kind: 'field' },
       // 마을 → 영지 가도: 오르막길이라 오른쪽 위로
       { id: 'road', x: 760, y: 390, kind: 'field' },

@@ -577,6 +577,10 @@ html.mobile { --gx: 0px; --gy: 0px; --gw: 100vw; --gh: 100vh; }
 
 /* 컷신: 화면 UI 숨기기 */
 body.ui-off #hud, body.ui-off .inv { visibility: hidden; }
+/* 컷신 중: 대화창 닫기 버튼 없음, HUD 는 눌리지 않음 */
+body.in-cut .npc-x { display: none; }
+body.in-cut #hud { pointer-events: none; }
+body.in-cut #hud * { pointer-events: none !important; }
 .cc-back {
   position: absolute; left: calc(12 * var(--cu)); top: calc(12 * var(--cu)); z-index: 3;
   width: calc(40 * var(--cu)); height: calc(40 * var(--cu)); border-radius: 50%; padding: 0;

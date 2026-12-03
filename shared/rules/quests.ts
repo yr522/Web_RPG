@@ -35,6 +35,7 @@ export function goalProgress(s: SaveData, q: QuestDef, i: number): { cur: number
     case 'equip': return { cur: equipped(s, g.item) ? 1 : 0, need: 1 };
     case 'gather': return { cur: Math.min(c, g.n), need: g.n };
     case 'flags': return { cur: g.flags.filter(f => (s.flags[f] ?? 0) > 0).length, need: g.flags.length };
+    case 'quest': return { cur: s.quests[g.quest]?.done ? 1 : 0, need: 1 };
   }
 }
 
@@ -60,7 +61,7 @@ export function questProgressText(s: SaveData, q: QuestDef) {
 /** 말 걸기를 뺀 목표를 다 했는지 */
 function goalsDone(s: SaveData, q: QuestDef) {
   return q.goals.every((g, i) => {
-    if (g.kind === 'talk') return true;
+    if (g.kind === 'talk' || (g.kind === 'quest' && g.optional)) return true;
     const p = goalProgress(s, q, i);
     return p.cur >= p.need;
   });
@@ -260,7 +261,7 @@ export function questTarget(s: SaveData, q: QuestDef): { map: MapId; x?: number 
         if (id) return { map: id };
         continue;
       }
-      case 'level': case 'equip': case 'flags': continue;
+      case 'level': case 'equip': case 'flags': case 'quest': continue;
     }
   }
   return null;
@@ -304,6 +305,7 @@ function goalLine(s: SaveData, q: QuestDef, i: number, state: QuestState): GoalL
     case 'equip': return { text: `${g.item ? itemDef(g.item)?.name ?? g.item : '장비'} 장착`, done };
     case 'gather': return { text: `${itemDef(g.item)?.name ?? g.item} ${num}`, done };
     case 'flags': return { text: `${g.label} ${num}`, done };
+    case 'quest': return { text: questDef(g.quest)?.name ?? g.quest, done };
   }
 }
 

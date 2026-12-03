@@ -19,6 +19,7 @@ import { checkCond } from '@shared/rules/story';
 import { morningOf, nightOf, timeInfo } from '@shared/sim/clock';
 import { BOSSES, bossDef, roomDifficulty, type Difficulty } from '@shared/data/bosses';
 import { questDef } from '@shared/data/quests';
+import { CUTSCENES } from '@shared/data/cutscenes';
 
 export interface Session {
   readonly playerId: EntityId;
@@ -59,6 +60,12 @@ export interface Session {
   wakeBoss(): 'ok' | 'far' | null;
   holdAll(): void;
   releaseHeld(): void;
+  /** 컷신 재생 중: 귀환·포탈·보스 이동·포션·폭죽·버리기·탈것을 전부 막고, 피해를 안 받음 */
+  readonly cinematic: boolean;
+  beginCutscene(id: string): void;
+  endCutscene(): void;
+  /** 컷신의 장면 전환 (막힘 없이 맵 이동) */
+  cutGo(to: MapId, toX: number): void;
 }
 
 export class LocalSession implements Session {
@@ -70,12 +77,39 @@ export class LocalSession implements Session {
   private prev = { x: 0, y: 0 };
   private saveTimer = 0;
   private pending: GameEvent[] = [];
+  cinematic = false;
 
   constructor(readonly save: SaveData, private store: Store) {
     // 보스 방에서 끝냈으면 (고른 난이도는 저장 안 함) 그 방에서 쓰러졌을 때 깨어나는 곳에서 시작
     const r = BOSSES.some(b => b.room === save.map) ? MAPS[save.map].respawn : undefined;
-    if (r) this.enter(r.map, r.x, undefined, r.y);
-    else this.enter(save.map, 600);
+    // 컷신 도중에 껐으면: 시작했던 자리로 돌아감 (화면이 save.cutscene 을 보고 처음부터 재생).
+    // 보스 방은 다시 들어갈 때 맵의 enterScene 이 처리
+    const c = save.cutscene;
+    if (c && CUTSCENES[c.id] && MAPS[c.map] && !BOSSES.some(b => b.room === c.map)) this.enter(c.map, c.x);
+    else {
+      delete save.cutscene;
+      if (r) this.enter(r.map, r.x, undefined, r.y);
+      else this.enter(save.map, 600);
+    }
+  }
+
+  beginCutscene(id: string) {
+    const p = this.me();
+    this.cinematic = this.world.cinematic = true;
+    this.world.resetCombat(p);
+    // 타던 것에서 내리고, 쓰러지기 직전이면 일으켜 세움 (컷신 중에 쓰러지면 흐름이 깨짐)
+    p.data.riding = null;
+    p.vx = 0; p.downT = 0; p.stunT = 0; p.slowT = 0;
+    p.hp = Math.max(1, p.hp);
+    this.save.cutscene = { id, map: this.world.mapId, x: Math.round(p.x + p.w / 2) };
+    void this.store.save(this.save);
+  }
+
+  endCutscene() {
+    this.cinematic = this.world.cinematic = false;
+    delete this.save.cutscene;
+    this.checkBecomes();
+    void this.store.save(this.save);
   }
 
   me() { return this.world.players.get(this.playerId)!; }
@@ -85,6 +119,7 @@ export class LocalSession implements Session {
     // 포탈 등으로 옮겨 갈 때는 콤보가 이어짐 (쓰러지거나 처음 들어올 때는 0)
     const old = keep ? this.world?.players.get(this.playerId) : undefined;
     this.world = new World(map, undefined, roomDifficulty(map, difficulty));
+    this.world.cinematic = this.cinematic;
     const p = this.world.addPlayer(this.playerId, this.save, x, keep?.hp, keep?.mp, y);
     if (old) { p.hits = old.hits; p.hitsT = old.hitsT; p.mountCd = old.mountCd; }
     this.prev = { x: p.x, y: p.y };
@@ -95,6 +130,7 @@ export class LocalSession implements Session {
 
   /** 지금 맵이 조건에 따라 다른 맵으로 바뀌어야 하면 같은 자리로 옮김 (몬스터 없는 숲 → 있는 숲) */
   private checkBecomes() {
+    if (this.cinematic) return;
     const b = MAPS[this.world.mapId].becomes;
     if (!b || !checkCond(this.save, b.when)) return;
     const me = this.me();
@@ -152,16 +188,22 @@ export class LocalSession implements Session {
   }
 
   takePortal(to: MapId, toX: number, toY?: number) {
+    if (!this.cinematic) this.move(to, toX, toY);
+  }
+
+  cutGo(to: MapId, toX: number) { this.move(to, toX); }
+
+  private move(to: MapId, toX: number, toY?: number) {
     const { hp, mp } = this.me();
     this.enter(to, toX, { hp, mp }, toY);
     this.pending.push({ type: 'mapEnter', playerId: this.playerId, map: to });
   }
 
-  usePotion(kind: string) { this.world.usePotion(this.me(), kind); }
-  useFirework() { if (this.world.useFirework(this.me())) void this.store.save(this.save); }
+  usePotion(kind: string) { if (!this.cinematic) this.world.usePotion(this.me(), kind); }
+  useFirework() { if (!this.cinematic && this.world.useFirework(this.me())) void this.store.save(this.save); }
   dropBag(index: number, n?: number) {
     const p = this.me();
-    if (p.hp <= 0) return false;
+    if (this.cinematic || p.hp <= 0) return false;
     const e = takeBagEntry(this.save, index, n);
     if (!e) return false;
     this.world.dropEntry(p, e);
@@ -184,14 +226,14 @@ export class LocalSession implements Session {
   revive() { this.world.revive(this.playerId); }
 
   toggleMount(id?: string) {
-    const ok = this.world.toggleMount(this.me(), id);
+    const ok = !this.cinematic && this.world.toggleMount(this.me(), id);
     if (ok) void this.store.save(this.save);
     return ok;
   }
 
   /** 학교로 돌아가기 */
   returnHome(): boolean {
-    if (this.world.mapId === 'school') return false;
+    if (this.cinematic || this.world.mapId === 'school') return false;
     const { hp, mp } = this.me();
     this.enter('school', 600, { hp, mp });
     this.pending.push({ type: 'mapEnter', playerId: this.playerId, map: 'school' });
@@ -200,7 +242,7 @@ export class LocalSession implements Session {
 
   warpBoss(id: string): boolean {
     const b = bossDef(id);
-    if (!b || !checkCond(this.save, b.unlock)) return false;
+    if (this.cinematic || !b || !checkCond(this.save, b.unlock)) return false;
     this.takePortal(b.gate.map, b.gate.x);
     return true;
   }
@@ -208,7 +250,7 @@ export class LocalSession implements Session {
   enterBoss(id: string, difficulty: Difficulty): boolean {
     const b = bossDef(id);
     const need = b?.open[difficulty];
-    if (!b || (need && !checkCond(this.save, need))) return false;
+    if (this.cinematic || !b || (need && !checkCond(this.save, need))) return false;
     const { hp, mp } = this.me();
     this.enter(b.room, b.roomX, { hp, mp }, undefined, difficulty);
     this.pending.push({ type: 'mapEnter', playerId: this.playerId, map: b.room });

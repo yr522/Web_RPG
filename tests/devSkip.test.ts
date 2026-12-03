@@ -33,12 +33,13 @@ describe('개발자 건너뛰기', () => {
       const s = run(cls, 'skipBirthdayDone');
       expect(s.level).toBe(9);
       for (const id of ['bd1', 'bd2', 'bd3', 'bd4']) expect(questState(s, id)).toBe('done');
+      expect(questState(s, 'bd_help')).toBe('ready');
       expect(s.flags.c1_raid).toBeUndefined();
     });
     it(`${cls}: 메인스토리 1장 끝까지`, () => {
       const s = run(cls, 'skipChapter1');
       expect(s.level).toBe(20);
-      for (const q of QUESTS) if (/^(tu|mg|bd[1-4]$|c1)/.test(q.id)) expect(questState(s, q.id), q.id).toBe('done');
+      for (const q of QUESTS) if (/^(tu|mg|bd[1-4]$|bd_help|c1)/.test(q.id)) expect(questState(s, q.id), q.id).toBe('done');
       // 마을에 들어가도 습격 컷신이 안 나옴, 아지트는 빈 아지트, 녹스는 마을에 없음
       expect((MAPS.town.enterScene ?? []).some(e => checkCond(s, e.when))).toBe(false);
       expect(checkCond(s, MAPS.hideout.becomes!.when)).toBe(true);

@@ -56,6 +56,8 @@ export interface SaveData {
   face?: string;
   eyeColor?: string;
   map: MapId;
+  /** 지금 재생 중인 컷신 (시작한 맵·자리). 끝나면 지워짐 → 남아 있으면 도중에 끈 것이라 처음부터 다시 */
+  cutscene?: { id: string; map: MapId; x: number };
   /** 퀘스트 상태. done = 한 번이라도 끝냄 */
   quests: Record<string, QuestSave>;
   /** 핀 꽂은 퀘스트 (꽂은 순서, 최대 QUEST_PIN_MAX) */
