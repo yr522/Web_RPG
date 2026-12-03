@@ -732,7 +732,7 @@ export class World implements SkillWorld {
     e.hp -= d;
     if (e.pat === 'legend' && e.ph === 7) e.graceDmg = (e.graceDmg ?? 0) + d;
     const col = h.elem ? ELEMENTS[h.elem].color : '#c8c8e0';
-    this.float(cx(e), e.y - 8, `${d}`, col, (m >= 2 ? 24 : m < 1 ? 15 : h.coef >= 2.5 ? 23 : 19) + (crit ? 5 : 0));
+    this.float(cx(e), e.y - 8, `${d}`, col, (m >= 2 ? 24 : m < 1 ? 15 : h.coef >= 2.5 ? 23 : 19) + (crit ? 7 : 0));
     let dealt = d;
     let reaction = false;
     // 원소 반응: 마지막으로 맞은 원소 + 이번 원소
