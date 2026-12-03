@@ -448,10 +448,10 @@ html.mobile { --gx: 0px; --gy: 0px; --gw: 100vw; --gh: 100vh; }
 .cc-left-pts.zero { color: rgba(242, 239, 230, .55); }
 
 /* 대화 NPC: 대사 넘기기 표시 */
-/* 대화 NPC 대사창: 화면 크기에 따라 정해진 높이 (대사가 길어도 커지지 않음), 스크롤바 숨김 */
-.npc-dlg.talk .npc-panel { cursor: pointer; height: 130px; }
-/* 선택지가 많으면 대화창이 위로 늘어남 (다 보이게) */
-.npc-dlg.talk .npc-panel:has(.opts) { height: auto; min-height: 130px; }
+/* 대화 NPC 대사창: 상점 창보다 좁게(580, 시선이 좌우로 덜 가게). 높이 130, 긴 대사만 위로 늘어남. 스크롤바 숨김 */
+.npc-dlg.talk { width: min(580px, calc(var(--gw) / var(--ui) * .95)); }
+.npc-dlg.talk.pic { width: min(580px, calc(var(--gw) / var(--ui) * .95 - var(--pic))); }
+.npc-dlg.talk .npc-panel { cursor: pointer; min-height: 130px; }
 .npc-dlg.talk .npc-body { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; padding-bottom: 18px; }
 .npc-dlg.talk .npc-body::-webkit-scrollbar { display: none; }
 /* 다음 대사 ▼ : 창 오른쪽 아래 고정 (글 줄에 끼지 않음) */
