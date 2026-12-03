@@ -1,5 +1,5 @@
 // 코덱스(ChatGPT 로그인)로 그림을 뽑아 assets/ 에 저장한다.
-//   node tools/art/gen.mjs <bg|portrait|monster> <저장 경로.png> "<무엇을 그릴지>" --for "<용도>" [--ref 그림.png] [--force]
+//   node tools/art/gen.mjs <bg|portrait|outfit|monster> <저장 경로.png> "<무엇을 그릴지>" --for "<용도>" [--ref 그림.png] [--force]
 // 보낸 프롬프트는 document/이미지_프롬프트_기록.txt 에 쌓인다
 // 배경의 땅 줄이 어긋나면, 뽑아 둔 원본으로 다시 맞춘다 (새로 안 뽑음):
 //   node tools/art/gen.mjs bg <저장 경로.png> --raw <원본.png> --ground <원본에서 땅 줄 y> --force
@@ -30,7 +30,7 @@ const { values: opt, positionals: rawPositionals } = parseArgs({
 const [kind, out, subject] = rawPositionals.map(a => (a.startsWith(MARK) ? a.slice(1) : a));
 const spec = JSON.parse(readFileSync(join(root, 'tools/art/prompts.json'), 'utf8'))[kind];
 const fail = msg => { console.error(msg); process.exit(1); };
-if (!spec?.prompt || !out || (!subject && !opt.raw)) fail('사용법: gen.mjs <bg|portrait|monster> <저장.png> "<설명>"');
+if (!spec?.prompt || !out || (!subject && !opt.raw)) fail('사용법: gen.mjs <bg|portrait|outfit|monster> <저장.png> "<설명>"');
 const target = resolve(root, out);
 if (existsSync(target) && !opt.force) fail(`이미 있는 파일: ${out} (덮으려면 --force)`);
 
