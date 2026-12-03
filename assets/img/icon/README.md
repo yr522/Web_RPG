@@ -20,6 +20,8 @@
 | `item/potion` | 포션 |
 | `item/scroll` | 주문서 |
 | `item/quest` | 퀘스트 아이템 |
+| `item/finds` | 채집으로 얻는 것 |
+| `item/special` | 특수 아이템 (폭죽 같은 것) |
 | `coin` | 동전 |
 
 - 이름 규칙: `부위_번호_이름` (예: `hat_001_cap`, `ring_002_ruby`). 번호는 부위마다 001부터
