@@ -4,8 +4,8 @@ import Phaser from 'phaser';
 
 const FILES = import.meta.glob('../../../assets/img/font/damage/*.png', { eager: true, import: 'default' }) as Record<string, string>;
 const key = (d: string) => `dmg:${d}`;
-/** 한 몬스터 데미지 쌓기: 줄 간격(월드 px) · 최대 줄 수 */
-export const DAMAGE_STACK = { row: 32, max: 4 };
+/** 한 몬스터 데미지 쌓기: 줄 간격(월드 px) · 최대 줄 수 · 숫자마다 흩뿌리는 폭(좌우 ±jx, 위아래 ±jy) */
+export const DAMAGE_STACK = { row: 32, max: 4, jx: 22, jy: 6 };
 
 /**
  * 데미지 표기만 고름: "123" · "-45".
