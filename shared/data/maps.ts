@@ -77,6 +77,8 @@ export interface MapDef {
   bgColor?: number;
   /** 보스 방 천장 보안장치 위치 */
   orb?: { x: number; y: number };
+  /** 바닥에서 천천히 도는 마법진: 가운데 x, 색, 지름, 납작한 정도 */
+  circle?: { x: number; color: number; size: number; squash: number };
   /** 여기서 쓰러지면 학교 대신 이곳에서 깨어남 */
   respawn?: { map: MapId; x: number; y?: number };
   /** 몬스터가 없는 안전 지대: 체력이 천천히 회복 */
@@ -131,7 +133,7 @@ const WING_DOORS = [450, 850, 1180];
 const ROOM_JOINT_X = 1320;
 /** 합동 훈련실 (튜토리얼 장면 맵) 공통: 동급생 둘이 같이 싸움, 카일라 교관, 나가면 훈련실 */
 const jointRoom = (spawns: Spawn[], scene?: { when: Cond; cutscene: string }): MapDef => ({
-  name: '합동 훈련실', width: 1200, indoor: true, bgColor: 0x2e2630, allies: true,
+  name: '합동 훈련실', width: 1200, indoor: true, bgColor: 0x2e2630, allies: true, bg: { img: 'school_training_room', groundY: 819 },
   platforms: [],
   portals: [{ x: 70, to: 'training_room', toX: ROOM_JOINT_X - 80, label: '훈련실' }],
   npcs: [{ id: 'kyla', x: 200 }], signs: [], spawns,
@@ -385,6 +387,7 @@ export const MAPS: Record<MapId, MapDef> = {
   // 갈림길: 몬스터 없음. 가운데 포탈 = 마법공학의 유산 쪽, 왼쪽 끝은 나중에 다른 사냥터
   crossroad: {
     name: '갈림길', width: 1600,
+    bg: { img: 'forest_crossroad', groundY: 819 },
     platforms: [{ x: 380, y: 360, w: 180 }, { x: 1080, y: 360, w: 180 }],
     portals: [
       { x: 1520, to: 'field2', toX: 170, label: '원소 슬라임 서식지' },
@@ -398,6 +401,7 @@ export const MAPS: Record<MapId, MapDef> = {
   },
   guard_a: {
     name: '경비기계A 지역', width: 1500,
+    bg: { img: 'forest_ruins', groundY: 819 },
     platforms: [{ x: 980, y: 360, w: 200 }, { x: 640, y: 290, w: 170 }, { x: 300, y: 360, w: 200 }],
     portals: [
       { x: 1420, to: 'crossroad', toX: 900, label: '갈림길' },
@@ -411,6 +415,7 @@ export const MAPS: Record<MapId, MapDef> = {
   },
   guard_b: {
     name: '경비기계B 지역', width: 1500,
+    bg: { img: 'forest_ruins', groundY: 819 },
     platforms: [{ x: 1000, y: 360, w: 220 }, { x: 600, y: 300, w: 200 }, { x: 260, y: 360, w: 200 }],
     portals: [
       { x: 1420, to: 'guard_a', toX: 180, label: '경비기계A 지역' },
@@ -435,6 +440,7 @@ export const MAPS: Record<MapId, MapDef> = {
   // 경비기계A 지역의 몬스터 없는 모습: 밤에 마법사와 처음 온 곳. 목소리(나중에 연출) 뒤 같은 자리의 경비기계A 지역으로 바뀜
   guard_a_quiet: {
     name: '경비기계A 지역', width: 1500,
+    bg: { img: 'forest_ruins', groundY: 819 },
     platforms: [{ x: 980, y: 360, w: 200 }, { x: 640, y: 290, w: 170 }, { x: 300, y: 360, w: 200 }],
     portals: [{ x: 1420, to: 'crossroad', toX: 900, label: '갈림길' }],
     npcs: [],
@@ -472,9 +478,10 @@ export const MAPS: Record<MapId, MapDef> = {
     pickups: [trash('trash1', 380), trash('trash2', 600), trash('trash3', 1060)],
     // 새 캐릭터의 입학식 첫 장면(tu_open)은 동급생한테 말 걸면 시작 (npcs.ts)
   },
-  // 강당 (2026-11-25, 입학식. 배경 그림 없음): 학교 홀 오른쪽 포탈에서 고름. 입학식(tu1) 동안 영주님·교수님 셋·신입생
+  // 강당 (2026-11-25, 입학식): 학교 홀 오른쪽 포탈에서 고름. 입학식(tu1) 동안 영주님·교수님 셋·신입생
   auditorium: {
     name: '강당', width: 1400, indoor: true, safe: true, bgColor: 0x2a2233,
+    bg: { img: 'school_auditorium', groundY: 819 },
     platforms: [],
     portals: [{ x: 70, to: 'school_hall', toX: HALL_DORM_X - 80, label: '학교 홀' }],
     npcs: [
@@ -518,10 +525,11 @@ export const MAPS: Record<MapId, MapDef> = {
   },
   // 개인 공방 (2026-11-21): 이 맵에서만 제작(J). 배경 school_workshop (기숙사와 같은 틀, 왼쪽 문 = 나가는 포탈)
   // 채집 공간 (임시, 2026-11-22): 배경 없음. 1·3층 = 푸른나비초, 2·4층 = 주석. 포탈 옆 세발토끼 채집가 (낫·곡괭이)
-  // ---- 메인스토리 1장 「까마귀의 둥지」 상부 (2026-11-30). 배경 그림 없음 → 한 가지 색 (임시) ----
+  // ---- 메인스토리 1장 「까마귀의 둥지」 상부 (2026-11-30). ----
   // 안개 늪지대: 영지 가도 끝. 왼쪽 초입 = 강철 늑대단 야영지(리암, 몬스터 없음), 안쪽 = 독개구리·늪지 덩굴. 오른쪽 끝(북동쪽 바위 틈) = 광산 뒷갱도 우회로 (Q4 뒤)
   swamp: {
     name: '안개 늪지대', width: 1700, bgColor: 0x23302a,
+    bg: { img: 'swamp', groundY: 819 },
     platforms: [{ x: 620, y: 360, w: 200 }, { x: 960, y: 290, w: 180 }, { x: 1280, y: 360, w: 200 }],
     portals: [
       { x: 70, to: 'road', toX: ROAD.width - 140, label: '영지 가도' },
@@ -539,6 +547,7 @@ export const MAPS: Record<MapId, MapDef> = {
   // 광산 뒷갱도 초입: 오래 안 쓴 우회 갱도. 광산 두더지, 안쪽 끝 옛 환기구 레버. 오른쪽 끝 = 중층 (Q5 뒤)
   mine_entry: {
     name: '광산 뒷갱도 초입', width: 1500, indoor: true, bgColor: 0x241d18,
+    bg: { img: 'mine_entry', groundY: 819 },
     platforms: [{ x: 560, y: 360, w: 200 }, { x: 900, y: 300, w: 180 }],
     portals: [
       { x: 70, to: 'swamp', toX: 1560, label: '안개 늪지대' },
@@ -561,6 +570,7 @@ export const MAPS: Record<MapId, MapDef> = {
   // 광산 뒷갱도 중층: 왼쪽 = 리암·갇혀 있던 광부들 (Q6 끝나면 탈출), 가운데 빈 발판 = 마나폰 (Q7~Q8), 오른쪽 = 폐기 구역 돌게
   mine_mid: {
     name: '광산 뒷갱도 중층', width: 1500, indoor: true, bgColor: 0x1d1820,
+    bg: { img: 'mine_mid', groundY: 819 },
     platforms: [{ x: MID_PHONE.x - 100, y: MID_PHONE.y, w: 200 }, { x: 1180, y: 360, w: 200 }],
     portals: [{ x: 70, to: 'mine_entry', toX: 1360, label: '광산 뒷갱도 초입' }],
     npcs: [
@@ -581,16 +591,18 @@ export const MAPS: Record<MapId, MapDef> = {
   // 제련소 내부 (원격 통신 컷신 전용 장면 맵): 테이블 위 마나폰 옆의 셀레나·수나, 뒤의 가론. 오른쪽 끝 = 혹시 남으면 중층으로
   refinery: {
     name: '제련소', width: 1400, indoor: true, safe: true, bgColor: 0x2c1e18,
+    bg: { img: 'mine_refinery', groundY: 819 },
     platforms: [],
     portals: [{ x: 1340, to: 'mine_mid', toX: MID_PHONE.x - 40, label: '광산 뒷갱도 중층' }],
     npcs: [{ id: 'garon', x: 300 }, { id: 'selena', x: 380 }, { id: 'refinery_phone', x: 450 }, { id: 'suna', x: 520 }],
     signs: [],
     spawns: [],
   },
-  // ---- 메인스토리 1장 중부 「까마귀단 아지트」 (2026-12-01). 배경 그림 없음 → 색만 ----
+  // ---- 메인스토리 1장 중부 「까마귀단 아지트」 (2026-12-01). ----
   // 외곽 입구: 위장 천막·낡은 목책. 오른쪽 = 광산 출입구 쪽, 왼쪽 = 생활구역 (변장을 마친 뒤)
   hideout_gate: {
     name: '까마귀단 아지트 외곽 입구', width: 1400, safe: true, bgColor: 0x1e2a1e,
+    bg: { img: 'hideout_gate', groundY: 819 },
     platforms: [],
     portals: [
       { x: 1330, to: 'mine_entry', toX: 400, label: '광산 뒷갱도 초입' },
@@ -604,6 +616,7 @@ export const MAPS: Record<MapId, MapDef> = {
   // 생활구역: 서브 마을처럼 돌아다니는 곳. 변장(후드·유니폼)을 벗으면 단원이 입구로 쫓아냄. 왼쪽 끝 = 뒷길 (열쇠를 얻은 뒤)
   hideout: {
     name: '까마귀단 아지트', width: HIDEOUT.width, safe: true, bgColor: 0x2a2620,
+    bg: { img: 'hideout_camp', groundY: 819 },
     platforms: [{ x: 760, y: 360, w: 220 }],
     portals: [
       { x: HIDEOUT.gate + 60, to: 'hideout_gate', toX: 140, label: '외곽 입구' },
@@ -628,6 +641,7 @@ export const MAPS: Record<MapId, MapDef> = {
   // 빈 아지트 (1장 끝 뒤): 빈 천막·뒤집힌 상자·카드 패 그대로, 사람 대신 까마귀만. 조달자 자리는 까마귀가 같은 상점 (변장 필요 없음)
   hideout_empty: {
     name: '까마귀단 아지트', width: HIDEOUT.width, safe: true, bgColor: 0x2a2620,
+    bg: { img: 'hideout_camp', groundY: 819 },
     platforms: [{ x: 760, y: 360, w: 220 }],
     portals: [
       { x: HIDEOUT.gate + 60, to: 'hideout_gate', toX: 140, label: '외곽 입구' },
@@ -644,6 +658,7 @@ export const MAPS: Record<MapId, MapDef> = {
   // 뒷길: 나무뿌리·덤불 샛길, 끝은 무너진 목책으로 막힘 (못 지나감). Q13 컷신에서 화살이 개구멍을 알려 줌
   hideout_back: {
     name: '까마귀단 아지트 뒷길', width: 1300, walk: [0, 1180], safe: true, bgColor: 0x16201a,
+    bg: { img: 'hideout_back', groundY: 819 },
     platforms: [],
     portals: [
       { x: 70, to: 'hideout', toX: 160, label: '아지트 생활구역' },
@@ -658,6 +673,8 @@ export const MAPS: Record<MapId, MapDef> = {
   // 안쪽 창고: 붉은 마법진. Q14 코르버스(미완성 각성) 스토리 보스전 (1회성, 녹스가 같이 싸움) → 베일·차원 균열
   hideout_store: {
     name: '까마귀단 아지트 안쪽 창고', width: 1100, indoor: true, bgColor: 0x2a1418,
+    bg: { img: 'hideout_store', groundY: 819 },
+    circle: { x: 900, color: 0xff4050, size: 260, squash: 0.22 },
     platforms: [],
     portals: [
       { x: 70, to: 'hideout_back', toX: 1080, label: '개구멍' },
@@ -681,10 +698,11 @@ export const MAPS: Record<MapId, MapDef> = {
       { when: { all: [{ quest: 'c1q14', state: 'active' }, { flag: 'c1_cv', gte: 1 }] }, cutscene: 'c1_store_fight' },
     ],
   },
-  // ---- 메인스토리 1장 하부 (2026-12-01). 배경 그림 없음 → 색만 ----
+  // ---- 메인스토리 1장 하부 (2026-12-01). ----
   // 붉은 바람 협곡: 옆으로 걷는 사냥터, 협곡 까마귀(날아다님). 녹스가 같이 싸움. 오른쪽 끝 = 폐허 감시초소 (그레이븐 보스 방)
   canyon: {
     name: '붉은 바람 협곡', width: CANYON.width, bgColor: 0x5a2c22, top: -150,
+    bg: { img: 'canyon', groundY: 819 },
     platforms: [{ x: 520, y: 360, w: 220 }, { x: 980, y: 300, w: 200 }, { x: 1460, y: 360, w: 220 }, { x: 1880, y: 300, w: 200 }],
     portals: [
       { x: 70, to: 'hideout_store', toX: 950, label: '까마귀단 아지트' },
@@ -701,6 +719,7 @@ export const MAPS: Record<MapId, MapDef> = {
   // 폐허 감시초소 (보스 방): 무너진 망루. 폭풍부리 그레이븐이 한 번 나옴 (보스 메뉴 난이도). 이야기로 처음 깰 때만 녹스가 같이 싸움
   outpost: {
     name: '폐허 감시초소', width: 1300, bgColor: 0x3a2622,
+    bg: { img: 'canyon_outpost', groundY: 819 },
     platforms: [],
     portals: [{ x: 70, to: 'canyon', toX: CANYON.gate - 80, label: '붉은 바람 협곡' }],
     npcs: [{ id: 'nox', x: 320, when: { all: [{ quest: 'c1q15', state: 'active' }, { flag: 'c1_gv', lt: 1 }] } }],
@@ -713,6 +732,7 @@ export const MAPS: Record<MapId, MapDef> = {
   // 폐허 감시초소 (장면 전용, 그레이븐을 쓰러뜨린 뒤 컷신): 보스 방과 같은 모습, 몬스터 없음
   outpost_scene: {
     name: '폐허 감시초소', width: 1300, bgColor: 0x3a2622, safe: true,
+    bg: { img: 'canyon_outpost', groundY: 819 },
     platforms: [],
     portals: [{ x: 70, to: 'canyon', toX: CANYON.gate - 80, label: '붉은 바람 협곡' }],
     npcs: [{ id: 'nox', x: 420, when: { quest: 'c1q15', state: 'ready' } }],
@@ -723,6 +743,7 @@ export const MAPS: Record<MapId, MapDef> = {
   // 1구역 수문 통제실: 까마귀단 정예 + 안쪽 수문 레버 → 지하 통로
   sluice1: {
     name: '수문 통제실', width: 1600, indoor: true, bgColor: 0x1c2630,
+    bg: { img: 'sluice_control', groundY: 819 },
     platforms: [{ x: 520, y: 360, w: 200 }, { x: 900, y: 300, w: 200 }],
     portals: [
       { x: 70, to: 'canyon', toX: CANYON.sluice - 60, label: '붉은 바람 협곡' },
@@ -740,6 +761,7 @@ export const MAPS: Record<MapId, MapDef> = {
   // 2구역 임시 장물 보관실: 나무 상자 속 마을 사람들의 마력 물건 → 3구역 저수조 (보스 방)
   sluice2: {
     name: '임시 장물 보관실', width: 1300, indoor: true, safe: true, bgColor: 0x2a2218,
+    bg: { img: 'sluice_storage', groundY: 819 },
     platforms: [],
     portals: [
       { x: 70, to: 'sluice1', toX: 1450, label: '수문 통제실' },
@@ -758,6 +780,7 @@ export const MAPS: Record<MapId, MapDef> = {
   // 3구역 지하 배수 저수조 (보스 방): 「(진) 코르버스」. 이야기로 처음 깰 때만 녹스가 같이 싸우고, 2페이즈에 경비대·브람 협력
   reservoir: {
     name: '지하 배수 저수조', width: 1100, indoor: true, bgColor: 0x141c22,
+    bg: { img: 'sluice_reservoir', groundY: 819 },
     platforms: [],
     portals: [{ x: 70, to: 'sluice2', toX: 1150, label: '임시 장물 보관실' }],
     npcs: [
@@ -778,6 +801,7 @@ export const MAPS: Record<MapId, MapDef> = {
   // 저수조 (장면 전용, 이긴 뒤): 코르버스 · 씨앗 · 베일 환영 · 하웰·루시안·교수진
   reservoir_scene: {
     name: '지하 배수 저수조', width: 1500, indoor: true, safe: true, bgColor: 0x141c22,
+    bg: { img: 'sluice_reservoir', groundY: 819 },
     platforms: [{ x: 1180, y: 250, w: 200 }],
     portals: [{ x: 70, to: 'sluice2', toX: 1150, label: '임시 장물 보관실' }],
     npcs: [
@@ -880,14 +904,16 @@ export const MAPS: Record<MapId, MapDef> = {
   // ===== 개인 훈련장: 허수아비를 때려 초당 피해를 재는 곳 (2026-11-25 훈련장 → 개인 훈련장, 훈련동 복도에서). 안전 지대 =====
   training: {
     name: '개인 훈련장', width: 1300, safe: true,
+    bg: { img: 'school_training_yard', groundY: 819 },
     platforms: [],
     portals: [{ x: 70, to: 'training_wing', toX: WING_DOORS[0], label: '훈련동 복도' }],
     npcs: [], signs: [],
     spawns: [{ x: 800, mob: 'dummy' }],
   },
-  // ===== 훈련동 (2026-11-25, 배경 그림 없음): 학교 바깥 훈련동 포탈 → 복도 → 개인 훈련장 · 훈련실 =====
+  // ===== 훈련동 (2026-11-25): 학교 바깥 훈련동 포탈 → 복도 → 개인 훈련장 · 훈련실 =====
   training_wing: {
     name: '훈련동 복도', width: 1300, indoor: true, safe: true, bgColor: 0x2b2620,
+    bg: { img: 'school_training_wing', groundY: 819 },
     platforms: [],
     portals: [
       { x: 70, to: 'school', toX: SCHOOL_TRAINING_X, label: '마법 학교' },
@@ -897,9 +923,10 @@ export const MAPS: Record<MapId, MapDef> = {
     ],
     npcs: [], signs: [], spawns: [],
   },
-  // 훈련실 (배경 그림 없음): 훈련 인형(Lv 1~2) 상시. 튜토리얼 훈련교관 카일라. 오른쪽 끝 = 합동 훈련실 (튜토리얼 동안만)
+  // 훈련실: 훈련 인형(Lv 1~2) 상시. 튜토리얼 훈련교관 카일라. 오른쪽 끝 = 합동 훈련실 (튜토리얼 동안만)
   training_room: {
     name: '훈련실', width: 1400, indoor: true, bgColor: 0x30281f,
+    bg: { img: 'school_training_room', groundY: 819 },
     platforms: [],
     portals: [
       { x: 70, to: 'training_wing', toX: WING_DOORS[1], label: '훈련동 복도' },
