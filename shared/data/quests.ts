@@ -216,7 +216,7 @@ export const QUESTS: QuestDef[] = [
     goals: [{ kind: 'collect', item: 'elem_gel', n: 5 }], reward: { exp: 400, gold: 500 },
   },
   {
-    id: 'mori2', name: '아침 수업 망보기', giver: 'shop', where: 'school_hallway',
+    id: 'mori2', name: '아침 수업 망보기', giver: 'mori', where: 'school_hallway',
     desc: '모리가 학교 복도에서 마법학과 아침 수업을 몰래 엿듣는다. 아침에 복도의 모리에게 가서 망을 봐 주고, 교수님이 다가오면 말을 걸어 시간을 끌자.',
     goals: [{ kind: 'flags', flags: ['mori_stall'], label: '교수님 시간 끌기' }], reward: { exp: 400, gold: 500 },
   },

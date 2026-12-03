@@ -9,7 +9,10 @@ import { ITEMS } from '../shared/data/items';
 import { playerBuffs } from '../shared/data/buffs';
 import { GATHER } from '../shared/data/gather';
 import { keySkill, shopPrice } from '../shared/rules/progress';
-import { acceptQuest, questState } from '../shared/rules/quests';
+import { acceptQuest, questState, reportTo } from '../shared/rules/quests';
+import { questDef } from '../shared/data/quests';
+import { pickTalk } from '../shared/rules/story';
+import { timeInfo } from '../shared/sim/clock';
 import { repair } from '../shared/rules/gear';
 import { newSave } from '../shared/sim/save';
 import type { Enemy, PlayerState } from '../shared/sim/entities';
@@ -1352,6 +1355,18 @@ describe('모리의 서당개 프로젝트', () => {
       expect(e.dead).toBe(true);
     }
     expect(questState(s, 'mori3')).toBe('ready');
+  });
+  it('수업 망보기: 시간 끌기는 아침에만, 보고는 복도 모리에게', () => {
+    const s = newSave('t', 'mage', 'F');
+    expect(acceptQuest(s, 'mori2').ok).toBe(true);
+    s.flags.mori_peek = 1;
+    const ms = Array.from({ length: 2000 }, (_, i) => i * 60_000);
+    const morning = ms.find(t => timeInfo(t).phase === 0)!, night = ms.find(t => timeInfo(t).phase === 2)!;
+    const stalls = (t: number) => JSON.stringify(pickTalk(s, 'prof', t)?.steps ?? []).includes('mori_stall');
+    expect(stalls(morning)).toBe(true);
+    expect(stalls(night)).toBe(false);
+    expect(JSON.stringify(pickTalk(s, 'mori', night)?.steps)).toContain('아침에 다시');
+    expect(reportTo(questDef('mori2')!, s)).toBe('mori');
   });
   it('원소 슬라임 점액은 모리 퀘스트 중에만 떨어지고, 쿠폰이 있으면 5% 할인', () => {
     expect(MONSTERS.slime_elem.drops?.find(d => d.item === 'elem_gel')?.quest).toBe('mori1');

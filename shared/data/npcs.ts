@@ -758,7 +758,7 @@ export const TALK_NPCS: Record<string, TalkNpcDef> = {
       })),
       // 「모리의 서당개 프로젝트」: 복도에서 시간 끌기 / 서문 질문
       {
-        when: { all: [{ quest: 'mori2', state: 'active' }, { flag: 'mori_peek', gte: 1 }, { flag: 'mori_stall', lt: 1 }] },
+        when: { all: [{ quest: 'mori2', state: 'active' }, { flag: 'mori_peek', gte: 1 }, { flag: 'mori_stall', lt: 1 }, { time: 'morning' }] },
         steps: [
           { line: '음? 아침부터 복도에서 뭘 하고 있나. 수업 시간인데.', who: 'prof' },
           {
@@ -1268,7 +1268,7 @@ export const TALK_NPCS: Record<string, TalkNpcDef> = {
     },
     // ---- 「모리의 서당개 프로젝트」 2단계: 학교 복도에서 아침 수업 엿듣기 ----
     {
-      when: { all: [{ quest: 'mori2', state: 'active' }, { flag: 'mori_peek', lt: 1 }, { not: { time: 'morning' } }] },
+      when: { all: [{ quest: 'mori2', state: 'active' }, { flag: 'mori_stall', lt: 1 }, { not: { time: 'morning' } }] },
       steps: [{ line: '쉿! 수업은 아침에만 해. 아침에 다시 와 줘.' }],
     },
     {
