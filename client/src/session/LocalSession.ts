@@ -13,10 +13,10 @@ import type { MapId } from '@shared/data/maps';
 import type { Element } from '@shared/data/elements';
 import type { EliteAffix, MonsterId } from '@shared/data/monsters';
 import { applyAction, type ActionResult, type MenuAction } from '@shared/rules/progress';
-import { autoReport, isAuto, newlyReady, nightLocked, questReadyText } from '@shared/rules/quests';
+import { autoReport, isAuto, lockedPhase, newlyReady, questReadyText } from '@shared/rules/quests';
 import { MAPS } from '@shared/data/maps';
 import { checkCond } from '@shared/rules/story';
-import { nightOf, timeInfo } from '@shared/sim/clock';
+import { morningOf, nightOf, timeInfo } from '@shared/sim/clock';
 import { BOSSES, bossDef, roomDifficulty, type Difficulty } from '@shared/data/bosses';
 import { questDef } from '@shared/data/quests';
 
@@ -105,8 +105,9 @@ export class LocalSession implements Session {
 
   nowMs() {
     const t = Date.now() + this.save.timeOffset;
-    // 밤 고정 퀘스트 중에는 그날 밤 한가운데에 멈춤
-    return nightLocked(this.save) ? nightOf(t) : t;
+    // 밤·아침 고정 퀘스트 중에는 그날 밤·아침 한가운데에 멈춤
+    const lock = lockedPhase(this.save);
+    return lock === 2 ? nightOf(t) : lock === 0 ? morningOf(t) : t;
   }
 
   private pushLogs(r: ActionResult) {

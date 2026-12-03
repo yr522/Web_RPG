@@ -2765,6 +2765,13 @@ export class World implements SkillWorld {
     g.t = GATHER.respawn;
     this.logItem(p, item);
     for (const q of questsOnGather(p.data, item)) this.questReady(p, q);
+    // 같이 나오는 물건 (가방이 가득이면 그냥 없음)
+    const ex = GATHER_NODES[g.node].extra;
+    if (ex && this.rng() < ex.chance) {
+      let added = false;
+      const ready = newlyReady(p.data, () => { added = addItem(p.data, ex.item); });
+      if (added) { this.logItem(p, ex.item); for (const q of ready) this.questReady(p, q); }
+    }
     tool.dur = Math.max(0, (tool.dur ?? 1) - 1);
     if (tool.dur > 0) return;
     // 내구도 0: 파괴 (장비 칸에서 빠짐) → 대장장이 수리 또는 새로 사기

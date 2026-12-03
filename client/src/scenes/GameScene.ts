@@ -28,7 +28,7 @@ import { ICON_URLS } from '../ui/icons';
 import { FIREWORK, itemDef } from '@shared/data/items';
 import { GATHER_NODES } from '@shared/data/gather';
 import { VFX, createVfxAnims, preloadVfx, vfxKey } from './vfx';
-import { AVATAR_HEAD, AVATAR_SCALE, ClassAvatar, PlayerAvatar, makeStaticAvatar, poseStaticAvatar, preloadAvatar } from './PlayerAvatar';
+import { AVATAR_HEAD, AVATAR_SCALE, ClassAvatar, PlayerAvatar, addStaticHat, makeStaticAvatar, poseStaticAvatar, preloadAvatar } from './PlayerAvatar';
 import { CutscenePlayer, type Stage } from '../story/CutscenePlayer';
 import type { FxKind, Motion } from '@shared/data/cutscenes';
 import { ALLY_AI } from '@shared/data/allies';
@@ -508,6 +508,7 @@ export class GameScene extends Phaser.Scene implements Stage {
         // 대화 NPC: 임시로 뼈대 그림, 플레이어 쪽(왼쪽)을 봄
         const root = makeStaticAvatar(this, x, y, -1), label = this.text(talk.name, 12, '#fff').setOrigin(0.5, 0).setPosition(x, y + 6);
         if (talk.tint !== undefined) for (const sp of root.list as Phaser.GameObjects.Sprite[]) sp.setTint(talk.tint);
+        if (talk.hat) addStaticHat(this, root, talk.hat);
         if (talk.scale) root.setScale(AVATAR_SCALE * -1 * talk.scale, AVATAR_SCALE * talk.scale);
         this.mapLayer.add(root);
         this.mapLayer.add(label);
@@ -589,19 +590,21 @@ export class GameScene extends Phaser.Scene implements Stage {
     this.companion?.root.destroy();
     this.companion?.label.destroy();
     this.companion = null;
-    const id = companionNpc(this.deps.session.save);
+    const id = companionNpc(this.deps.session.save, this.deps.session.world.mapId);
     if (!id) return;
     const me = this.deps.session.me(), x = me.x + me.w / 2 - me.face * COMPANION.gap;
     const root = makeStaticAvatar(this, x, GROUND_Y, me.face).setDepth(4.9);
     const tint = TALK_NPCS[id]?.tint;
     if (tint !== undefined) for (const sp of root.list as Phaser.GameObjects.Sprite[]) sp.setTint(tint);
+    const hat = TALK_NPCS[id]?.hat;
+    if (hat) addStaticHat(this, root, hat);
     const label = this.text(TALK_NPCS[id]?.name ?? id, 12, '#fff').setOrigin(0.5, 0).setDepth(4.9);
     this.companion = { id, root, label, x, walkT: null };
   }
 
   /** 따라다니는 NPC: 멀어지면 후다닥 따라옴 */
   private updateCompanion(dt: number, meX: number) {
-    const want = companionNpc(this.deps.session.save);
+    const want = companionNpc(this.deps.session.save, this.deps.session.world.mapId);
     if ((want ?? null) !== (this.companion?.id ?? null)) this.placeCompanion();
     const c = this.companion;
     if (!c) return;

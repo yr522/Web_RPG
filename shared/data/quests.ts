@@ -68,12 +68,14 @@ export interface QuestDef {
   doneBanner?: string;
   /** 하는 동안 밤으로 고정 */
   nightLock?: boolean;
+  /** 하는 동안 아침으로 고정, 이 플래그가 서면 풀림 (2026-12-04) */
+  morningLock?: string;
   /** 이 직업이면 (이야기 NPC 가 동행하지 않아서) 다 하면 바로 끝나고 next 를 바로 받음 */
   solo?: { cls: 'warrior' | 'mage' | 'archer'; next?: string };
   /** 완료 조건을 채우는 순간 이 맵으로 옮기고 컷신 (직업마다 다른 컷신이면 cutsceneFor) */
   readyScene?: { map: MapId; x: number; cutscene: string; cutsceneFor?: Partial<Record<'warrior' | 'mage' | 'archer', string>> };
   /** 하는 동안 따라다니는 NPC (연출, 무적. 플레이어 직업이 그 NPC 와 같으면 안 나옴) */
-  companion?: { npc: string; notCls?: 'warrior' | 'mage' | 'archer' };
+  companion?: { npc: string; notCls?: 'warrior' | 'mage' | 'archer'; /** 이 플래그가 서면 안 따라옴 */ until?: string; /** 이 맵에서는 안 따라옴 (거기엔 맵 NPC 로 서 있음) */ notOn?: MapId[] };
   /** 길 안내 목적지 (없으면 목표에서 짐작: 말 걸기 → 그 NPC 맵, 가기 → 그 맵, 처치 → 그 몬스터 맵) */
   where?: MapId;
 }
@@ -209,32 +211,35 @@ export const QUESTS: QuestDef[] = [
     goals: [{ kind: 'gather', item: 'honeycomb', n: 3 }], reward: { exp: 300, gold: 600, items: [{ id: 'tasty_honey', n: 3 }] },
   },
 
-  // ---- 서브퀘스트 「모리의 서당개 프로젝트」 (2026-12-03, document/서브퀘스트 구상 ①). 1장 끝(입문서 돌려받음) 뒤 매점 모리가 줌. 대사·보상 임시 ----
+  // ---- 서브퀘스트 「모리의 서당개 프로젝트」 (2026-12-04 유저 기획, document/서브퀘스트 구상 ①). 1장 후일담(c1q17b) 뒤 매점 모리. 보상 임시 ----
   {
-    id: 'mori1', name: '모리의 서당개 프로젝트', giver: 'shop', where: 'field2',
-    desc: '되찾은 입문서로 서당 개 3년을 일주일로 줄이겠다는 모리. 입문서 1장 「촛불에 불 붙이기」 연습에 쓸 촉매, 원소 슬라임 점액을 모아 오자.',
-    goals: [{ kind: 'collect', item: 'elem_gel', n: 5 }], reward: { exp: 400, gold: 500 },
+    id: 'mori1', name: '모리의 서당개 프로젝트', giver: 'shop', where: 'school',
+    desc: '그날 이후 마법을 더 배우고 싶어졌다는 모리. 모리의 이야기를 들어 주자.',
+    goals: [{ kind: 'talk', npc: 'shop' }], reward: { exp: 500, gold: 300 },
   },
   {
-    id: 'mori2', name: '아침 수업 망보기', giver: 'mori', where: 'school_hallway',
-    desc: '모리가 학교 복도에서 마법학과 아침 수업을 몰래 엿듣는다. 아침에 복도의 모리에게 가서 망을 봐 주고, 교수님이 다가오면 말을 걸어 시간을 끌자.',
-    goals: [{ kind: 'flags', flags: ['mori_stall'], label: '교수님 시간 끌기' }], reward: { exp: 400, gold: 500 },
+    id: 'mori2', name: '전문가의 불법적인 조언', giver: 'nox', where: 'school',
+    desc: '녹스가 알려 준 변장 준비물(가발과 교복)을 모리에게 전하자.',
+    goals: [{ kind: 'talk', npc: 'shop' }], reward: { exp: 500, gold: 300 },
   },
   {
-    id: 'mori3', name: '매점에 들러붙은 슬라임', giver: 'shop', where: 'school',
-    desc: '첫 시전이 실패해서 매점에 꼬마 슬라임이 소환됐다. 때리지 말고 살살 밀어내서 떼어내자.',
-    goals: [{ kind: 'gather', item: 'mini_slime_goo', n: 3 }], reward: { exp: 400, gold: 500 },
+    id: 'mori3', name: '도강 준비 (1)', giver: 'shop', where: 'dorm',
+    desc: '기숙사 방 장롱에서 여벌 교복을 찾아 모리에게 가져다주자.',
+    goals: [{ kind: 'flags', flags: ['mori_uniform'], label: '기숙사 장롱에서 여벌 교복 찾기' }], reward: { exp: 500, gold: 500 },
   },
   {
-    id: 'mori4', name: '입문서 서문의 비밀', giver: 'shop', where: 'school_hallway',
-    desc: '모리가 입문서 저자 서문을 읽어 줬다. 내 학과 교수님께 서문 내용이 정말인지 물어보자.',
-    goals: [{ kind: 'talk', npc: 'prof' }], reward: { exp: 400, gold: 500 },
+    id: 'mori4', name: '도강 준비 (2)', giver: 'shop',
+    desc: '모리가 가발을 만들 재료를 부탁했다.',
+    goals: [{ kind: 'collect', item: 'beast_fur', n: 10 }, { kind: 'collect', item: 'fiber', n: 5 }, { kind: 'collect', item: 'slime_gel', n: 5 }],
+    reward: { exp: 500, gold: 800 },
   },
   {
-    id: 'mori5', name: '마지막 시전', giver: 'shop', where: 'school',
-    desc: '모리의 마지막 시전을 지켜보자.',
-    goals: [{ kind: 'flags', flags: ['mori_fire'], label: '모리의 마지막 시전 지켜보기' }],
-    reward: { exp: 600, gold: 1000 },
+    id: 'mori5', name: '도강 작전', giver: 'shop',
+    desc: '변장한 모리와 함께 내 학과 강의실에 들어가 빈자리에 앉자.',
+    goals: [{ kind: 'flags', flags: ['mori_class'], label: '강의실 빈자리에 앉기' }],
+    morningLock: 'mori_class',
+    companion: { npc: 'mori_d', until: 'mori_class', notOn: ['classroom_sword', 'classroom_magic', 'classroom_bow'] },
+    reward: { exp: 1000, gold: 1500, items: [{ id: 'messy_wig', n: 1 }] },
   },
 
   // 2026-11-25: 생일잔치 목표 Lv 10~12. 사냥(꿀·고철) 경험치는 사람마다 달라서 레벨은 보상 EXP 로 맞춤 (확인: npm run curve)

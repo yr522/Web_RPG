@@ -16,7 +16,7 @@ import type { ClassId } from '@shared/data/classes';
 import { checkCond, pickTalk } from '@shared/rules/story';
 import { BOSSES, DIFFICULTIES, DIFFICULTY_ORDER, bossDef } from '@shared/data/bosses';
 import { PHASES, PHASE_MS, timeInfo } from '@shared/sim/clock';
-import { canAttend, shopPrice, learnable, learned, nextLocked, skillKeyOf, skillLevel, type ActionResult, type MenuAction } from '@shared/rules/progress';
+import { canAttend, learnable, learned, nextLocked, skillKeyOf, skillLevel, type ActionResult, type MenuAction } from '@shared/rules/progress';
 import type { Session } from '../session/LocalSession';
 import { growthOpen } from '@shared/rules/growth';
 import type { Hud } from '../hud/Hud';
@@ -459,7 +459,7 @@ export class NpcDialog {
         // 컷신: 대화창을 닫고 재생
         if ('cutscene' in step) { cutscene = step.cutscene; this.host.close(); return; }
         // 다른 창 열기 (주화 상점 등)
-        if ('open' in step) { this.host.close(); if (step.open === 'coinShop') this.openCoinShop(); else if (step.open === 'npcShop') this.openNpcShop(id); else if (step.open === 'mountShop') this.openMountShop(id); else if (step.open === 'shellGame') this.onShellGame(); return; }
+        if ('open' in step) { this.host.close(); if (step.open === 'coinShop') this.openCoinShop(); else if (step.open === 'npcShop') this.openNpcShop(id); else if (step.open === 'mountShop') this.openMountShop(id); else if (step.open === 'shellGame') this.onShellGame(); else if (step.open === 'moriShop') this.openShop(); return; }
         // 그 직업으로 할 때만 나오는 대사
         if (step.cls && !step.cls.includes(cls)) continue;
         if (step.gender && step.gender !== this.session.save.gender) continue;
@@ -745,7 +745,7 @@ export class NpcDialog {
     b.appendChild(el('p', 'line', `"어서 와~ 필요한 거 있으면 골라봐!" <span class="gold">💰 ${s.gold} G</span>`));
     b.appendChild(tabs);
     for (const id of SHOP_ITEMS) {
-      const it = ITEMS[id], card = el('div', 'card shop'), price = shopPrice(s, it.price ?? 0);
+      const it = ITEMS[id], card = el('div', 'card shop'), price = it.price ?? 0;
       card.appendChild(itemIcon(id));
       const g = itemGrade(it);
       card.appendChild(el('div', 'grow', `<b${g ? ` style="color:${GRADES[g].color}"` : ''}>${it.name}</b> <span class="gold">${price} G</span><br><span class="note">${it.desc} · 가진 개수 ${countItem(s, id)}</span>`));

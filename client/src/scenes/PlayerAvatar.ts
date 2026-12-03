@@ -233,6 +233,11 @@ export function makeStaticAvatar(scene: Phaser.Scene, x: number, y: number, face
   return scene.add.container(x, y, parts).setScale(AVATAR_SCALE * face, AVATAR_SCALE);
 }
 
+/** 움직이지 않는 캐릭터 그림에 머리에 쓴 것 (임시: 후드 모양, 색만). 걷기 모션도 같이 따라감 */
+export function addStaticHat(scene: Phaser.Scene, root: Phaser.GameObjects.Container, hex: string) {
+  root.add(scene.add.sprite(0, 0, ensureHood(scene, hex), 0).setOrigin(FOOT_X / CELL, FOOT_Y / CELL));
+}
+
 /** 움직이지 않는 캐릭터 그림에 걷기 모션: t = 걷기 시작부터 지난 시간(초), null = 서 있기. fast = 뛰기(프레임 빠르게) */
 export function poseStaticAvatar(root: Phaser.GameObjects.Container, t: number | null, fast = false) {
   const l = t === null ? LOOPS.idle : LOOPS.walk;

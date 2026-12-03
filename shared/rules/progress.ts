@@ -204,16 +204,12 @@ export function canAttend(s: SaveData, nowMs: number): string | null {
   return null;
 }
 
-/** 모리 매점 값: 「모리의 서당개 프로젝트」를 끝내면(플래그 mori_coupon) 영구 5% 할인 */
-export const MORI_DISCOUNT = 0.05;
-export const shopPrice = (s: SaveData, price: number) => (s.flags.mori_coupon ? Math.max(1, Math.floor(price * (1 - MORI_DISCOUNT))) : price);
-
 export function applyAction(s: SaveData, a: MenuAction, nowMs: number, rng: () => number = Math.random): ActionResult {
   switch (a.type) {
     case 'buy': {
       const it: ItemDef | undefined = SHOP_ITEMS.includes(a.item) ? ITEMS[a.item] : undefined;
       if (!it?.price || !it.bulk?.includes(a.n)) return fail('살 수 없는 물건이야');
-      const cost = shopPrice(s, it.price) * a.n;
+      const cost = it.price * a.n;
       if (s.gold < cost) return fail('골드가 부족해');
       if (!canAdd(s, a.item, a.n)) return fail(BAG_FULL);
       s.gold -= cost;

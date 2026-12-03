@@ -35,7 +35,7 @@ export type DialogueStep =
   | { choices: { label: string; reply: DialogueStep[]; end?: boolean }[]; loop?: boolean }
   | { do: Effect }
   | { cutscene: string }
-  | { open: 'coinShop' | 'npcShop' | 'mountShop' | 'shellGame' };
+  | { open: 'coinShop' | 'npcShop' | 'mountShop' | 'shellGame' | 'moriShop' };
 
 export type Cond =
   /** 플래그 값 비교 (없는 플래그 = 0) */
@@ -48,6 +48,8 @@ export type Cond =
   | { has: string; n?: number }
   /** 이 치장(아이템 id)을 치장 칸에 끼고 있을 때 (2026-12-01) */
   | { wear: string }
+  /** 플레이어 성별 (2026-12-04) */
+  | { gender: 'M' | 'F' }
   /** 직업 (검사 warrior / 마법사 mage / 궁수 archer) */
   | { cls: 'warrior' | 'mage' | 'archer' }
   /** 시간대 (아침 / 낮 / 밤) */
@@ -71,6 +73,8 @@ export interface TalkNpcDef {
   bubble?: { text: string; life: number };
   /** 사람이 아니라 물건 (임시 그림). bed = 배경 그림 속 침대 (안 보임), lever = 코드로 그린 레버 */
   prop?: 'bed' | 'lever';
+  /** 머리에 쓴 것 색 (임시 그림: 후드 모양, 모리 가발 등) */
+  hat?: string;
   /** 그림 색 (임시 그림을 어둡게 등) */
   tint?: number;
   /** 그림 크기 배율 (작은 NPC 등, 없으면 1) */
@@ -215,6 +219,79 @@ const C1_NOX_DEAL: DialogueStep[] = [
   { do: { quest: 'report', id: 'c1q11' } },
 ];
 const crowGrunt = (): TalkNpcDef => ({ name: '까마귀단 졸개', icon: '🐦‍⬛', tint: 0x4a4458, dialogue: [] });
+
+// ---- 서브퀘스트 「모리의 서당개 프로젝트」 (2026-12-04 유저 기획, 대사 임시: 흐름대로 Claude 가 씀) ----
+/** 도강 작전 중 (mori5, 수업 컷신 전): 아침 고정, 모리가 따라다님 */
+export const MORI_ESCORT: Cond = { all: [{ quest: 'mori5', state: 'active' }, { flag: 'mori_class', lt: 1 }] };
+/** 매점 모리: 바로 거래 창 대신 [퀘스트] / 상점 열기 */
+const moriQ = (quest: string, when: Cond, steps: DialogueStep[]): { when: Cond; steps: DialogueStep[] } => ({
+  when,
+  steps: [{ choices: [{ label: `[퀘스트] ${quest}`, reply: steps }, { label: '상점 열기', reply: [{ open: 'moriShop' }] }] }],
+});
+const MORI_TALKS: { when: Cond; steps: DialogueStep[] }[] = [
+  moriQ('모리의 서당개 프로젝트', { all: [{ quest: 'c1q17b', state: 'done' }, { quest: 'mori1', state: 'none' }] }, [
+    { line: '……아, 왔어? 요즘 자꾸 그날 생각이 나.' },
+    { line: '입문서를 잃어버렸던 날 말이야. 그때 알았어. 내가 마법을 얼마나 배우고 싶어 하는지.' },
+    { line: '근데 막상 혼자 읽어 보니까 무슨 소리인지 하나도 모르겠어……' },
+    { line: '시간 있으면 내 얘기 좀 들어 줄래? 좀 길거든.' },
+    { do: { quest: 'give', id: 'mori1' } },
+  ]),
+  moriQ('모리의 서당개 프로젝트', { quest: 'mori1', state: 'ready' }, [
+    { line: '사실 나, 몇 년 전에 마법학교 입학시험을 봤었어.' },
+    { line: '떨어졌지. 그다음 해에도, 그다음 해에도.' },
+    { line: '재수하면서 하루도 그냥 보내기 싫어서, 학교 옆에서 부업으로 장사를 시작했거든.' },
+    { line: '그게 하필 너무 잘돼서…… 정신 차려 보니 매점 주인이 돼 있더라.' },
+    { line: '그래서 결심했어. 학생인 척하고 수업에 몰래 들어가서 직접 배울 거야!' },
+    { line: '그런 일이라면 전문가가 한 명 떠오르는걸...', who: 'player' },
+    { do: { quest: 'report', id: 'mori1' } },
+  ]),
+  moriQ('전문가의 불법적인 조언', { all: [{ quest: 'mori1', state: 'done' }, { quest: 'mori2', state: 'none' }] }, [
+    { line: '전문가? 누군데? 얼른 물어봐 줘!' },
+  ]),
+  moriQ('전문가의 불법적인 조언', { quest: 'mori2', state: 'ready' }, [
+    { line: '녹스가 그러는데, 가발이랑 교복만 있으면 된대.', who: 'player' },
+    { line: '가발이랑 교복! 역시 전문가는 다르네.' },
+    { do: { quest: 'report', id: 'mori2' } },
+    { line: '근데 교복은 어디서 구하지……' },
+    { line: '내 기숙사 방에 여벌 교복이 있었던 것 같은데.', who: 'player' },
+    { line: '치마지만, 가발 쓸 거니까 상관 없겠지...?', who: 'player', gender: 'F' },
+    { line: '정말? 그럼 그것 좀 빌려줘!' },
+    { do: { quest: 'give', id: 'mori3' } },
+  ]),
+  ...(['M', 'F'] as const).map(g => moriQ('도강 준비 (1)', { all: [{ quest: 'mori3', state: 'ready' }, { gender: g }, { has: 'uniform_top' }, { has: g === 'M' ? 'uniform_pants' : 'uniform_skirt' }] }, [
+    { line: '여기, 여벌 교복.', who: 'player' },
+    { line: '오오, 진짜 교복이다! 이것만 입으면 나도 학생이야.' },
+    { do: { item: 'uniform_top', n: -1 } },
+    { do: { item: g === 'M' ? 'uniform_pants' : 'uniform_skirt', n: -1 } },
+    { do: { quest: 'report', id: 'mori3' } },
+    { line: '이제 가발만 있으면 돼. 가발은 내가 직접 만들어 볼게.' },
+    { line: '짐승털 10개, 섬유 5개, 슬라임 점액 5개만 구해다 줘.' },
+    { do: { quest: 'give', id: 'mori4' } },
+  ])),
+  moriQ('도강 준비 (2)', { quest: 'mori4', state: 'ready' }, [
+    { line: '재료 다 모였네! 금방 만들게.' },
+    { do: { quest: 'report', id: 'mori4' } },
+    { line: '아침 수업 시간에 다시 말 걸어 줘. 그때 작전 개시야!' },
+  ]),
+  moriQ('도강 작전', { all: [{ quest: 'mori4', state: 'done' }, { quest: 'mori5', state: 'none' }, { time: 'morning' }] }, [
+    { line: '드디어 때가 왔어! 짠, 어때? 완벽한 학생이지?' },
+    { line: '(머리가…… 고슴도치 같다.)', who: 'player' },
+    { line: '가자, 강의실로!' },
+    { do: { quest: 'give', id: 'mori5' } },
+  ]),
+  moriQ('도강 작전', { all: [{ quest: 'mori4', state: 'done' }, { quest: 'mori5', state: 'none' }] }, [
+    { line: '수업은 아침에 해. 아침에 다시 와 줘!' },
+  ]),
+  ...(['M', 'F'] as const).map(g => moriQ('도강 작전', { all: [{ quest: 'mori5', state: 'ready' }, { gender: g }] }, [
+    { line: '하나도 못 알아들었어. 그래도 진짜 마법학교 학생이 된 것 같았어. 고마워!' },
+    { line: '……근데 한 번 들어 보니까 알겠더라. 나, 마법은 정말 적성이 아닌가 봐.' },
+    { line: '아, 이 교복은 너한테 돌려줄게!' },
+    { do: { item: 'uniform_top', n: 1 } },
+    { do: { item: g === 'M' ? 'uniform_pants' : 'uniform_skirt', n: 1 } },
+    { do: { quest: 'report', id: 'mori5' } },
+    { line: '가발은 기념으로 너 가져!' },
+  ])),
+];
 
 export const TALK_NPCS: Record<string, TalkNpcDef> = {
   // ---- 마법공학의 유산 (대사는 줄거리만 알 수 있게 넣은 임시) ----
@@ -756,31 +833,6 @@ export const TALK_NPCS: Record<string, TalkNpcDef> = {
           },
         ] as DialogueStep[],
       })),
-      // 「모리의 서당개 프로젝트」: 복도에서 시간 끌기 / 서문 질문
-      {
-        when: { all: [{ quest: 'mori2', state: 'active' }, { flag: 'mori_peek', gte: 1 }, { flag: 'mori_stall', lt: 1 }, { time: 'morning' }] },
-        steps: [
-          { line: '음? 아침부터 복도에서 뭘 하고 있나. 수업 시간인데.', who: 'prof' },
-          {
-            choices: [
-              { label: '마법 공부 중이에요', reply: [{ line: '복도에서? 그럼 오늘 배울 것을 한번 외워 보게나.', who: 'prof' }, { line: '그, 그게…… 저기, 오늘 날씨가 참 좋네요!', who: 'player' }] },
-              { label: '교수님께 질문이 있어요', reply: [{ line: '질문? 좋지. 무엇이냐.', who: 'prof' }, { line: '(최대한 길게 이야기를 끌었다)', who: 'player' }] },
-              { label: '길을 잃었어요', reply: [{ line: '이 학교에서 몇 달을 지냈는데 길을 잃었다고?', who: 'prof' }, { line: '네, 아주 넓어서요! 복도가 끝이 없네요!', who: 'player' }] },
-            ],
-          },
-          { line: '……뭔가 수상한데. 뭐, 됐다. 수업이 길어졌으니 나는 이만.', who: 'prof' },
-          { do: { flag: 'mori_stall', set: 1 } },
-        ],
-      },
-      {
-        when: { quest: 'mori4', state: 'active' },
-        steps: [
-          { line: '입문서 서문에 「300년 전 사람들은 숨 쉬듯 마법을 썼다」고 쓰여 있대요. 정말이에요?', who: 'player' },
-          { line: '……그 서문을 어디서 읽었나. 틀린 말은 아니다. 봉인 이전의 사람들에게 마법은 특별한 기술이 아니었지.', who: 'prof' },
-          { line: '그래서 지금 우리가 다시 배우는 중이라는 말도 맞다. 학교도 그래서 다시 세운 거고.', who: 'prof' },
-          { do: { quest: 'report', id: 'mori4' } },
-        ],
-      },
       {
         when: { quest: 'mg13', state: 'ready' },
         steps: [
@@ -996,59 +1048,7 @@ export const TALK_NPCS: Record<string, TalkNpcDef> = {
     dialogue: [],
     talks: [
       deliver('shop', '초대장이요? 잔치 날엔 매점 문 닫고 놀러 가야겠네요!'),
-      // ---- 서브퀘스트 「모리의 서당개 프로젝트」 (2026-12-03, 대사 임시: 서브퀘스트 구상 ① 흐름으로 Claude 가 씀). 모리 = 매점 shop / 복도 mori ----
-      {
-        when: { all: [{ quest: 'c1q17', state: 'done' }, { flag: 'c1_mori_sub', gte: 1 }, { quest: 'mori1', state: 'none' }] },
-        steps: [
-          { line: '왔구나! 이 책 좀 봐. 되찾은 내 마법입문서!' },
-          { line: '서당 개 삼 년이면 풍월을 읊는다잖아. 난 이걸로 그걸 일주일로 줄일 거야.' },
-          { line: '일주일 안에 마법을 못 쓰면 머리를 밀겠어. 공약이야!' },
-          { line: '1장은 「촛불에 불 붙이기」인데, 연습하려면 촉매가 필요해. 원소 슬라임 점액 5개만 모아다 줘.' },
-          { do: { quest: 'give', id: 'mori1' } },
-        ],
-      },
-      {
-        when: { quest: 'mori1', state: 'ready' },
-        steps: [
-          { line: '오오, 끈적끈적한 게 아주 좋아! 이거면 촉매로 충분해.' },
-          { do: { quest: 'report', id: 'mori1' } },
-          { line: '그런데 이 입문서, 수업 없이 읽으니까 무슨 말인지 모르겠어. 그래서 아침 수업을 몰래 엿들을 거야.' },
-          { line: '아침 마법학과 강의실 앞 복도에서 기다릴게. 교수님이 오시면 말을 걸어서 시간 좀 끌어 줘!' },
-          { do: { quest: 'give', id: 'mori2' } },
-        ],
-      },
-      {
-        when: { quest: 'mori3', state: 'ready' },
-        steps: [
-          { line: '휴, 다 떨어졌다. 고마워! 불 대신 슬라임이 나올 줄이야.' },
-          { do: { quest: 'report', id: 'mori3' } },
-          { line: '그래도 엿들은 건 잘 적어 놨어. 입문서 서문도 읽어 줄게.' },
-          { line: '「300년 전 사람들은 숨 쉬듯 마법을 썼다. 우리는 다시 배우는 중이다.」' },
-          { line: '……정말일까? 교수님께 정말이냐고 한번 물어봐 줄래?' },
-          { do: { quest: 'give', id: 'mori4' } },
-        ],
-      },
-      {
-        when: { all: [{ quest: 'mori4', state: 'done' }, { quest: 'mori5', state: 'none' }] },
-        steps: [
-          { line: '숨 쉬듯 마법을 썼다고? 그럼 나도 할 수 있어!' },
-          { line: '이제 마지막 시전이야. 일주일 약속이 코앞이거든. 잘 봐!' },
-          { do: { quest: 'give', id: 'mori5' } },
-          { cutscene: 'mori_fire' },
-        ],
-      },
-      { when: { quest: 'mori5', state: 'active' }, steps: [{ cutscene: 'mori_fire' }] },
-      {
-        when: { quest: 'mori5', state: 'ready' },
-        steps: [
-          { line: '성공했어! ……앞머리가 좀 짧아지긴 했지만.' },
-          { do: { quest: 'report', id: 'mori5' } },
-          { do: { flag: 'mori_coupon', set: 1 } },
-          { line: '약속대로 삭발은 했어. 반쯤.' },
-          { line: '도와줘서 고마워. 앞으로 매점에서 사는 물건은 5% 깎아 줄게.' },
-          { line: '공약은 지켰다. 반쯤.' },
-        ],
-      },
+      ...MORI_TALKS,
       // 까마귀단 습격 뒤 한 번만 (그다음은 매점 창)
       { when: { all: [C1_RAID_DONE, { flag: 'c1_mori', lt: 1 }] }, steps: [{ line: '으어엉... 내 마법입문서!' }, { do: { flag: 'c1_mori', set: 1 } }] },
     ],
@@ -1087,6 +1087,26 @@ export const TALK_NPCS: Record<string, TalkNpcDef> = {
     ],
   },
   // 기숙사 방 침대: 밤에 자면 다음으로 (검사·궁수: 동급생 마법사가 깨우러 옴 / 마법사: 소리에 깨서 동급생 검사를 깨우러 감)
+  // 「모리의 서당개 프로젝트」: 기숙사 장롱 (그림은 배경 속, 안 보이는 NPC) · 강의실 빈자리 · 변장한 모리
+  wardrobe: {
+    name: '장롱', icon: '🚪', prop: 'bed',
+    dialogue: [{ line: '(옷이 가지런히 걸려 있다.)', who: 'player' }],
+    talks: (['M', 'F'] as const).map(g => ({
+      when: { all: [{ quest: 'mori3', state: 'active' }, { flag: 'mori_uniform', lt: 1 }, { gender: g }] } as Cond,
+      steps: [
+        { line: '(여벌 교복을 찾았다.)', who: 'player' },
+        { do: { item: 'uniform_top', n: 1 } },
+        { do: { item: g === 'M' ? 'uniform_pants' : 'uniform_skirt', n: 1 } },
+        { do: { flag: 'mori_uniform', set: 1 } },
+      ] as DialogueStep[],
+    })),
+  },
+  class_seat: {
+    name: '빈자리', icon: '🪑', prop: 'bed',
+    dialogue: [],
+    talks: [{ when: MORI_ESCORT, steps: [{ cutscene: 'mori_class' }] }],
+  },
+  mori_d: { name: '모리', icon: '🛒', tint: 0x6a7aa8, hat: '#6b4526', dialogue: [{ line: '쉿, 나 지금 학생이야.' }] },
   bed: {
     name: '침대',
     icon: '🛏️',
@@ -1177,6 +1197,18 @@ export const TALK_NPCS: Record<string, TalkNpcDef> = {
   nox: {
     name: '녹스', icon: '🐦‍⬛', tint: 0xd8d8e8, dialogue: [],
     talks: [
+      // 「모리의 서당개 프로젝트」 2단계: 학교 홀에서 도강 조언
+      {
+        when: { all: [{ quest: 'mori1', state: 'done' }, { quest: 'mori2', state: 'none' }] },
+        steps: [
+          { line: '녹스, 물어볼 게 있어. 매점 모리가 학생인 척하고 수업에 몰래 들어가고 싶대.', who: 'player' },
+          { line: '하, 도강이라. 마음에 드는데.' },
+          { line: '티 안 나게 섞이는 핵심은 외형이야. 가발이랑 교복. 이 두 개면 아무도 몰라.' },
+          { line: '내가 알려 줬다는 건 비밀이다.' },
+          { do: { quest: 'give', id: 'mori2' } },
+        ],
+      },
+      { when: { any: [{ quest: 'mori2', state: 'active' }, { quest: 'mori2', state: 'ready' }] }, steps: [{ line: '가발이랑 교복. 그거면 돼.' }] },
       // Q11: 긴 대화라 컷신으로 (그동안 몬스터가 가만히, 대화는 c1_scene 토막 c1_dl)
       { when: { quest: 'c1q11', state: 'ready' }, steps: [{ cutscene: 'c1_deal' }] },
       // Q12-1: 후드·유니폼을 둘 다 치장 칸에 끼고 말을 걸면
@@ -1264,29 +1296,6 @@ export const TALK_NPCS: Record<string, TalkNpcDef> = {
       steps: [
         { line: '으아앙, 내 소중한 마법입문서!! 정말 고마워! ……그런데 막상 펴 보니까 무슨 소리인지 하나도 모르겠네…… 에잇, 이럴 바엔 직접 강의실에 몰래 들어가서 수업을 들을 테야!' },
         { do: { item: 'mori_book', n: -1 } }, { do: { flag: 'c1_rt_book', set: 1 } }, { do: { flag: 'c1_mori_sub', set: 1 } },
-      ],
-    },
-    // ---- 「모리의 서당개 프로젝트」 2단계: 학교 복도에서 아침 수업 엿듣기 ----
-    {
-      when: { all: [{ quest: 'mori2', state: 'active' }, { flag: 'mori_stall', lt: 1 }, { not: { time: 'morning' } }] },
-      steps: [{ line: '쉿! 수업은 아침에만 해. 아침에 다시 와 줘.' }],
-    },
-    {
-      when: { all: [{ quest: 'mori2', state: 'active' }, { flag: 'mori_peek', lt: 1 }] },
-      steps: [
-        { line: '쉿! 지금 마법학과 수업 중이야. 문에 귀를 대고 듣는 중이거든.' },
-        { line: '교수님이 오시면 말을 걸어서 시간을 끌어 줘. 부탁해!' },
-        { do: { flag: 'mori_peek', set: 1 } },
-      ],
-    },
-    { when: { all: [{ quest: 'mori2', state: 'active' }, { flag: 'mori_stall', lt: 1 }] }, steps: [{ line: '교수님 온다! 빨리 가서 말 걸어!' }] },
-    {
-      when: { quest: 'mori2', state: 'ready' },
-      steps: [
-        { line: '들켰으면 큰일 날 뻔했어. 고마워! 중요한 건 다 적었어.' },
-        { do: { quest: 'report', id: 'mori2' } },
-        { line: '이제 연습해 볼게. 아, 매점 앞에서 할 거니까 와서 구경해!' },
-        { do: { quest: 'give', id: 'mori3' } },
       ],
     }],
   },
