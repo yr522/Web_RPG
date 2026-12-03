@@ -35,7 +35,7 @@ export type DialogueStep =
   | { choices: { label: string; reply: DialogueStep[]; end?: boolean }[]; loop?: boolean }
   | { do: Effect }
   | { cutscene: string }
-  | { open: 'coinShop' | 'npcShop' | 'mountShop' | 'shellGame' | 'moriShop' };
+  | { open: 'coinShop' | 'npcShop' | 'mountShop' | 'shellGame' | 'moriShop' | 'beauty' };
 
 export type Cond =
   /** 플래그 값 비교 (없는 플래그 = 0) */
@@ -788,11 +788,17 @@ export const TALK_NPCS: Record<string, TalkNpcDef> = {
     icon: '🐇',
     dialogue: [{ choices: [{ label: '거래하기', reply: [{ open: 'npcShop' }] }] }],
   },
-  // 성형사 (2026-11-25, 테스트): 말 걸면 성형 창 (얼굴·눈동자 색). 창 여는 건 client main.ts
+  // 성형사 (2026-11-25, 테스트): [성형하기] = 성형 창 (얼굴·눈동자 색)
   surgeon: {
     name: '성형사',
     icon: '💄',
-    dialogue: [],
+    // 2026-12-04 유저: 선택지 [누구세요?] [성형하기] (대사 임시)
+    dialogue: [{
+      choices: [
+        { label: '누구세요?', reply: [{ line: '얼굴 하나로 인생을 바꿔 주는 사람이지~ 특히 눈빛은 내가 전문이야.' }] },
+        { label: '성형하기', reply: [{ open: 'beauty' }] },
+      ],
+    }],
   },
   // 레이싱 걸 (2026-11-30): 마법 학교 앞, 탈것 상점
   racing_girl: {
