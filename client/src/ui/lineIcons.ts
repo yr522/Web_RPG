@@ -13,4 +13,12 @@ export const LINE_ICONS = {
   home: svg('<path d="M4 11 12 4l8 7"/><path d="M6 10v10h12V10"/>'),
   full: svg('<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>'),
   menu: svg('<path d="M4 7h16M4 12h16M4 17h16"/>'),
+  settings: svg('<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.2 2.2M16.2 16.2l2.2 2.2M18.4 5.6l-2.2 2.2M7.8 16.2l-2.2 2.2"/>'),
+  craft: svg('<path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3"/><path d="M8 15h8"/>'),
+  codex: svg('<path d="M12 6c-2-2-5-2-8-1v14c3-1 6-1 8 1 2-2 5-2 8-1V5c-3-1-6-1-8 1z"/><path d="M12 6v14"/>'),
+  achieve: svg('<path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H4c0 3 2 5 4 5M16 6h4c0 3-2 5-4 5M12 13v4M8 20h8"/>'),
+  mount: svg('<path d="M3 8h13l-2 7H5z"/><path d="M16 8l2-3h3"/><circle cx="7" cy="19" r="2"/><circle cx="13" cy="19" r="2"/>'),
+  growth: svg('<path d="M4 20h16"/><path d="m5 15 5-5 3 3 6-7"/><path d="M14 6h5v5"/>'),
+  test: svg('<path d="M14 4a5 5 0 0 0-5 6l-6 6 3 3 6-6a5 5 0 0 0 6-6l-3 3-3-3 3-3z"/>'),
+  chars: svg('<circle cx="9" cy="9" r="3"/><path d="M3 20c1-4 3-6 6-6s5 2 6 6"/><path d="M16 6a3 3 0 0 1 0 6M18 14c2 1 3 3 3 6"/>'),
 };

@@ -906,3 +906,57 @@ If(같은 캐릭터를 그리거나 특정 옷 자료를 첨부해 참고 자료
 
 ---
 
+- 2026-12-04
+- 캐릭터 선택창·생성창 개편 중 select_warrior 그림
+- "This is a BACKGROUND IMAGE for the CHARACTER SELECT screen of the game, 16:9 landscape. The background is NOT the subject, so it must be LOW CONTRAST, dim, soft and quiet, with deep muted crimson and wine as the overall tint. Scene: academy sword training hall: stone arches, weapon racks, hanging crimson banners. Straight front view. Keep the center empty and calm with a soft spotlight from above, a plain floor in the lower third (a separate pedestal and character are placed there later, so draw NO pedestal). Left and right quarters stay dark and uncluttered because menus sit on them. No characters, no text, no UI, no watermark. Art style: match the attached game background (2D MapleStory-like dot-art RPG painting: flat cel colors, simple chunky shapes, clean darker outlines, modest detail). Not photorealistic, not a 3D render, not high-detail painterly. Use the attachment for style only, do not copy its scene."
+
+---
+
+- 2026-12-04
+- 캐릭터 선택창·생성창 개편 중 create_warrior 그림
+- "This is a BACKGROUND IMAGE for the CHARACTER CREATION screen of the game, 16:9 landscape. The background is NOT the subject, so it must be LOW CONTRAST and dark, with deep muted crimson and wine as the overall tint. Slightly stylish graphic design: large diagonal color bands and a few thin slanted light lines, with a faint flat silhouette of academy sword training hall: stone arches, weapon racks, hanging crimson banners blended into it. The center is calm (a large character illustration stands there later) and both sides are darker and plain (menus sit there). No characters, no text, no letters, no UI, no watermark. Art style: match the attached game background (2D MapleStory-like dot-art RPG painting: flat cel colors, simple chunky shapes, clean darker outlines, modest detail). Not photorealistic, not a 3D render, not high-detail painterly. Use the attachment for style only, do not copy its scene."
+
+---
+
+- 2026-12-04
+- 캐릭터 선택창·생성창 개편 중 pedestal_warrior 그림
+- "A single low round display pedestal (stage platform) on which the player's small pixel-art character stands on the CHARACTER SELECT screen. TRANSPARENT background (real alpha, no checkerboard). Only the pedestal, centered, wide and flat: about 3 times wider than tall, seen straight from the front and only slightly from above so the top surface is a thin ellipse. Two simple steps. Theme: crossed-sword emblem, crimson cloth trim, worn grey stone; accent deep muted crimson and wine. It must look like part of the same low-resolution 2D game as the attached images: chunky pixel-art look, large pixels, 1px-style dark outlines, flat 2-3 tone cel shading, very little texture. NOT high resolution detail. No character, no text, no cast beams. Art style: match the attached game background (2D MapleStory-like dot-art RPG painting: flat cel colors, simple chunky shapes, clean darker outlines, modest detail). Not photorealistic, not a 3D render, not high-detail painterly. Use the attachment for style only, do not copy its scene."
+
+---
+
+- 2026-12-04
+- 캐릭터 선택창·생성창 개편 중 select_mage 그림
+- "This is a BACKGROUND IMAGE for the CHARACTER SELECT screen of the game, 16:9 landscape. The background is NOT the subject, so it must be LOW CONTRAST, dim, soft and quiet, with deep muted cobalt and navy as the overall tint. Scene: academy astronomy library tower: tall bookshelves, star charts, an orrery, floating motes. Straight front view. Keep the center empty and calm with a soft spotlight from above, a plain floor in the lower third (a separate pedestal and character are placed there later, so draw NO pedestal). Left and right quarters stay dark and uncluttered because menus sit on them. No characters, no text, no UI, no watermark. Art style: match the attached game background (2D MapleStory-like dot-art RPG painting: flat cel colors, simple chunky shapes, clean darker outlines, modest detail). Not photorealistic, not a 3D render, not high-detail painterly. Use the attachment for style only, do not copy its scene."
+
+---
+
+- 2026-12-04
+- 캐릭터 선택창·생성창 개편 중 create_mage 그림
+- "This is a BACKGROUND IMAGE for the CHARACTER CREATION screen of the game, 16:9 landscape. The background is NOT the subject, so it must be LOW CONTRAST and dark, with deep muted cobalt and navy as the overall tint. Slightly stylish graphic design: large diagonal color bands and a few thin slanted light lines, with a faint flat silhouette of academy astronomy library tower: tall bookshelves, star charts, an orrery, floating motes blended into it. The center is calm (a large character illustration stands there later) and both sides are darker and plain (menus sit there). No characters, no text, no letters, no UI, no watermark. Art style: match the attached game background (2D MapleStory-like dot-art RPG painting: flat cel colors, simple chunky shapes, clean darker outlines, modest detail). Not photorealistic, not a 3D render, not high-detail painterly. Use the attachment for style only, do not copy its scene."
+
+---
+
+- 2026-12-04
+- 캐릭터 선택창·생성창 개편 중 pedestal_mage 그림
+- "A single low round display pedestal (stage platform) on which the player's small pixel-art character stands on the CHARACTER SELECT screen. TRANSPARENT background (real alpha, no checkerboard). Only the pedestal, centered, wide and flat: about 3 times wider than tall, seen straight from the front and only slightly from above so the top surface is a thin ellipse. Two simple steps. Theme: star emblem and a flat rune circle, pale blue crystals, blue-grey stone; accent deep muted cobalt and navy. It must look like part of the same low-resolution 2D game as the attached images: chunky pixel-art look, large pixels, 1px-style dark outlines, flat 2-3 tone cel shading, very little texture. NOT high resolution detail. No character, no text, no cast beams. Art style: match the attached game background (2D MapleStory-like dot-art RPG painting: flat cel colors, simple chunky shapes, clean darker outlines, modest detail). Not photorealistic, not a 3D render, not high-detail painterly. Use the attachment for style only, do not copy its scene."
+
+---
+
+- 2026-12-04
+- 캐릭터 선택창·생성창 개편 중 select_archer 그림
+- "This is a BACKGROUND IMAGE for the CHARACTER SELECT screen of the game, 16:9 landscape. The background is NOT the subject, so it must be LOW CONTRAST, dim, soft and quiet, with deep muted forest green and moss as the overall tint. Scene: academy archery grounds at the edge of a forest: wooden pavilion, round targets, tall trees, drifting leaves. Straight front view. Keep the center empty and calm with a soft spotlight from above, a plain floor in the lower third (a separate pedestal and character are placed there later, so draw NO pedestal). Left and right quarters stay dark and uncluttered because menus sit on them. No characters, no text, no UI, no watermark. Art style: match the attached game background (2D MapleStory-like dot-art RPG painting: flat cel colors, simple chunky shapes, clean darker outlines, modest detail). Not photorealistic, not a 3D render, not high-detail painterly. Use the attachment for style only, do not copy its scene."
+
+---
+
+- 2026-12-04
+- 캐릭터 선택창·생성창 개편 중 create_archer 그림
+- "This is a BACKGROUND IMAGE for the CHARACTER CREATION screen of the game, 16:9 landscape. The background is NOT the subject, so it must be LOW CONTRAST and dark, with deep muted forest green and moss as the overall tint. Slightly stylish graphic design: large diagonal color bands and a few thin slanted light lines, with a faint flat silhouette of academy archery grounds at the edge of a forest: wooden pavilion, round targets, tall trees, drifting leaves blended into it. The center is calm (a large character illustration stands there later) and both sides are darker and plain (menus sit there). No characters, no text, no letters, no UI, no watermark. Art style: match the attached game background (2D MapleStory-like dot-art RPG painting: flat cel colors, simple chunky shapes, clean darker outlines, modest detail). Not photorealistic, not a 3D render, not high-detail painterly. Use the attachment for style only, do not copy its scene."
+
+---
+
+- 2026-12-04
+- 캐릭터 선택창·생성창 개편 중 pedestal_archer 그림
+- "A single low round display pedestal (stage platform) on which the player's small pixel-art character stands on the CHARACTER SELECT screen. TRANSPARENT background (real alpha, no checkerboard). Only the pedestal, centered, wide and flat: about 3 times wider than tall, seen straight from the front and only slightly from above so the top surface is a thin ellipse. Two simple steps. Theme: arrow and leaf emblem, mossy wood and stone, green cloth trim; accent deep muted forest green and moss. It must look like part of the same low-resolution 2D game as the attached images: chunky pixel-art look, large pixels, 1px-style dark outlines, flat 2-3 tone cel shading, very little texture. NOT high resolution detail. No character, no text, no cast beams. Art style: match the attached game background (2D MapleStory-like dot-art RPG painting: flat cel colors, simple chunky shapes, clean darker outlines, modest detail). Not photorealistic, not a 3D render, not high-detail painterly. Use the attachment for style only, do not copy its scene."
+
+---
+

@@ -1,5 +1,6 @@
 // 화면 위 UI (HTML). UI 구상도(PC / 모바일)를 따른다.
 // 게임 상태를 읽어서 보여주기만 하고, 버튼 입력은 Input 으로 넘긴다.
+import { growthOpen } from '@shared/rules/growth';
 import { canSubUp } from '@shared/rules/substats';
 import { CLASSES, DOWN_TIME, SKILLS, SLOT_KEYS, unlockLevel, expNeed, type SlotKey } from '@shared/data/classes';
 import { ELEMENTS, NO_ELEMENT } from '@shared/data/elements';
@@ -46,6 +47,19 @@ const MENU = [
 ] as const;
 export type MenuId = (typeof MENU)[number]['id'];
 
+/** 메뉴(Esc) 버튼을 누르면 그 오른쪽으로 펼쳐지는 버튼들. 성장은 전직해야 보임 */
+const MORE = [
+  { id: 'settings', label: '설정' },
+  { id: 'craft', label: '제작' },
+  { id: 'codex', label: '도감' },
+  { id: 'achieve', label: '업적' },
+  { id: 'mount', label: '탈 것' },
+  { id: 'growth', label: '성장' },
+  { id: 'test', label: '테스트' },
+  { id: 'chars', label: '캐릭터 선택' },
+] as const;
+export type MoreId = (typeof MORE)[number]['id'];
+
 interface SlotView { slot: SlotKey; name: string; sub: string; color: string; locked: boolean; empty: boolean; cd: number; ready?: boolean }
 
 const escHtml = (t: string) => t.replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
@@ -73,6 +87,8 @@ export class Hud {
   /** 버프 아이콘: 걸린 순서대로 (끝나면 빠지고 앞으로 당겨짐) */
   private buffEls = new Map<BuffId, HTMLElement>();
   onMenu: (id: MenuId) => void = () => {};
+  /** 펼친 메뉴의 버튼 */
+  onMore: (id: MoreId) => void = () => {};
   /** 쓰러짐 창 [부활하기] */
   onRevive: () => void = () => {};
   /** 퀘스트 핀 버튼 */
@@ -102,6 +118,17 @@ export class Hud {
       b.addEventListener('click', () => this.onMenu(m.id));
       menu.appendChild(b);
     }
+    const more = h('div', 'menu-more');
+    MORE.forEach((m, i) => {
+      const b = h('button', 'menu-btn', LINE_ICONS[m.id] + `<span class="menu-name">${m.label}</span>`);
+      b.setAttribute('aria-label', m.label);
+      b.dataset.more = m.id;
+      b.style.setProperty('--i', String(i));
+      b.addEventListener('click', () => { this.toggleMore(false); this.onMore(m.id); });
+      more.appendChild(b);
+    });
+    menu.appendChild(more);
+    this.els.more = more;
     r.appendChild(menu);
 
     // 왼쪽: 하는 중인 퀘스트 (핀 → 메인 → 일반 순)
@@ -371,6 +398,9 @@ export class Hud {
     this.lastHits = p.hits;
   }
 
+  get moreOpen() { return this.els.more.classList.contains('open'); }
+  toggleMore(open = !this.moreOpen) { this.els.more.classList.toggle('open', open); }
+
   private menuBlink(id: string, on: boolean) {
     const b = this.root.querySelector<HTMLElement>(`.menu-btn[data-menu="${id}"]`);
     if (b && b.classList.contains('blink') !== on) b.classList.toggle('blink', on);
@@ -391,6 +421,8 @@ export class Hud {
     // 쓸 포인트가 있으면 메뉴 버튼 깜빡임: 능력치 → 캐릭터, SP → 스킬
     this.menuBlink('char', save.statPts > 0 || canSubUp(save));
     this.menuBlink('skill', save.skillPts > 0);
+    const growth = this.els.more.querySelector<HTMLElement>('[data-more="growth"]')!;
+    if (growth.hidden === growthOpen(save)) growth.hidden = !growth.hidden;
 
     const hpTxt = `${Math.ceil(p.hp)} / ${st.maxHp}`;
     this.set('hpW', this.els.hp.querySelector('i')!, 'width', `${(100 * p.hp / st.maxHp).toFixed(2)}%`);

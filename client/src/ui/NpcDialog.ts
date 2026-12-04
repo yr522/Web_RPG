@@ -18,7 +18,6 @@ import { DIFFICULTIES, bossDef, bossDifficulties } from '@shared/data/bosses';
 import { PHASES, PHASE_MS, timeInfo } from '@shared/sim/clock';
 import { canAttend, learnable, learned, nextLocked, skillKeyOf, skillLevel, type ActionResult, type MenuAction } from '@shared/rules/progress';
 import type { Session } from '../session/LocalSession';
-import { growthOpen } from '@shared/rules/growth';
 import type { Hud } from '../hud/Hud';
 import { DialogHost, el, esc } from './Dialog';
 import { decorateGear, itemIcon } from './icons';
@@ -207,38 +206,12 @@ export class NpcDialog {
   /** 메뉴의 [제작] → 제작 창 */
   onCraft = () => {};
   /** 메뉴의 [도감]·[업적] → 각 창 */
-  onCodex = () => {};
-  onAchieve = () => {};
-  onMount = () => {};
-  onGrowth = () => {};
   /** 대사의 { open: 'shellGame' } → 야바위 (학교 앞 브람) */
   onShellGame = () => {};
   /** 성형사 [성형하기]: 성형 창은 main 이 들고 있음 */
   onBeauty = () => {};
 
-  /** Esc 메뉴 */
-  openMenu(onCharSelect: () => void) {
-    const box = el('div', 'npc-dlg');
-    const panel = el('div', 'npc-panel'), body = el('div', 'npc-body');
-    panel.appendChild(el('div', 'npc-name', '메뉴'));
-    const opts = el('div', 'opts');
-    opts.appendChild(el('button', 'opt', '설정', () => { this.host.close(); this.openSettings(); }));
-    opts.appendChild(el('button', 'opt', '제작', () => { this.host.close(); this.onCraft(); }));
-    opts.appendChild(el('button', 'opt', '도감', () => { this.host.close(); this.onCodex(); }));
-    opts.appendChild(el('button', 'opt', '업적', () => { this.host.close(); this.onAchieve(); }));
-    opts.appendChild(el('button', 'opt', '탈 것', () => { this.host.close(); this.onMount(); }));
-    // 전직 뒤 노력형 스펙업 (전직해야 보임)
-    if (growthOpen(this.session.save)) opts.appendChild(el('button', 'opt', '성장', () => { this.host.close(); this.onGrowth(); }));
-    opts.appendChild(el('button', 'opt', '🧪 테스트용 기능', () => { this.host.close(); this.openTest(); }));
-    opts.appendChild(el('button', 'opt', '캐릭터 선택', () => { this.host.close(); onCharSelect(); }));
-    body.appendChild(opts);
-    panel.appendChild(body);
-    panel.appendChild(el('button', 'npc-x', '✕', () => this.host.dismiss()));
-    box.appendChild(panel);
-    this.host.open(box);
-  }
-
-  /** 테스트용 기능 (메뉴에서, 예전엔 교수님 메뉴에 있었음) */
+  /** 테스트용 기능 (펼친 메뉴에서, 예전엔 교수님 메뉴에 있었음) */
   openTest() {
     const box = el('div', 'npc-dlg');
     const panel = el('div', 'npc-panel'), body = el('div', 'npc-body');
