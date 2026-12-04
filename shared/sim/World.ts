@@ -581,7 +581,7 @@ export class World implements SkillWorld {
       h.t += dt;
       const r = this.hitboxRect(h);
       // 마릿수 제한이 있으면 가까운 적부터
-      const list = h.max === undefined ? this.enemies : [...this.enemies].sort((a, b) => Math.abs(cx(a) - cx(h.owner)) - Math.abs(cx(b) - cx(h.owner)));
+      const list = h.max === undefined ? this.enemies : [...this.enemies].sort((a, b) => Math.hypot(cx(a) - cx(h.owner), cy(a) - cy(h.owner)) - Math.hypot(cx(b) - cx(h.owner), cy(b) - cy(h.owner)));
       for (const e of list) {
         if (h.max !== undefined && h.hit.size >= h.max) break;
         if (e.dead || h.hit.has(e.id) || !overlaps(r, e)) continue;
