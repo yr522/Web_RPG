@@ -980,6 +980,20 @@ div.qw-label { display: block; margin-top: calc(4 * var(--s)); }
 #hud.mobile .menu-btn em { display: none; }
 .menu-btn:active { background: var(--c-brown); border-color: var(--c-mint); }
 .menu-sep { width: 1px; margin: 8px calc(4 * var(--u)); background: rgba(251, 246, 234, .5); }
+/* 메뉴(Esc) 오른쪽으로 펼쳐지는 버튼들: 왼쪽부터 차례로 미끄러져 나옴 */
+.menu-more { position: absolute; left: 100%; top: 0; margin-left: calc(8 * var(--u)); display: flex; gap: calc(8 * var(--u)); visibility: hidden; transition: visibility 0s .3s; }
+.menu-more.open { visibility: visible; transition: none; }
+.menu-more .menu-btn { opacity: 0; translate: -14px 0; transition: opacity .15s, translate .15s; }
+.menu-more.open .menu-btn { opacity: 1; translate: 0 0; transition-delay: calc(var(--i) * 30ms); }
+.menu-more .menu-btn[hidden] { display: none; }
+.menu-name {
+  position: absolute; left: 50%; top: 100%; transform: translateX(-50%); margin-top: 3px; pointer-events: none; white-space: nowrap;
+  font-weight: 700; font-size: max(9px, 13 * var(--u)); line-height: 1.35; padding: 0 4px; border-radius: 3px; background: var(--c-paper); color: var(--c-brown);
+}
+.menu-btn span.menu-name { word-break: keep-all; padding: 0 4px; }
+/* 모바일은 메뉴를 0.7배로 줄이므로 이름을 키우고, 긴 이름은 두 줄로 */
+#hud.mobile .menu-more { gap: 14px; }
+#hud.mobile .menu-btn span.menu-name { font-size: 11px; white-space: normal; width: max-content; max-width: 4.2em; text-align: center; }
 
 .info { display: flex; align-items: center; padding: 0; border: 0; font-size: max(11px, 17 * var(--u)); }
 .info span { padding: calc(8 * var(--u)) max(7px, 16 * var(--u)); border-left: 1px solid rgba(251, 246, 234, .18); }

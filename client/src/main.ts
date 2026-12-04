@@ -119,11 +119,7 @@ async function boot() {
   const noticeWindow = new NoticeWindow();
   const mountWindow = new MountWindow(session);
   const mapWindow = new MapWindow(session);
-  npcDialog.onCodex = () => codexWindow.toggle();
-  npcDialog.onAchieve = () => achieveWindow.toggle();
-  npcDialog.onMount = () => mountWindow.toggle();
   const growthWindow = new GrowthWindow(session, hud);
-  npcDialog.onGrowth = () => growthWindow.toggle();
   // 학교 앞 브람 야바위: 이기면 VICTORY, 지면 LOSE + HP 깎이고 튕겨 나감
   npcDialog.onBeauty = () => beautyWindow.open();
   npcDialog.onShellGame = () => void playShellGame(dialogs).then(win => {
@@ -178,8 +174,20 @@ async function boot() {
     else if (id === 'map') mapWindow.toggle();
     else if (id === 'notice') noticeWindow.toggle();
     else if (id === 'home') { if (!session.returnHome()) hud.toast('이미 학교에 있어'); }
-    // Esc 메뉴: 캐릭터 선택으로 (저장하고 처음 화면으로)
-    else npcDialog.openMenu(() => { void store.save(session.save).then(() => location.reload()); });
+    // 메뉴(Esc): 오른쪽으로 버튼을 펼침 / 접음
+    else hud.toggleMore();
+  };
+  hud.onMore = id => {
+    if (session.cinematic) return;
+    if (id === 'settings') npcDialog.openSettings();
+    else if (id === 'craft') craftWindow.open();
+    else if (id === 'codex') codexWindow.toggle();
+    else if (id === 'achieve') achieveWindow.toggle();
+    else if (id === 'mount') mountWindow.toggle();
+    else if (id === 'growth') growthWindow.toggle();
+    else if (id === 'test') npcDialog.openTest();
+    // 캐릭터 선택: 저장하고 처음 화면으로
+    else void store.save(session.save).then(() => location.reload());
   };
   input.onHotkey = code => {
     if (session.cinematic) return;
@@ -189,7 +197,7 @@ async function boot() {
     if (code === 'KeyJ') craftWindow.toggle();
     if (code === 'KeyK') hud.onMenu('skill');
     if (code === 'KeyM') hud.onMenu('map');
-    if (code === 'Escape') { if (charWindow.isOpen) charWindow.close(); else if (equipWindow.isOpen) equipWindow.close(); else if (invWindow.isOpen) invWindow.close(); else if (craftWindow.isOpen) craftWindow.close(); else if (questWindow.isOpen) questWindow.close(); else if (skillWindow.isOpen) skillWindow.close(); else if (bossWindow.isOpen) bossWindow.close(); else if (storageWindow.isOpen) storageWindow.close(); else if (beautyWindow.isOpen) beautyWindow.close(); else if (codexWindow.isOpen) codexWindow.close(); else if (achieveWindow.isOpen) achieveWindow.close(); else if (noticeWindow.isOpen) noticeWindow.close(); else if (mountWindow.isOpen) mountWindow.close(); else if (mapWindow.isOpen) mapWindow.close(); else hud.onMenu('menu'); }
+    if (code === 'Escape') { if (hud.moreOpen) hud.toggleMore(false); else if (charWindow.isOpen) charWindow.close(); else if (equipWindow.isOpen) equipWindow.close(); else if (invWindow.isOpen) invWindow.close(); else if (craftWindow.isOpen) craftWindow.close(); else if (questWindow.isOpen) questWindow.close(); else if (skillWindow.isOpen) skillWindow.close(); else if (bossWindow.isOpen) bossWindow.close(); else if (storageWindow.isOpen) storageWindow.close(); else if (beautyWindow.isOpen) beautyWindow.close(); else if (codexWindow.isOpen) codexWindow.close(); else if (achieveWindow.isOpen) achieveWindow.close(); else if (noticeWindow.isOpen) noticeWindow.close(); else if (mountWindow.isOpen) mountWindow.close(); else if (mapWindow.isOpen) mapWindow.close(); else if (growthWindow.isOpen) growthWindow.close(); else hud.onMenu('menu'); }
   };
 
   const layout = canvasLayout();
