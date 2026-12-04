@@ -182,7 +182,7 @@ export class GameScene extends Phaser.Scene implements Stage {
   /** 칭호 (이름 위, 달고 있을 때만) */
   private titleTag!: Phaser.GameObjects.Text;
   private bubble!: Phaser.GameObjects.Text;
-  private floats: { t: Phaser.GameObjects.Text | Phaser.GameObjects.Container; age: number; life: number; stack?: string | number; jx?: number }[] = [];
+  private floats: { t: Phaser.GameObjects.Text | Phaser.GameObjects.Container; age: number; life: number; stack?: string | number; jx?: number; vy: number; pop: number }[] = [];
   /** 내 머리 위 [?]·[✔] 말풍선 (혼자 하는 퀘스트, 누르면 혼잣말 대화) */
   private selfMark!: Phaser.GameObjects.Container;
   /** NPC id → 머리 위 퀘스트 말풍선 */
@@ -1201,19 +1201,26 @@ export class GameScene extends Phaser.Scene implements Stage {
 
   private addFloat({ x, y, text, color, size = 18, life = 0.9, stack, crit, react }: Extract<GameEvent, { type: 'float' }>) {
     // 데미지는 숫자 그림, 나머지 안내는 글자
-    const t = damageNumber(this, text, color, size, s => this.text(s, size, color), { crit, react }) ?? this.text(text, size, color).setOrigin(0.5, 1);
-    // 숫자마다 제자리에서 조금씩 흩어져 뜸 (먼저 뜬 것도 흩어진 자리를 그대로 지님)
+    const dmg = damageNumber(this, text, color, size, (s, sz = size, col = color) => this.text(s, sz, col), { crit, react });
+    const t = dmg ?? this.text(text, size, color).setOrigin(0.5, 1);
     const scatter = (range: number) => (Math.random() * 2 - 1) * range;
-    const jx = scatter(stack === undefined ? 7 : DAMAGE_STACK.jx);
+    let jx = scatter(stack === undefined ? 7 : DAMAGE_STACK.jx);
+    let jy = stack === undefined ? 0 : scatter(DAMAGE_STACK.jy);
     if (stack !== undefined) {
-      // 같은 몬스터의 데미지는 새것이 아래, 먼저 것은 한 줄씩 위로
+      // 연타 시 이전 숫자를 억지로 밀어 올리지 않고, 제자리 주변으로 자연스럽게 흩뿌림
       const column = this.floats.filter(f => f.stack === stack && f.age < f.life);
-      for (const f of column) f.t.setPosition(x + (f.jx ?? 0), f.t.y - DAMAGE_STACK.row); // 몹이 움직였으면 숫자들도 따라감
-      for (const f of column.slice(0, Math.max(0, column.length - DAMAGE_STACK.max + 1))) f.age = f.life;
-      for (const f of column) if (f.age >= f.life) f.t.setVisible(false);
+      const prev = column[column.length - 1];
+      if (prev && prev.jx !== undefined && Math.abs(jx - prev.jx) < 14) {
+        jx = prev.jx + (prev.jx >= 0 ? -1 : 1) * (16 + Math.random() * 14);
+      }
+      for (const f of column.slice(0, Math.max(0, column.length - DAMAGE_STACK.max + 1))) {
+        f.age = Math.max(f.age, f.life * 0.72);
+      }
     }
-    t.setPosition(x + jx, y + (stack === undefined ? 0 : scatter(DAMAGE_STACK.jy))).setDepth(9);
-    this.floats.push({ t, age: 0, life, stack, jx });
+    const pop = dmg ? (react ? 1.32 : crit ? 1.24 : 1.16) : 1;
+    t.setPosition(x + jx, y + jy).setScale(pop).setDepth(9);
+    const vy = dmg ? -(75 + Math.random() * 25) : -40;
+    this.floats.push({ t, age: 0, life, stack, jx, vy, pop });
   }
 
   /** 몬스터 (3단계에서 스프라이트로 교체) */
@@ -2634,7 +2641,12 @@ export class GameScene extends Phaser.Scene implements Stage {
   private updateFloats(dt: number) {
     for (const f of this.floats) {
       f.age += dt;
-      f.t.y -= 40 * dt;
+      f.t.y += f.vy * dt;
+      if (f.pop > 1) {
+        f.vy *= Math.pow(0.08, dt);
+        const k = Math.min(1, f.age / 0.09);
+        f.t.setScale(f.pop + (1 - f.pop) * k);
+      }
       f.t.setAlpha(f.age > f.life * 0.6 ? 1 - (f.age - f.life * 0.6) / (f.life * 0.4) : 1);
     }
     this.floats = this.floats.filter(f => { if (f.age < f.life) return true; f.t.destroy(); return false; });
