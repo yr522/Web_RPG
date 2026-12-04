@@ -282,7 +282,7 @@ describe('검사 연타 호출 (월참 키)', () => {
     const press = (k: 'Z' | 'R' | 'S') => w.step(new Map([['p', { ...emptyCommand(), skillPressed: [k] }]]));
     const idle = () => { for (let i = 0; i < 120 && (p.action || p.lockT > 0); i++) w.step(new Map()); };
     const used = (k: 'Z' | 'R' | 'S') => { press(k); const a = p.action; const name = a ? (a.name === 'dash' ? a.skill : a.name) : null; idle(); return name; };
-    return { w, p, used };
+    return { w, p, used, press };
   };
   const ALL = ['ilseom', 'wolcham', 'jilpung', 'hoeryu', 'cheonbung'];
 
@@ -304,6 +304,16 @@ describe('검사 연타 호출 (월참 키)', () => {
     expect(used('Z')).toBe('ilseom');
     expect(used('S')).toBe('jilpung');
     expect(used('R')).toBe('hoeryu');
+  });
+  it('버퍼에 담긴 입력은 이어지는 시간이 끝나도 그 초식', () => {
+    const { w, p, used, press } = setup(ALL);
+    used('R');
+    press('Z');
+    for (let i = 0; i < 60 && p.action && p.action.dur - p.action.t > 0.05; i++) w.step(new Map());
+    p.callT = 0.05;
+    press('R');
+    run(w, 0.25);
+    expect(p.action?.skill ?? p.action?.name).toBe('jilpung');
   });
   it('미습득·쿨타임·MP 부족이면 막힘, 쿨타임은 칸끼리 같이 씀', () => {
     const a = setup(['ilseom', 'wolcham']);

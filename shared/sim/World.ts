@@ -371,7 +371,8 @@ export class World implements SkillWorld {
       if (!a && p.lockT <= 0) this.tryStart(p, name, false, call);
       // 궁수 충전: 쏜 직후에 눌러도 바로 당기기 시작 (발사는 쉬는 시간이 지난 뒤)
       else if (p.data.cls === 'archer' && CHARGE_SKILLS.includes(name) && (!a || a.name === 'recover') && p.hurt <= 0) this.tryStart(p, name);
-      else if (remain <= 0.2) p.buffer = { name, t: this.time, call };
+      // 연타 호출은 누른 때의 다음 초식으로 담아 둠 (실행 전에 이어지는 시간이 끝나도 그 초식)
+      else if (remain <= 0.2) p.buffer = { name: call && p.callT > 0 ? WARRIOR_CALL[p.callStep] : name, t: this.time, call };
     }
 
     // 안전장치: 행동이 비정상적으로 길어지면 풀기
