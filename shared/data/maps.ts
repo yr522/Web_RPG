@@ -342,7 +342,7 @@ export const MAPS: Record<MapId, MapDef> = {
     ],
     npcs: [],
     signs: [],
-    spawns: packs('beast', 68, [[250, GROUND_Y], [530, GROUND_Y], [810, GROUND_Y], [260, ROAD.y], [675, ROAD.y], [490, ROAD.top]]),
+    spawns: packs('beast', 88, [[230, GROUND_Y], [500, GROUND_Y], [760, GROUND_Y], [260, ROAD.y], [675, ROAD.y], [490, ROAD.top]]),
     pickups: [
       { id: 'sheet1', x: 190, item: 'music_sheet', when: { quest: 'bd4', state: 'active' } },
       { id: 'sheet2', x: 430, y: ROAD.y, item: 'music_sheet', when: { quest: 'bd4', state: 'active' } },
@@ -575,7 +575,7 @@ export const MAPS: Record<MapId, MapDef> = {
     ],
     npcs: [
       { id: 'liam', x: 240, when: { all: [{ quest: 'c1q4', state: 'done' }, { not: { quest: 'c1q5', state: 'done' } }] } },
-      { id: 'mine_lever', x: 1350 },
+      { id: 'mine_lever', x: 1300 },
       // Q11: 바위에 걸터앉아 기다리는 녹스
       { id: 'nox', x: 220, when: { any: [{ quest: 'c1q11', state: 'active' }, { quest: 'c1q11', state: 'ready' }] } },
     ],
@@ -598,7 +598,7 @@ export const MAPS: Record<MapId, MapDef> = {
     ],
     signs: [],
     // 3마리씩 4무리: 땅 2 · 2층 1 · 3층 1
-    spawns: packs('stone_crab', 64, [[1100, GROUND_Y], [1280, GROUND_Y], [1120, 360], [1260, 250]]),
+    spawns: packs('stone_crab', 70, [[1080, GROUND_Y], [1290, GROUND_Y], [1120, 360], [1260, 250]]),
     // Q8 하는 중에 다시 들어오면 마나폰이 다시 나옴
     enterScene: [{ when: { quest: 'c1q8', state: 'active' }, cutscene: 'c1_phone_fight' }],
   },
