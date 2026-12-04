@@ -89,15 +89,19 @@ describe('성장', () => {
     expect(s.level).toBe(MAX_LEVEL);
     expect(s.exp).toBe(0);
   });
-  it('15 이상인 예전 캐릭터는 레벨·경험치 그대로, 더 안 오름', () => {
+  it('Lv 20 → 25 구간 필요 경험치', () => {
+    expect(MAX_LEVEL).toBe(25);
+    expect([20, 21, 22, 23, 24].map(expNeed)).toEqual([8400, 9400, 10400, 11500, 12800]);
+  });
+  it('최대 레벨보다 높은 예전 캐릭터는 레벨·경험치 그대로, 더 안 오름', () => {
     const s = fresh();
-    s.level = 22; s.exp = 300;
+    s.level = MAX_LEVEL + 2; s.exp = 300;
     gainExp(s, 5000);
-    expect(s.level).toBe(22);
+    expect(s.level).toBe(MAX_LEVEL + 2);
     expect(s.exp).toBe(300);
     const pts = s.statPts;
     expect(applyAction(s, { type: 'debug', what: 'levelUp' }, 0).ok).toBe(true);
-    expect(s.level).toBe(23);
+    expect(s.level).toBe(MAX_LEVEL + 3);
     expect(s.statPts).toBe(pts + 3);
   });
   it('몬스터보다 레벨이 많이 높으면 경험치가 줄어듦', () => {
