@@ -119,7 +119,7 @@ async function boot() {
   const noticeWindow = new NoticeWindow();
   const mountWindow = new MountWindow(session);
   const mapWindow = new MapWindow(session);
-  const growthWindow = new GrowthWindow(session, hud);
+  const growthWindow = new GrowthWindow(session);
   // 학교 앞 브람 야바위: 이기면 VICTORY, 지면 LOSE + HP 깎이고 튕겨 나감
   npcDialog.onBeauty = () => beautyWindow.open();
   npcDialog.onShellGame = () => void playShellGame(dialogs).then(win => {

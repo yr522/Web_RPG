@@ -80,6 +80,8 @@ export interface ItemDef {
   look?: EquipPart;
   /** 치장 그림이 없는 동안 코드로 덧그리는 색 (PlayerAvatar) */
   lookColor?: string;
+  /** 요리: 인벤토리에서 먹을 수 있음 (지금은 아무 효과 없음) */
+  food?: boolean;
   /** 치장 그림 이름 (client PlayerAvatar 의 LOOK_ART). 있으면 lookColor 대신 이 그림을 겹쳐 그림 */
   lookArt?: string;
 }
@@ -200,6 +202,9 @@ const ITEM_LIST = {
   uniform_pants: { name: '마법학교 교복 바지', kind: 'equip', icon: '👖', desc: '치장 (하의)', look: 'bottom', lookColor: '#2a2f40' },
   uniform_skirt: { name: '마법학교 교복 치마', kind: 'equip', icon: '👗', desc: '치장 (하의)', look: 'bottom', lookColor: '#2a2f40' },
   messy_wig: { name: '엉망진창 가발', kind: 'equip', icon: '🦔', desc: '치장 (모자)', look: 'hat', lookColor: '#6b4526' },
+  persimmon: { name: '감', kind: 'etc', icon: '🟠', desc: '' },
+  // 요리 (2026-12-05): 회복·버프 없이 먹기만
+  dried_persimmon: { name: '단감말랭이', kind: 'use', food: true, icon: '🍘', desc: '' },
   tasty_honey: { name: '맛있는 꿀', kind: 'etc', icon: '🍯', desc: '', sell: 15 },
   scrap_rusty: { name: '녹슨 고철', kind: 'etc', icon: '🔩', img: 'item/material/bad_slate', desc: '경비기계에서 떨어진 녹슨 쇳조각', sell: 5 },
   scrap_good: { name: '쓸만한 고철', kind: 'etc', icon: '⚙️', img: 'item/material/good_slate', desc: '경비기계에서 떨어진 아직 쓸 만한 쇳조각', sell: 30 },

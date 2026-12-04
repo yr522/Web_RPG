@@ -1,17 +1,22 @@
-// 검사 개인 스토리 1막 전반: 시작 조건 → 훈련장 → 협곡 명상 → 결계전(3웨이브 × 10, 탈출 불가) → 탈진 → 장일도.
+// 검사 개인 스토리 1막: 고향 편지 → 협곡 결계전 → 장일도 수련 → 불씨지기 전직.
 // 일섬 SP 환급 · 화상의 보스 오라 감소 · 전직 스킬 설명도 여기서
 import { describe, expect, it } from 'vitest';
 import { World, TICK } from '../shared/sim/World';
 import { LocalSession } from '../client/src/session/LocalSession';
 import { CUTSCENES } from '../shared/data/cutscenes';
-import { GROUND_Y, MAPS, CANYON_SEAT, type MapId } from '../shared/data/maps';
-import { EM_SEALED, EM_WAVES, EM_WAVE_SIZE } from '../shared/data/emberStory';
+import { GROUND_Y, MAPS, CANYON_SEAT, JANG_SEAT, type MapId } from '../shared/data/maps';
+import { EM_SEALED, EM_SPAR_SECONDS, EM_WAVES, EM_WAVE_SIZE } from '../shared/data/emberStory';
 import { EMBER, FIRE_SWORD } from '../shared/data/job';
+import { GATHER } from '../shared/data/gather';
+import { itemDef, POTIONS } from '../shared/data/items';
+import { MONSTERS } from '../shared/data/monsters';
 import { SKILL_DESC } from '../shared/data/skillDesc';
+import { findMapNode, regionLinks } from '../shared/data/worldmap';
 import { applyEffect, checkCond, mapNpcs, mapPortals, pickTalk } from '../shared/rules/story';
 import { questState, questsOnKill, questsOnVisit } from '../shared/rules/quests';
-import { applyAction } from '../shared/rules/progress';
-import { completeEmber } from '../shared/rules/job';
+import { countItem } from '../shared/rules/inventory';
+import { applyAction, learnable, learned } from '../shared/rules/progress';
+import { completeEmber, isEmber } from '../shared/rules/job';
 import { newSave, normalizeSave, type SaveData } from '../shared/sim/save';
 import type { ClassId } from '../shared/data/classes';
 import { emptyCommand, type GameEvent } from '../shared/sim/types';
@@ -74,6 +79,21 @@ describe('시작 조건', () => {
 });
 
 describe('결계전', () => {
+  it('접촉 피해 38, 탑승한 채 입장해도 내리고 버튼·V 키로 다시 탈 수 없음', () => {
+    const s = toTrial();
+    s.map = 'canyon';
+    s.mounts = ['old_cart'];
+    s.riding = 'old_cart';
+    const session = new LocalSession(s, store);
+    expect(session.world.mapId).toBe('canyon_trial');
+    expect(MONSTERS.shade.touch).toBe(38);
+    expect(s.riding).toBeNull();
+    expect(session.toggleMount('old_cart')).toBe(false);
+    session.update(TICK, () => ({ ...emptyCommand(), mountPressed: true }));
+    expect(s.riding).toBeNull();
+    const outside = new World('canyon', 1);
+    expect(outside.toggleMount(outside.addPlayer('p', s, 600), 'old_cart')).toBe(true);
+  });
   it('명상하면 협곡이 결계전으로 바뀌고, 포탈·귀환·보스 이동이 막힘', () => {
     const s = toTrial();
     s.map = 'canyon';
@@ -134,6 +154,151 @@ describe('결계전', () => {
     const floors = [...new Set(MAPS.canyon.platforms.map(p => p.y))].sort((a, b) => b - a);
     expect(floors).toEqual([360, 250, 140, 30]);
     expect(MAPS.canyon.platforms.some(p => p.y === 30 && p.x + p.w === MAPS.canyon.width)).toBe(true);
+  });
+});
+
+describe('검사 1막 후반', () => {
+  function afterTrial() {
+    const s = chapter1Done('warrior', 21);
+    s.quests.em2 = { active: false, counts: [], done: true };
+    return s;
+  }
+
+  function talkToJang(session: LocalSession) {
+    const { talk, steps } = pickTalk(session.save, 'jang')!;
+    for (const [i, line] of steps.entries()) {
+      if ('do' in line) expect(session.act({ type: 'storyDo', npc: 'jang', talk, path: [i] }).ok).toBe(true);
+    }
+  }
+
+  it('협곡 5층 포탈과 네 필드가 이어지고 대련도 지도에서 수련터로 표시', () => {
+    const s = afterTrial();
+    const portal = mapPortals(s, 'canyon').find(p => p.to === 'maple_path');
+    expect(portal).toMatchObject({ x: 1900, y: 30 });
+    expect(MAPS.maple_path.portals[0]).toMatchObject({ to: 'canyon', toY: 30 });
+    expect(mapNpcs(s, 'maple_ridge')).toEqual([expect.objectContaining({ id: 'jang', ...JANG_SEAT })]);
+    expect(mapNpcs(chapter1Done('mage'), 'maple_ridge')).toEqual([]);
+    const here = findMapNode('maple_spar')!;
+    expect(here.node.id).toBe('maple_ridge');
+    const edges = regionLinks(here.region).edges.map(([a, b]) => [a, b].sort().join('|'));
+    expect(edges).toEqual(expect.arrayContaining(['canyon|maple_path', 'maple_grove|maple_path', 'maple_grove|maple_ridge', 'maple_deep|maple_ridge']));
+  });
+
+  it('대련 중 나갔다 오면 다시 시작하고 30초에 보고 가능, HP 1에서도 쓰러지지 않음', () => {
+    const s = afterTrial();
+    s.map = 'maple_ridge';
+    const session = new LocalSession(s, store);
+    talkToJang(session);
+    session.update(TICK, emptyCommand);
+    expect(session.world.mapId).toBe('maple_spar');
+    expect(questState(s, 'em3')).toBe('active');
+    for (let i = 0; i < 120; i++) session.update(TICK, emptyCommand);
+    session.takePortal('maple_grove', 1650);
+    session.takePortal('maple_ridge', 140);
+    expect(session.world.mapId).toBe('maple_spar');
+    const p = session.me();
+    p.hp = 1;
+    const events: GameEvent[] = [];
+    for (let i = 0; i < EM_SPAR_SECONDS / TICK - 1; i++) events.push(...session.update(TICK, emptyCommand));
+    expect(events.some(e => e.type === 'float' && e.text === '!')).toBe(true);
+    expect(events.some(e => e.type === 'died')).toBe(false);
+    expect(p.hp).toBe(1);
+    expect(p.downT).toBe(0);
+    expect(questState(s, 'em3')).toBe('active');
+    expect(session.update(TICK, emptyCommand).filter(e => e.type === 'questReady' && e.quest === 'em3')).toHaveLength(1);
+    expect(questState(s, 'em3')).toBe('ready');
+    expect(session.world.mapId).toBe('maple_ridge');
+    expect(session.me().y + session.me().h).toBe(JANG_SEAT.y);
+    talkToJang(session);
+    expect(questState(s, 'em3')).toBe('done');
+    expect(questState(s, 'em4')).toBe('active');
+  });
+
+  it.each([[65, 'slash'], [185, 'charge']] as const)('거리 %ipx에서 %s 예고 후 피해를 주는 대련 패턴', (distance, pattern) => {
+    const world = new World('maple_spar', 1);
+    const e = world.enemies[0], p = world.addPlayer('p', afterTrial(), e.x + e.w / 2 + distance);
+    world.step(new Map());
+    e.leapCd = 0;
+    world.step(new Map());
+    expect(e.leap).toBe('crouch');
+    expect(e.pat).toBe(pattern);
+    expect(p.hp).toBe(p.stats.maxHp);
+    for (let i = 0; i < 65; i++) world.step(new Map());
+    expect(p.hp).toBeLessThan(p.stats.maxHp);
+  });
+
+  it('감을 맨손 ↑로 따고 리젠 후 다시 따며, 교환한 요리는 한 개만 소모', () => {
+    const s = afterTrial();
+    s.quests.em3 = { active: false, counts: [], done: true };
+    s.quests.em4 = { active: true, counts: [0, 0, 0] };
+    const world = new World('maple_grove', 1);
+    world.enemies.splice(0);
+    const p = world.addPlayer('p', s, world.gathers[0].x);
+    expect(world.step(new Map([['p', { ...emptyCommand(), skillPressed: ['Z'] }]])).some(e => e.type === 'questReady')).toBe(false);
+    expect(countItem(s, 'persimmon')).toBe(0);
+    for (let i = 0; i < 60; i++) world.step(new Map());
+    const up = new Map([['p', { ...emptyCommand(), upPressed: true }]]);
+    world.step(up); world.step(up);
+    expect(countItem(s, 'persimmon')).toBe(1);
+    for (let i = 0; i < Math.ceil(GATHER.respawn / TICK) + 1; i++) world.step(new Map());
+    world.step(up);
+    expect(countItem(s, 'persimmon')).toBe(2);
+    for (let i = 0; i < 15; i++) { questsOnKill(s, 'maple_boar'); questsOnKill(s, 'maple_wisp'); }
+    expect(questState(s, 'em4')).toBe('active');
+    const gathered: GameEvent[] = [];
+    for (const tree of world.gathers.slice(1, 4)) {
+      p.x = tree.x - p.w / 2;
+      gathered.push(...world.step(up));
+    }
+    expect(gathered.filter(e => e.type === 'questReady' && e.quest === 'em4')).toHaveLength(1);
+    expect(questState(s, 'em4')).toBe('ready');
+    s.map = 'maple_ridge';
+    const session = new LocalSession(s, store);
+    talkToJang(session);
+    expect(countItem(s, 'persimmon')).toBe(0);
+    expect(countItem(s, 'dried_persimmon')).toBe(5);
+    expect(questState(s, 'em5')).toBe('active');
+    expect(itemDef('dried_persimmon')).toMatchObject({ kind: 'use', food: true });
+    expect(POTIONS.dried_persimmon).toBeUndefined();
+    session.me().hp = 10;
+    session.me().mp = 5;
+    const before = { ...session.me() };
+    const index = s.bag.findIndex(e => e?.id === 'dried_persimmon');
+    expect(session.act({ type: 'eat', item: 'dried_persimmon', index })).toEqual({ ok: true });
+    expect(countItem(s, 'dried_persimmon')).toBe(4);
+    expect(session.me()).toMatchObject({ hp: before.hp, mp: before.mp, buffT: before.buffT, stats: before.stats });
+  });
+
+  it('마지막 보고로 전직해 공격력 도약, 기본 패시브와 레벨별 스킬, 바르크 교수 재회 해금', () => {
+    const s = afterTrial();
+    s.level = 23;
+    s.map = 'maple_ridge';
+    s.quests.em3 = { active: false, counts: [], done: true };
+    s.quests.em4 = { active: false, counts: [], done: true };
+    s.quests.em5 = { active: true, counts: [0] };
+    const session = new LocalSession(s, store);
+    const atk = session.me().stats.atk;
+    expect(isEmber(s)).toBe(false);
+    expect(learned(s, EMBER.granted)).toBe(false);
+    for (let i = 0; i < 20; i++) questsOnKill(s, 'maple_jangseung');
+    talkToJang(session);
+    expect(questState(s, 'em5')).toBe('done');
+    expect(isEmber(s)).toBe(true);
+    expect(session.me().stats.atk).toBeCloseTo(atk * 1.4);
+    expect(learned(s, EMBER.granted)).toBe(true);
+    expect(learnable(s)).toEqual(expect.arrayContaining(['ember_slash', 'ember_wave', 'ember_flash', 'ember_wheel']));
+    expect(learnable(s)).not.toContain('ember_draw');
+    s.level = 24;
+    expect(learnable(s)).toContain('ember_draw');
+    expect(learnable(s)).not.toContain('ember_mirror');
+    s.level = 25;
+    expect(learnable(s)).toEqual(expect.arrayContaining(['ember_mirror', 'ember_cross']));
+    expect(sceneOf(s, 'maple_ridge')).toBe('em_final');
+    const resumed = new LocalSession(normalizeSave(s), store);
+    expect(resumed.me().y + resumed.me().h).toBe(JANG_SEAT.y);
+    playCut(s, 'em_final');
+    expect(mapNpcs(s, 'maple_ridge')).toEqual([]);
+    expect(sceneOf(s, 'maple_ridge')).toBeUndefined();
   });
 });
 

@@ -6,7 +6,7 @@ import type { SaveData } from '../sim/save';
 import { questState } from './quests';
 
 /** 도감에 나오는 몬스터 (허수아비 빼고, 몬스터 표 순서) */
-export const CODEX_MOBS = (Object.keys(MONSTERS) as MonsterId[]).filter(id => MONSTERS[id].ai !== 'dummy');
+export const CODEX_MOBS = (Object.keys(MONSTERS) as MonsterId[]).filter(id => MONSTERS[id].ai !== 'dummy' && MONSTERS[id].ai !== 'spar');
 
 /** 도감: 한 마리라도 잡은 종류 수 */
 export const codexCount = (s: SaveData) => CODEX_MOBS.filter(id => (s.mobKills[id] ?? 0) > 0).length;

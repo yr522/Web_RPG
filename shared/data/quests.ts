@@ -39,6 +39,8 @@ export interface QuestReward {
   exp?: number | ((level: number) => number);
   gold?: number;
   items?: { id: string; n: number }[];
+  /** 1차 전직 완료 (job.ts) */
+  job?: 'ember';
 }
 
 export interface QuestDef {
@@ -386,6 +388,22 @@ export const QUESTS: QuestDef[] = [
     goals: [{ kind: 'flags', flags: ['em_med'], label: '협곡 꼭대기에서 명상' }, { kind: 'kill', mob: 'shade', n: 30 }],
     reward: { exp: 4000 },
     readyScene: { map: 'canyon_rest', x: 600, cutscene: 'em_collapse' },
+  },
+
+  // ---- 검사 1막 후반 (2026-12-05): 단풍 벼랑길 수련터의 장일도. 목표 Lv 21 → 23, 마지막 보고 = 불씨지기 전직 ----
+  {
+    // 장일도에게 말 걸면 받음 → 30초 대련 (maple_spar)
+    id: 'em3', name: '재회와 첫 대련', main: true, desc: '장일도와 대련해 30초 동안 버티자.', giver: 'jang', where: 'maple_ridge',
+    goals: [{ kind: 'flags', flags: ['em_sparred'], label: '장일도와 대련' }], reward: { exp: 3000 }, next: 'em4',
+  },
+  {
+    id: 'em4', name: '산에서의 며칠', main: true, desc: '수련터의 짐승들을 상대하고, 감나무 숲에서 감을 따 장일도에게 가져가자.', giver: 'jang', where: 'maple_grove',
+    goals: [{ kind: 'kill', mob: 'maple_boar', n: 15 }, { kind: 'kill', mob: 'maple_wisp', n: 15 }, { kind: 'collect', item: 'persimmon', n: 5 }],
+    reward: { exp: 4000, items: [{ id: 'dried_persimmon', n: 5 }] }, next: 'em5',
+  },
+  {
+    id: 'em5', name: '불씨를 지키는 법', main: true, desc: '마지막 수련. 수련터의 떠도는 장승을 베고 장일도에게 돌아가자.', giver: 'jang', where: 'maple_ridge',
+    goals: [{ kind: 'kill', mob: 'maple_jangseung', n: 20 }], reward: { exp: 4000, job: 'ember' }, doneBanner: '불씨지기 전직',
   },
 
   // ---- 교수님 일일 퀘스트 (2026-11-21, 예전 반복 퀘스트 q1·q2 대신. 범용 하나: 아무 몬스터나. 마릿수·보상 임시) ----

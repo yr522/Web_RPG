@@ -4,7 +4,8 @@
 export type MonsterId = 'training_doll' | 'training_doll_x' | 'slime' | 'slime_elem' | 'honey_slime' | 'beast' | 'guard_a' | 'guard_b' | 'guard_c' | 'guard_d' | 'golem' | 'guard_boss' | 'dummy'
   | 'swamp_frog' | 'swamp_vine' | 'mine_mole' | 'stone_crab' | 'manaphone'
   | 'corvus_x' | 'canyon_crow' | 'graven' | 'crow_elite' | 'true_corvus' | 'magi_crow' | 'magi_seal'
-  | 'angry_bee' | 'worker_bee' | 'shade';
+  | 'angry_bee' | 'worker_bee' | 'shade'
+  | 'maple_boar' | 'maple_wisp' | 'maple_jangseung' | 'maple_tiger' | 'maple_yacha' | 'jang_spar';
 
 /**
  * 움직임 종류
@@ -18,7 +19,7 @@ export type MonsterId = 'training_doll' | 'training_doll_x' | 'slime' | 'slime_e
  * - graven: 1장 중간 보스 그레이븐. 걸어서 다가오며 쪼기 · 급강하 · 깃털 날리기 · 폭풍 날갯짓 (GRAVEN_AI)
  * - dummy: 훈련장 허수아비. 제자리에 서 있고, 안 밀리고, 안 죽고, 부딪혀도 피해 없음. 머리 위에 초당 피해 (DUMMY)
  */
-export type MonsterAi = 'slime' | 'snail' | 'walker' | 'charger' | 'flyer' | 'golem' | 'corvus' | 'graven' | 'dummy' | 'seal';
+export type MonsterAi = 'slime' | 'snail' | 'walker' | 'charger' | 'flyer' | 'golem' | 'corvus' | 'graven' | 'dummy' | 'seal' | 'spar';
 
 export interface MonsterDef {
   name: string;
@@ -139,7 +140,15 @@ export const MONSTERS: Record<MonsterId, MonsterDef> = {
   magi_crow: { name: '마기 까마귀', level: 18, hp: 400, exp: 0, touch: 14, gold: [0, 0], w: 40, h: 34, ai: 'flyer', speed: [120, 140], chase: 1.3, look: 'canyon_crow' },
   magi_seal: { name: '푸른 구체', level: 18, hp: 500, exp: 0, touch: 0, gold: [0, 0], w: 76, h: 118, ai: 'seal', speed: [0, 0], chase: 0, look: 'dummy' },
   // 검사 1막 결계전의 검은 망령 (2026-12-05, 임시 수치·그림). 10마리씩 몰려오므로 같은 레벨 몹보다 약하게, 어디 있든 쫓아옴
-  shade: { name: '[???]', level: 20, hp: 460, exp: 150, touch: 60, gold: [20, 30], w: 40, h: 56, ai: 'flyer', speed: [45, 70], chase: 1.3, sight: 4000 },
+  shade: { name: '[???]', level: 20, hp: 460, exp: 150, touch: 38, gold: [20, 30], w: 40, h: 56, ai: 'flyer', speed: [45, 70], chase: 1.3, sight: 4000 },
+  // ---- 단풍 벼랑길 ~ 수련터 (검사 1막 후반, 2026-12-05). 체력·피해는 curve.ts 레벨별 기준, 그림은 코드 임시 ----
+  maple_boar: { name: '단풍 멧돼지', level: 20, hp: 646, exp: 160, touch: 95, gold: [48, 68], w: 72, h: 52, ai: 'charger', speed: [50, 65], chase: 1.5 },
+  maple_wisp: { name: '도깨비불', level: 21, hp: 723, exp: 175, touch: 106, gold: [50, 72], w: 40, h: 44, ai: 'flyer', speed: [55, 75], chase: 1.4 },
+  maple_jangseung: { name: '떠도는 장승', level: 22, hp: 810, exp: 190, touch: 119, gold: [54, 76], w: 44, h: 84, ai: 'walker', speed: [30, 45], chase: 1.4 },
+  maple_tiger: { name: '협곡 범', level: 23, hp: 908, exp: 215, touch: 133, gold: [58, 82], w: 92, h: 56, ai: 'charger', speed: [55, 70], chase: 1.6 },
+  maple_yacha: { name: '야차', level: 24, hp: 1016, exp: 240, touch: 149, gold: [62, 88], w: 48, h: 80, ai: 'walker', speed: [50, 70], chase: 1.5 },
+  // 장일도와의 대련 (SPAR_AI): 받는 피해 없이 30초 동안 두 패턴을 사용
+  jang_spar: { name: '장일도', hp: 1, exp: 0, touch: 0, gold: [0, 0], w: 34, h: 64, ai: 'spar', speed: [110, 110], chase: 1 },
   // ---- 들꽃 양봉장 (서브퀘스트 「꿀벌 파업」, 2026-12-01). 그림 없음 → 코드로 그린 임시 그림, 수치 임시 ----
   // 열받은 꿀벌: 첫 비행형 사냥터 몹. 꿀 슬라임 서식지 옆이라 꿀 슬라임과 같은 Lv 8
   angry_bee: { name: '열받은 꿀벌', level: 8, hp: 166, exp: 18, touch: 24, gold: [12, 18], w: 48, h: 40, ai: 'flyer', speed: [60, 80], chase: 1.5,
@@ -190,6 +199,16 @@ export const MONSTER_AI = {
   sight: 260,
   /** 쫓을 때 플레이어와 가로 거리가 이 안이면 방향 유지 + 멈춤 */
   chaseDeadZone: 8,
+};
+
+/**
+ * 장일도 대련 (임시 수치): 걸어서 다가오다 every 초마다 windup 초 예고 뒤 두 패턴 중 하나.
+ * 베기 = 앞 range 를 한 번, 돌진 = dashSpeed 로 dashTime 초. 피해는 최대 HP 비율(방어력 무시), 대련 중에는 HP 가 1 아래로 안 내려감
+ */
+export const SPAR_AI = {
+  every: [1.8, 2.8] as const, windup: 0.6,
+  slash: { range: 100, height: 90, swing: 0.25, hpPct: 0.12 },
+  dash: { range: 320, speed: 520, time: 0.45, hpPct: 0.15 },
 };
 
 /** 슬라임 행동 수치 */

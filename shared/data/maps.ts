@@ -2,7 +2,7 @@
 // 학교에서 왼쪽으로 쭉 들어가는 구성: 학교 → 뒷숲 → 원소 슬라임 서식지 → 갈림길 → (가운데 포탈) 경비기계 A·B 지역 → 공방 입구
 import type { Element } from './elements';
 import type { MonsterId } from './monsters';
-import { EM_COLLAPSE, EM_MEDITATE, EM_SEALED, EM_START, EM_TRIAL, EM_WAVES, EM_WAVE_SIZE } from './emberStory';
+import { EM_BARG_VISIT, EM_COLLAPSE, EM_FAREWELL, EM_MASTER, EM_MEDITATE, EM_SEALED, EM_SPAR, EM_SPAR_SECONDS, EM_START, EM_TRIAL, EM_WAVES, EM_WAVE_SIZE } from './emberStory';
 import { C1_RAID_DONE, C1_RAID_PENDING, MORI_ESCORT, TUT_DONE, type Cond } from './npcs';
 export const GROUND_Y = 470;
 /** 슬라임 숲 배경 (학교 뒷숲·원소 슬라임 서식지). 1672×941, 바닥 풀 윗면이 위에서 768px */
@@ -44,7 +44,7 @@ export type MapId = 'school' | 'field' | 'field2' | 'crossroad' | 'guard_a' | 'g
   | 'auditorium' | 'training_wing' | 'training_room' | 'training_joint' | 'training_joint2'
   | 'swamp' | 'mine_entry' | 'mine_mid' | 'refinery'
   | 'hideout_gate' | 'hideout' | 'hideout_back' | 'hideout_store'
-  | 'canyon' | 'canyon_trial' | 'canyon_rest' | 'outpost' | 'outpost_scene'
+  | 'canyon' | 'canyon_trial' | 'canyon_rest' | 'maple_path' | 'maple_grove' | 'maple_ridge' | 'maple_spar' | 'maple_deep' | 'outpost' | 'outpost_scene'
   | 'sluice1' | 'sluice2' | 'reservoir' | 'reservoir_scene' | 'hideout_empty';
 
 export interface MapDef {
@@ -71,7 +71,7 @@ export interface MapDef {
   /** 플레이어·몬스터가 움직일 수 있는 범위 [왼쪽 x, 오른쪽 x] (없으면 맵 전체). 그림 양옆 전경까지는 못 가게 */
   walk?: [number, number];
   /** 조건이 맞으면 같은 자리의 다른 맵으로 바뀜 (몬스터 없는 맵 → 있는 맵 등) */
-  becomes?: { when: Cond; to: MapId };
+  becomes?: { when: Cond; to: MapId; x?: number; y?: number };
   /** 실내 맵: 밤이어도 화면을 어둡게 하지 않음 (시간은 그대로 흐름) */
   indoor?: boolean;
   /** 세로로 긴 맵: 맵 맨 위 y (음수, 없으면 한 화면) */
@@ -90,6 +90,12 @@ export interface MapDef {
   sealed?: string;
   /** 음침한 분위기: 화면이 어두워지고 안개가 낌 */
   gloom?: boolean;
+  /** 탈것을 못 탐 (들어오면 내림) */
+  noMount?: boolean;
+  /** 대련: seconds 초를 버티면 flag = 1. 지지 않음 (HP 1 아래로 안 내려감). 상대 mob 은 x 에서 나옴 */
+  spar?: { mob: MonsterId; x: number; seconds: number; flag: string };
+  /** 코드로 그리는 임시 배경 (maple = 단풍 협곡) */
+  deco?: 'maple';
   /** 던전 방: 몬스터가 웨이브로 나옴 (spawns 대신). 한 웨이브를 다 잡으면 다음, 다 끝나면 afterClear 포탈이 열림 */
   waves?: Spawn[][];
   /**
@@ -219,7 +225,7 @@ const MID_PHONE = { x: 720, y: 360 };
 const CANYON = { width: 2000, gate: 1920, sluice: 1750 };
 /**
  * 협곡 지형 (2026-12-05): 땅(1층) 위로 4층, 110px 씩. 2층 360 · 3층 250 · 4층 140 · 5층 30.
- * 5층 왼쪽 = 명상 자리, 오른쪽 위 발판(1700~2000)은 다음 작업의 「단풍 벼랑길」 포탈 자리
+ * 5층 왼쪽 = 명상 자리, 오른쪽 위 발판(1700~2000) = 「단풍 벼랑길」 포탈
  */
 const CANYON_PLATFORMS: Platform[] = [
   { x: 200, y: 360, w: 300 }, { x: 940, y: 360, w: 320 }, { x: 1560, y: 360, w: 280 },
@@ -229,17 +235,28 @@ const CANYON_PLATFORMS: Platform[] = [
 ];
 /** 명상 자리 (5층) */
 export const CANYON_SEAT = { x: 1280, y: 30 };
+/** 협곡 5층 오른쪽 끝 → 단풍 벼랑길 (1장을 끝내면 열림) */
+const CANYON_MAPLE = { x: 1900, y: 30 };
 const CANYON_PORTALS: Portal[] = [
   { x: 70, to: 'hideout_store', toX: 950, label: '까마귀단 아지트' },
   // 그레이븐 뒤: 저기 아래 수문 관리소 (던전)
   { x: CANYON.sluice, to: 'sluice1', toX: 140, label: '버려진 옛 수문 관리소', when: { quest: 'c1q15', state: 'done' } },
   { x: CANYON.gate, to: 'outpost', toX: 200, label: '폐허 감시초소', confirm: '강력한 기운이 느껴집니다. 이동하시겠습니까?', boss: 'graven' },
+  { ...CANYON_MAPLE, to: 'maple_path', toX: 140, label: '단풍 벼랑길', when: { quest: 'c1q17b', state: 'done' } },
 ];
 /** 협곡 3곳(평소·결계전·탈진)이 같이 쓰는 모습 */
 const canyonLook = { name: '붉은 바람 협곡', width: CANYON.width, bgColor: 0x5a2c22, top: -190, bg: { img: 'canyon', groundY: 819 }, platforms: CANYON_PLATFORMS, platColor: [0x6a2a22, 0xd8744a] as [number, number] };
 /** [???] 한 웨이브: 1층~5층 높이에 고루 (y = 몸 위쪽) */
 const SHADE_WAVE: Spawn[] = ([[250, 390], [520, 180], [760, 400], [900, 60], [1080, 280], [1220, -40], [1400, 170], [1560, 400], [1750, 70], [1900, 280]] as const)
   .slice(0, EM_WAVE_SIZE).map(([x, y]) => ({ x, y, mob: 'shade' }));
+/** 단풍 벼랑길 ~ 수련터 (검사 1막 후반). 그림 없음 → 코드 임시 배경 */
+const MAPLE = { width: 1800 };
+const maple = (name: string, platforms: Platform[]) => ({
+  name, width: MAPLE.width, bgColor: 0x7a3f2a, deco: 'maple' as const, platforms, platColor: [0x5a3a2a, 0xe0702a] as [number, number],
+});
+/** 수련터 상층: 계단 발판 2개 위의 장일도 거점 (3층) */
+export const JANG_SEAT = { x: 900, y: 140 };
+const RIDGE_PLATFORMS: Platform[] = [{ x: 420, y: 360, w: 240 }, { x: 620, y: 250, w: 200 }, { x: 780, y: JANG_SEAT.y, w: 320 }, { x: 1300, y: 360, w: 300 }];
 /** 학교에 들어오면 검사 개인 스토리 1막 시작 */
 const EM_ENTER = { when: EM_START, cutscene: 'em_start' };
 /** Q16 하는 중 */
@@ -767,6 +784,7 @@ export const MAPS: Record<MapId, MapDef> = {
     waves: Array.from({ length: EM_WAVES }, () => SHADE_WAVE),
     sealed: EM_SEALED,
     gloom: true,
+    noMount: true,
     respawn: { map: 'canyon_trial', x: 300 },
     becomes: { when: { not: { any: [EM_TRIAL, EM_COLLAPSE] } }, to: 'canyon' },
     enterScene: [{ when: EM_COLLAPSE, cutscene: 'em_collapse' }],
@@ -779,6 +797,62 @@ export const MAPS: Record<MapId, MapDef> = {
     npcs: [{ id: 'jang', x: 1500, when: EM_COLLAPSE }],
     signs: [], spawns: [],
     enterScene: [{ when: EM_COLLAPSE, cutscene: 'em_collapse' }],
+  },
+  // ---- 검사 1막 후반 (2026-12-05): 협곡 5층에서 이어지는 단풍 벼랑길 + 안쪽 필드 3개. 몬스터 Lv 20~24 (Lv 25 까지 사냥터) ----
+  // 벼랑길: 단풍 멧돼지 (Lv 20)
+  maple_path: {
+    ...maple('단풍 벼랑길', [{ x: 300, y: 360, w: 320 }, { x: 760, y: 250, w: 300 }, { x: 1200, y: 360, w: 320 }]),
+    portals: [
+      { x: 70, to: 'canyon', toX: CANYON_MAPLE.x - 80, toY: CANYON_MAPLE.y, label: '붉은 바람 협곡' },
+      { x: 1730, to: 'maple_grove', toX: 140, label: '감나무 숲' },
+    ],
+    npcs: [], signs: [],
+    spawns: packs('maple_boar', 80, [[420, GROUND_Y], [900, GROUND_Y], [1360, GROUND_Y], [380, 360], [1260, 360]]),
+  },
+  // 감나무 숲: 멧돼지 · 도깨비불 (Lv 20~21), 감나무 (↑ 로 땀)
+  maple_grove: {
+    ...maple('감나무 숲', [{ x: 360, y: 360, w: 280 }, { x: 800, y: 250, w: 260 }, { x: 1180, y: 360, w: 280 }]),
+    portals: [
+      { x: 70, to: 'maple_path', toX: 1650, label: '단풍 벼랑길' },
+      { x: 1730, to: 'maple_ridge', toX: 140, label: '수련터' },
+    ],
+    npcs: [], signs: [],
+    spawns: [...packs('maple_boar', 80, [[500, GROUND_Y], [1300, GROUND_Y]]), ...packs('maple_wisp', 70, [[420, 360], [860, 250], [1220, 360], [900, GROUND_Y]])],
+    gathers: [220, 700, 1060, 1500, 1610].map(x => ({ x, node: 'persimmon' })),
+  },
+  // 수련터: 도깨비불 · 떠도는 장승 (Lv 21~22). 3층 = 장일도 거점
+  maple_ridge: {
+    ...maple('수련터', RIDGE_PLATFORMS),
+    top: -90,
+    portals: [
+      { x: 70, to: 'maple_grove', toX: 1650, label: '감나무 숲' },
+      { x: 1730, to: 'maple_deep', toX: 140, label: '깊은 골짜기' },
+    ],
+    npcs: [
+      { id: 'jang', ...JANG_SEAT, when: EM_MASTER },
+      // 마지막 가르침 뒤: 찾아온 바르크 교수
+      { id: 'prof_sword', x: JANG_SEAT.x + 140, y: JANG_SEAT.y, when: EM_BARG_VISIT },
+    ],
+    signs: [],
+    spawns: [...packs('maple_jangseung', 90, [[240, GROUND_Y], [1200, GROUND_Y], [1480, GROUND_Y]]), ...packs('maple_wisp', 70, [[1360, 360]])],
+    becomes: { when: EM_SPAR, to: 'maple_spar', x: JANG_SEAT.x, y: GROUND_Y },
+    enterScene: [{ when: EM_FAREWELL, cutscene: 'em_final' }],
+  },
+  // 대련 (수련터와 같은 자리, 발판·몬스터 없음): 장일도를 상대로 시간만 버팀. 나갔다 오면 처음부터
+  maple_spar: {
+    ...maple('수련터', []),
+    portals: [{ x: 70, to: 'maple_grove', toX: 1650, label: '감나무 숲' }],
+    npcs: [], signs: [], spawns: [],
+    safe: false, noMount: true,
+    spar: { mob: 'jang_spar', x: 1150, seconds: EM_SPAR_SECONDS, flag: 'em_sparred' },
+    becomes: { when: { not: EM_SPAR }, to: 'maple_ridge', ...JANG_SEAT },
+  },
+  // 깊은 골짜기: 협곡 범 · 야차 (Lv 23~24)
+  maple_deep: {
+    ...maple('깊은 골짜기', [{ x: 340, y: 360, w: 320 }, { x: 760, y: 250, w: 300 }, { x: 1200, y: 360, w: 320 }]),
+    portals: [{ x: 70, to: 'maple_ridge', toX: 1650, label: '수련터' }],
+    npcs: [], signs: [],
+    spawns: [...packs('maple_tiger', 100, [[500, GROUND_Y], [1020, GROUND_Y], [1460, GROUND_Y]]), ...packs('maple_yacha', 80, [[380, 360], [800, 250], [1240, 360]])],
   },
   // 폐허 감시초소 (보스 방): 무너진 망루. 폭풍부리 그레이븐이 한 번 나옴 (보스 메뉴 난이도). 이야기로 처음 깰 때만 녹스가 같이 싸움
   outpost: {

@@ -690,7 +690,49 @@ export const TALK_NPCS: Record<string, TalkNpcDef> = {
   // ---- 검사 1라인 개인 스토리 1막 전반 (2026-12-05, 대사 임시. 흐름 document/scenario/전직_1막_검사_초안.md) ----
   parents_letter: { name: '고향에서 온 편지', icon: '✉️', dialogue: [] },
   shade_voice: { name: '???', icon: '👁️', dialogue: [] },
-  jang: { name: '장일도', icon: '🗡️', tint: 0x6a6a78, hat: '#141414', dialogue: [] },
+  // 장일도: 수련터에서 수락·대련·보고 (검사 1막 후반, 대사 임시)
+  jang: {
+    name: '장일도', icon: '🗡️', tint: 0x6a6a78, hat: '#141414', dialogue: [],
+    talks: [
+      { when: { all: [{ cls: 'warrior' }, { quest: 'em2', state: 'done' }, { quest: 'em3', state: 'none' }] }, steps: [
+        { line: '왔구나. 앉기 전에 하나만 묻자. 검을 잡으면 네 머릿속에서 어떤 목소리가 들리느냐?' },
+        { line: '…네 탓이라고 합니다. 또 놓칠 거라고.', who: 'player' },
+        { line: '그 소리를 없애려 들지 마라. 쫓을수록 커지는 법이다.' },
+        { line: '들리면 들리는 대로 두고, 네 발이 어디를 딛고 있는지부터 보아라.' },
+        { line: '말로는 여기까지다. 검을 들어라. 이기라는 게 아니다. 서 있기만 하면 된다.' },
+        { do: { quest: 'give', id: 'em3' } },
+        { do: { flag: 'em_spar', set: 1 } },
+      ] },
+      { when: { all: [{ quest: 'em3', state: 'active' }, { flag: 'em_spar', lt: 1 }] }, steps: [
+        { line: '검을 들어라.' },
+        { do: { flag: 'em_spar', set: 1 } },
+      ] },
+      { when: { quest: 'em3', state: 'ready' }, steps: [
+        { line: '끝까지 서 있었구나. 겁이 나도 발이 도망치지 않았으면 된 것이다.' },
+        { line: '며칠 여기서 지내거라. 아래 짐승들을 상대하면 몸이 먼저 배울 게다.' },
+        { line: '그리고… 내려가는 길에 감나무가 있더구나. 몇 개 따 오거라.' },
+        { line: '…감이요?', who: 'player' },
+        { line: '수련도 먹어야 하는 게다.' },
+        { do: { quest: 'report', id: 'em3' } },
+      ] },
+      { when: { quest: 'em4', state: 'ready' }, steps: [
+        { line: '잘 익은 것으로 골라 왔구나. 자, 지난번에 말려 둔 것이다. 바꿔 가거라.' },
+        { line: '이제 마지막이다. 장승에 깃든 것들은 마음이 흐트러진 자를 먼저 문다.' },
+        { line: '베되, 미워서 베지는 마라.' },
+        { do: { quest: 'report', id: 'em4' } },
+      ] },
+      { when: { quest: 'em4', state: 'active' }, steps: [{ line: '서두를 것 없다. 짐승을 상대하고, 감도 잊지 말고.' }] },
+      { when: { quest: 'em5', state: 'ready' }, steps: [
+        { line: '검 끝이 더는 떨리지 않는구나.' },
+        { line: '…아직 목소리는 들립니다.', who: 'player' },
+        { line: '그래도 베었지. 네 안의 불씨는 남을 태우라고 있는 게 아니다. 꺼뜨리지 않고 지키라고 있는 것이다.' },
+        { line: '불씨지기. 오늘부터 너를 그리 부르마.' },
+        { do: { quest: 'report', id: 'em5' } },
+        { cutscene: 'em_final' },
+      ] },
+      { when: { quest: 'em5', state: 'active' }, steps: [{ line: '베되, 미워서 베지는 마라.' }] },
+    ],
+  },
   em_rock: { name: '명상 자리', icon: '🪨', prop: 'rock', dialogue: [{ cutscene: 'em_meditate' }] },
   em_scene: {
     name: '',
@@ -734,6 +776,16 @@ export const TALK_NPCS: Record<string, TalkNpcDef> = {
         { line: '검을 놓지 않고 쓰러졌구나. 그것만은 가르친 대로다.', who: 'jang' },
         { line: '…장일도 아저씨?', who: 'player' },
         { line: '오랜만이다, {이름}. 우선 숨부터 고르거라. 이야기는 그다음이다.', who: 'jang' },
+        { line: '몸이 돌아오거든 협곡 꼭대기에서 단풍 벼랑길을 따라 수련터로 오너라.', who: 'jang' },
+      ]),
+      // 마지막 가르침 뒤: 장일도는 떠나고, 바르크 교수가 찾아옴
+      chunk('em_s', 5, [
+        { line: '(눈을 뜨니 아저씨가 없다. 꺼진 모닥불 자리만 아직 따뜻하다.)', who: 'player' },
+        { line: '{이름}! 여기 있었구나. 이틀이 넘도록 돌아오지 않아서 얼마나 찾았는지 아느냐!', who: 'prof_sword' },
+        { line: '…이틀이나 지났습니까.', who: 'player' },
+        { line: '지금까지는 남을 지키기 위해 검을 쥐었는데, 이제 스스로를 지키는 법을 안 것 같아요.', who: 'player' },
+        { line: '…실종된 줄 알았던 녀석이 돌아오자마자 어른 같은 소리를 하는구나.', who: 'prof_sword' },
+        { line: '그래, 잘했다. 스스로를 지킬 줄 아는 검이 남도 오래 지키는 법이지. 돌아가자. 밥부터 먹고.', who: 'prof_sword' },
       ]),
     ],
   },

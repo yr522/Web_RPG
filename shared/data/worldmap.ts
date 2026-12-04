@@ -89,9 +89,14 @@ export const MAP_REGIONS: MapRegion[] = [
     // 6. 붉은 바람 협곡 ~ 버려진 옛 수문 관리소 (1장 하부)
     id: 'canyon', name: '붉은 바람 협곡',
     nodes: [
-      { id: 'canyon', x: 250, y: 320, kind: 'field', also: ['canyon_trial', 'canyon_rest'] },
+      { id: 'canyon', x: 320, y: 320, kind: 'field', also: ['canyon_trial', 'canyon_rest'] },
       { id: 'outpost', x: 600, y: 320, kind: 'boss', also: ['outpost_scene'] },
-      { id: 'sluice1', x: 420, y: 470, kind: 'dungeon' },
+      // 협곡 5층에서 위로: 단풍 벼랑길 ~ 수련터 (검사 1막)
+      { id: 'maple_path', x: 320, y: 150, kind: 'field' },
+      { id: 'maple_grove', x: 485, y: 150, kind: 'field' },
+      { id: 'maple_ridge', x: 650, y: 150, kind: 'field', also: ['maple_spar'] },
+      { id: 'maple_deep', x: 850, y: 150, kind: 'field' },
+      { id: 'sluice1', x: 350, y: 470, kind: 'dungeon' },
       { id: 'sluice2', x: 620, y: 470, kind: 'dungeon' },
       { id: 'reservoir', x: 820, y: 470, kind: 'boss', also: ['reservoir_scene'] },
     ],

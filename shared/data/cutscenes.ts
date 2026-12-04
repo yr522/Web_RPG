@@ -714,7 +714,7 @@ const MORI: Record<string, CutStep[]> = {
   ],
 };
 
-// ---- 검사 1라인 개인 스토리 1막 전반 (2026-12-05). 대사는 npcs.ts 의 em_scene (플래그 em_s) ----
+// ---- 검사 1라인 개인 스토리 1막 (2026-12-05). 대사는 npcs.ts 의 em_scene (플래그 em_s) ----
 const EMBER_STORY: Record<string, CutStep[]> = {
   // 학교에 들어오면: 휴교 공지 → 고향 편지 → 훈련장으로
   em_start: [
@@ -766,6 +766,20 @@ const EMBER_STORY: Record<string, CutStep[]> = {
     { talk: 'em_scene' },
     { fade: 'out', time: 0.6 },
     { do: { quest: 'report', id: 'em2' } },
+    { fade: 'in', time: 0.6 },
+  ],
+  // 마지막 보고(전직) 뒤: 장일도가 떠남 → 바르크 교수가 찾아옴 → 1막 끝
+  em_final: [
+    { lock: true },
+    { fade: 'out', time: 0.8 },
+    { do: { flag: 'em_gone', set: 1 } },
+    { do: { flag: 'em_s', set: 5 } },
+    { wait: 0.8 },
+    { fade: 'in', time: 0.8 },
+    { walk: { who: 'npc:prof_sword', to: 'player', speed: 180 } },
+    { talk: 'em_scene' },
+    { fade: 'out', time: 0.6 },
+    { do: { flag: 'em_barg2', set: 1 } },
     { fade: 'in', time: 0.6 },
   ],
 };

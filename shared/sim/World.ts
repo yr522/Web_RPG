@@ -14,7 +14,7 @@ import { checkCond, mapNpcs, mapPickups, mapPortals } from '../rules/story';
 import { DIFFICULTIES, BOSS_DIFF, BOSS_SUMMONS, bossRefLevel, type Difficulty } from '../data/bosses';
 import { atkScale, hpScale, levelPenalty } from '../data/curve';
 import { type EliteAffix } from '../data/monsters';
-import { MONSTERS, MONSTER_AI, CORVUS_AI, CROUCH_TOP, GRAVEN_AI, TRUE_CORVUS, CORVUS_HARD, CORVUS_STORY, CORVUS_NORMAL, corvusAuraRadius, corvusAuraOut, SLIME_AI, SNAIL_AI, SLOW_DEBUFF, CHARGER_AI, FLYER_AI, BEE_GATHER, GOLEM_AI, GOLEM_NORMAL, GOLEM_HARD, BOSS_ORB, ELITE, ELITE_AFFIXES, DUMMY, COIN, ITEM_DROP, expGapMult, type MonsterId } from '../data/monsters';
+import { MONSTERS, MONSTER_AI, CORVUS_AI, CROUCH_TOP, GRAVEN_AI, TRUE_CORVUS, CORVUS_HARD, CORVUS_STORY, CORVUS_NORMAL, corvusAuraRadius, corvusAuraOut, SLIME_AI, SNAIL_AI, SLOW_DEBUFF, CHARGER_AI, SPAR_AI, FLYER_AI, BEE_GATHER, GOLEM_AI, GOLEM_NORMAL, GOLEM_HARD, BOSS_ORB, ELITE, ELITE_AFFIXES, DUMMY, COIN, ITEM_DROP, expGapMult, type MonsterId } from '../data/monsters';
 import { stepBody, overlaps, JUMP_VELOCITY, GRAVITY, type Bounds, type Solid } from './physics';
 import { emptyCommand, type Command, type EntityId, type Fx, type GameEvent } from './types';
 import { deriveStats, type DerivedStats, type SaveData } from './save';
@@ -32,7 +32,6 @@ import { CLASSMATE } from '../data/npcs';
 import type { ClassId } from '../data/classes';
 import { SUB } from '../data/substats';
 import { MOUNT, MOUNTS } from '../data/mounts';
-import { growthOnKill } from '../rules/growth';
 
 export type { PlayerState, Enemy, Coin, Projectile, Vortex, Tornado, Trap, Wheel } from './entities';
 export const TICK = 1 / 60;
@@ -88,6 +87,7 @@ export class World implements SkillWorld {
   wave = 0;
   private waveT = -1;
   cleared = true;
+  private sparTicks = 0;
   /** 코르버스 칼날 부메랑: 나간 거리(dist)가 max 가 되면 되돌아옴(back), 주인에게 닿으면 사라짐. hit = 이번 방향에 맞은 플레이어 */
   blades: { id: string; owner: string; x: number; dir: 1 | -1; dist: number; max: number; back: boolean; hit: Set<string> }[] = [];
   /** (진) 코르버스 마기 기둥 (t = 예고부터 지난 시간) · 전설행동 바닥 파동 */
@@ -139,6 +139,10 @@ export class World implements SkillWorld {
     }
     this.gathers = (this.map.gathers ?? []).map((g, id) => ({ id, x: g.x, y: g.y ?? GROUND_Y, node: g.node, t: 0 }));
     if (this.map.waves) { this.cleared = false; this.spawnWave(0); }
+    if (this.map.spar) {
+      const sp = this.map.spar, e = this.spawnEnemy(sp.mob, sp.x - MONSTERS[sp.mob].w / 2, null);
+      e.once = true; e.dir = -1; e.leapCd = this.range(SPAR_AI.every);
+    }
     if (this.map.orb) this.orb = { x: this.map.orb.x, y: this.map.orb.y, t: 0, aimT: 0, track: 0, locked: false, dir: null };
     this.rubbleT = this.range(GOLEM_NORMAL.rubbleEvery);
   }
@@ -153,6 +157,7 @@ export class World implements SkillWorld {
       lastHit: null, hits: 0, hitsT: 0, combo: 0, cbWindow: 0, callStep: 0, callT: 0, callSet: 'base', emberCast: null, fireSwordT: 0, invT: 0, downT: 0, hurt: 0, stunT: 0, slowT: 0, rot: 0, hpCut: 0, crouch: false, buffT: 0, chainArrow: null, ropeTo: null, mountCd: 0,
     };
     this.players.set(id, p);
+    if (this.map.noMount) data.riding = null;
     // 동급생 (내 직업이 아닌 둘): 플레이어 뒤에
     if (this.map.allies && !this.allies.length) {
       const others = (Object.keys(CLASSMATE) as ClassId[]).filter(c => c !== data.cls);
@@ -284,6 +289,7 @@ export class World implements SkillWorld {
     this.fireworks = this.fireworks.filter(f => (f.t += dt) < FIREWORK.fuse + FIREWORK.rise + FIREWORK.burst);
     for (const g of this.gathers) if (g.t > 0) g.t = Math.max(0, g.t - dt);
     this.stepWaves(dt);
+    this.stepSpar();
     this.stepOrb(dt);
     this.stepBlades(dt);
     this.stepDaggers(dt);
@@ -357,6 +363,8 @@ export class World implements SkillWorld {
       if (sleeper && p.onGround) { this.wakeBoss(sleeper); return; }
       const bee = riding ? null : this.workerNear(p);
       if (bee && p.onGround) { this.startWorkerGather(p, bee); return; }
+      const tree = this.treeNear(p);
+      if (tree) { this.finishGather(p, tree); return; }
       const portal = this.portalNear(p);
       if (portal?.closed && p.onGround) { this.warn(p, portal.closed); return; }
       if (portal && p.onGround) { this.events.push({ type: 'portal', playerId: p.id, to: portal.to, toX: portal.toX, toY: portal.toY, confirm: portal.confirm, boss: portal.boss, choose: portal.choose }); return; }
@@ -440,7 +448,7 @@ export class World implements SkillWorld {
     // 이동기 무적은 다 막음. 몸통 접촉 무적은 보스 돌진을 못 막음
     if (!this.cinematic && !riding && !invAtStart && !(p.action && p.action.inv)) {
       for (const e of this.enemies) {
-        if (e.dead || e.held || MONSTERS[e.mob].ai === 'dummy' || MONSTERS[e.mob].ai === 'seal' || MONSTERS[e.mob].gather || !overlaps(p, e)) continue;
+        if (e.dead || e.held || MONSTERS[e.mob].ai === 'dummy' || MONSTERS[e.mob].ai === 'seal' || MONSTERS[e.mob].ai === 'spar' || MONSTERS[e.mob].gather || !overlaps(p, e)) continue;
         // 3연 달려들기 이동 중(순식간에 이동)에는 몸통 접촉 피해 없음
         if (e.mob === 'true_corvus' && e.pat === 'lunge' && e.ph === 2) continue;
         // 골렘 돌진에 맞으면 기절
@@ -786,7 +794,7 @@ export class World implements SkillWorld {
     for (const v of this.vortices) {
       v.t += dt;
       for (const e of this.enemies) {
-        if (e.dead || MONSTERS[e.mob].boss || MONSTERS[e.mob].ai === 'dummy') continue;
+        if (e.dead || MONSTERS[e.mob].boss || MONSTERS[e.mob].ai === 'dummy' || MONSTERS[e.mob].ai === 'spar') continue;
         const dx = v.x - cx(e), dy = v.y - cy(e);
         if (Math.hypot(dx, dy) > v.r) continue;
         const f = Math.min(1, dt * 7);
@@ -805,7 +813,7 @@ export class World implements SkillWorld {
   }
 
   private hitEnemy(e: Enemy, h: Attack) {
-    if (e.dormant || (e.wakeT && e.wakeT > 0)) return;
+    if (e.dormant || (e.wakeT && e.wakeT > 0) || MONSTERS[e.mob].ai === 'spar') return;
     const p = h.owner;
     if (MONSTERS[e.mob].gather) this.angerWorker(e);
     // 기절(취약) 중인 보스는 피해 배수
@@ -1062,9 +1070,6 @@ export class World implements SkillWorld {
       this.fx({ kind: 'ring', x: cx(p), y: cy(p), color: '#ffe066', r0: 10, r1: 120, life: 0.6 });
     }
     if (r.statsChanged) this.refreshStats(p, r.fullHeal);
-    // 전직 뒤 노력형 스펙업: 적정 레벨 몬스터면 노력치 (허수아비 등 레벨 없는 몬스터는 안 셈)
-    const gp = growthOnKill(s, def.level, !!e.elite, !!def.boss);
-    if (gp) this.log(p, `노력치 +${gp}`, '#ffb070');
     const [g0, g1] = def.gold;
     this.dropGold(cx(e), cy(e), Math.round((g0 + Math.floor(this.rng() * (g1 - g0 + 1))) * this.diff.gold * (e.elite ? ELITE.gold : 1)));
     // group 이 같은 드롭은 한 번만 굴림 (누적 확률 안에 들면 그것 하나)
@@ -1306,6 +1311,7 @@ export class World implements SkillWorld {
         else if (ai === 'golem') this.golemAi(e, target, dt);
         else if (ai === 'corvus') this.corvusAi(e, target, dt);
         else if (ai === 'graven') this.gravenAi(e, target, dt);
+        else if (ai === 'spar') this.sparAi(e, target, dt);
         else this.groundAi(e, target, dt);
       }
       // 출혈: 스스로 움직이는 옆 이동이 느려짐 (보스 제외, 맞아서 밀려나는 건 그대로)
@@ -1454,6 +1460,59 @@ export class World implements SkillWorld {
       e.dir = dx > 0 ? 1 : -1;
       e.leap = 'crouch'; e.leapT = CHARGER_AI.windup; e.vx = 0;
     }
+  }
+
+  /** 대련 상대: 걸어서 다가오다 가끔 예고(crouch) 뒤 베기 또는 돌진 (SPAR_AI) */
+  private sparAi(e: Enemy, target: PlayerState | null, dt: number) {
+    const A = SPAR_AI;
+    const hit = (range: number, pct: number) => {
+      const zone = { x: e.dir > 0 ? cx(e) : cx(e) - range, y: e.y + e.h - A.slash.height, w: range, h: A.slash.height };
+      for (const p of this.players.values()) {
+        if (p.invT > 0 || (p.action && p.action.inv) || !overlaps(p, zone)) continue;
+        this.hurtPlayer(p, Math.round(p.stats.maxHp * pct), e.dir, true);
+      }
+    };
+    if (e.leap === 'crouch') {
+      e.vx = 0; e.leapT -= dt;
+      if (e.leapT > 0) return;
+      e.leap = 'leap';
+      if (e.pat === 'charge') e.leapT = A.dash.time;
+      else {
+        e.leapT = A.slash.swing;
+        this.fx({ kind: 'ring', x: cx(e) + e.dir * A.slash.range / 2, y: cy(e), color: '#e8e8f0', r0: 10, r1: A.slash.range / 2, life: A.slash.swing });
+        hit(A.slash.range, A.slash.hpPct);
+      }
+      return;
+    }
+    if (e.leap === 'leap') {
+      e.vx = e.pat === 'charge' ? e.dir * A.dash.speed : 0;
+      // 돌진: 몸에 닿으면 (맞은 뒤에는 잠깐 무적이라 한 번)
+      if (e.pat === 'charge') hit(e.w, A.dash.hpPct);
+      e.leapT -= dt;
+      if (e.leapT <= 0) { e.leap = 'none'; e.pat = undefined; e.vx = 0; e.leapCd = this.range(A.every); }
+      return;
+    }
+    const dx = target ? cx(target) - cx(e) : 0, dist = Math.abs(dx);
+    if (dist > 4) e.dir = dx > 0 ? 1 : -1;
+    e.vx = dist > A.slash.range * 0.6 ? e.dir * e.speed : 0;
+    if (!target || e.leapCd > 0 || !e.onGround || dist > A.dash.range) return;
+    e.pat = dist <= A.slash.range ? 'slash' : 'charge';
+    e.leap = 'crouch'; e.leapT = A.windup; e.vx = 0;
+    this.float(cx(e), e.y - 14, '!', '#ffd84a', 24, A.windup);
+  }
+
+  /** 대련: 시간을 재고(남은 초를 상대 머리 위에), 다 버티면 상대가 물러나고 플래그 */
+  private stepSpar() {
+    const sp = this.map.spar;
+    if (!sp || this.cinematic || !this.players.size) return;
+    const e = this.enemies.find(o => o.mob === sp.mob && !o.dead);
+    if (!e) return;
+    const ticksPerSecond = Math.round(1 / TICK);
+    if (this.sparTicks % ticksPerSecond === 0)
+      this.float(cx(e), e.y - 34, String(sp.seconds - this.sparTicks / ticksPerSecond), '#ffffff', 20, 0.9);
+    if (++this.sparTicks < sp.seconds * ticksPerSecond) return;
+    e.dead = true; e.deadT = 0; e.leap = 'none';
+    for (const p of this.players.values()) for (const q of newlyReady(p.data, () => { p.data.flags[sp.flag] = 1; })) this.questReady(p, q);
   }
 
   /** 날아다니는 몬스터: 보이면 플레이어 쪽으로 곧장, 아니면 좌우로 둥실둥실 */
@@ -2663,6 +2722,7 @@ export class World implements SkillWorld {
    * 타거나 내린 뒤 MOUNT.cooldown 초 동안은 다시 못 함
    */
   toggleMount(p: PlayerState, id?: string) {
+    if (this.map.noMount) { this.warn(p, '여기서는 탈것을 탈 수 없어'); return false; }
     const d = p.data;
     const want = id ?? (d.riding || d.mountPick || d.mounts[0]);
     if (!want || !d.mounts.includes(want)) { this.warn(p, '탈것이 없어'); return false; }
@@ -2688,6 +2748,7 @@ export class World implements SkillWorld {
     if (p.data.riding) return;
     const grit = this.gritRoll(p);
     dmg = this.gritDmg(grit, this.guardDmg(p, pierce ? dmg : this.defDmg(p, dmg)));
+    if (this.map.spar) dmg = Math.min(dmg, Math.max(0, p.hp - 1));
     p.hp -= dmg;
     p.touchInv = false;
     this.float(cx(p), p.y - 10, `-${dmg}`, '#ff6b6b', 18);
@@ -2927,19 +2988,23 @@ export class World implements SkillWorld {
 
   // ===================== 채집 =====================
   /** 캘 수 있는 가까운 채집물 (발 높이가 맞아야, 다시 생기는 중이면 없음) */
-  gatherNear(p: PlayerState) {
+  private gatherNear(p: PlayerState, withTool: boolean) {
     let best: (typeof this.gathers)[number] | null = null;
     for (const g of this.gathers) {
       const d = Math.abs(g.x - cx(p));
-      if (g.t > 0 || d > GATHER.range || Math.abs(g.y - (p.y + p.h)) > 30) continue;
+      if (g.t > 0 || d > GATHER.range || Math.abs(g.y - (p.y + p.h)) > 30 || withTool !== Boolean(GATHER_NODES[g.node].tool)) continue;
       if (!best || d < Math.abs(best.x - cx(p))) best = g;
     }
     return best;
   }
 
+  treeNear(p: PlayerState) {
+    return !p.data.riding && p.onGround ? this.gatherNear(p, false) : null;
+  }
+
   /** Z [채집]: 도구에 맞는 채집물 앞에서 GATHER.time 초 → 1개, 내구도 −1 */
   private startGather(p: PlayerState, silent: boolean) {
-    const tool = heldTool(p.data), g = this.gatherNear(p);
+    const tool = heldTool(p.data), g = this.gatherNear(p, true);
     if (!tool || !g || !p.onGround) return false;
     const node = GATHER_NODES[g.node];
     if (itemDef(tool.id)?.tool !== node.tool) {
@@ -2956,20 +3021,26 @@ export class World implements SkillWorld {
     return true;
   }
 
-  private finishGather(p: PlayerState, g: (typeof this.gathers)[number], tool: BagEntry) {
+  private finishGather(p: PlayerState, g: (typeof this.gathers)[number], tool?: BagEntry) {
     if (g.t > 0) return;
     const item = GATHER_NODES[g.node].item;
-    if (!addItem(p.data, item)) return this.warn(p, BAG_FULL);
+    let added = false;
+    const ready = newlyReady(p.data, () => {
+      added = addItem(p.data, item);
+      if (added) questsOnGather(p.data, item);
+    });
+    if (!added) return this.warn(p, BAG_FULL);
     g.t = GATHER.respawn;
     this.logItem(p, item);
-    for (const q of questsOnGather(p.data, item)) this.questReady(p, q);
+    for (const q of ready) this.questReady(p, q);
     // 같이 나오는 물건 (가방이 가득이면 그냥 없음)
     const ex = GATHER_NODES[g.node].extra;
     if (ex && this.rng() < ex.chance) {
-      let added = false;
-      const ready = newlyReady(p.data, () => { added = addItem(p.data, ex.item); });
-      if (added) { this.logItem(p, ex.item); for (const q of ready) this.questReady(p, q); }
+      let gotExtra = false;
+      const extraReady = newlyReady(p.data, () => { gotExtra = addItem(p.data, ex.item); });
+      if (gotExtra) { this.logItem(p, ex.item); for (const q of extraReady) this.questReady(p, q); }
     }
+    if (!tool) return;
     tool.dur = Math.max(0, (tool.dur ?? 1) - 1);
     if (tool.dur > 0) return;
     // 내구도 0: 파괴 (장비 칸에서 빠짐) → 대장장이 수리 또는 새로 사기

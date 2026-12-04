@@ -1,6 +1,7 @@
 // 게임 화면. Session 의 상태를 읽어서 그리기만 한다 (게임 규칙은 shared/ 에).
 import Phaser from 'phaser';
-import { GROUND_Y, MAP_BGM } from '@shared/data/maps';
+import { GROUND_Y, JANG_SEAT, MAP_BGM } from '@shared/data/maps';
+import { drawMapleBackdrop, drawMapleTree, drawRidgeShelter } from './mapleArt';
 import { CLASSES, DOYAK, GIDUNG, HINT, SOYONG_VISUAL_R } from '@shared/data/classes';
 import { EMBER_WHEEL } from '@shared/data/job';
 import type { Session } from '../session/LocalSession';
@@ -427,14 +428,16 @@ export class GameScene extends Phaser.Scene implements Stage {
     }
     const g = this.add.graphics();
     this.mapLayer.add(g);
+    if (map.deco === 'maple') drawMapleBackdrop(g, map.width);
 
     for (const p of world.solids) {
       // 배경 그림 맵은 땅이 그림에 있음 (그림 밖은 위에서 그림 뒤에 칠함)
       if (p.ground && (map.bgTime || map.bg)) continue;
       if (p.ground) {
         // 화면이 맵보다 넓을 때(아주 넓은 화면) 양옆이 비지 않게 땅을 맵 밖까지 그린다
-        g.fillStyle(0x2b2a3f).fillRect(-EDGE, p.y, map.width + EDGE * 2, p.h);
-        g.fillStyle(0x4a7a4a).fillRect(-EDGE, p.y, map.width + EDGE * 2, 6);
+        const [body, edge] = map.deco === 'maple' ? [0x5a3a2a, 0xbd6640] : [0x2b2a3f, 0x4a7a4a];
+        g.fillStyle(body).fillRect(-EDGE, p.y, map.width + EDGE * 2, p.h);
+        g.fillStyle(edge).fillRect(-EDGE, p.y, map.width + EDGE * 2, 6);
       }
     }
     // 발판은 배경 그림 위에 그림
@@ -444,7 +447,12 @@ export class GameScene extends Phaser.Scene implements Stage {
       const [body, edge] = map.platColor ?? [0x6b5640, 0x8fae6a];
       plat.fillStyle(body).fillRect(p.x, p.y, p.w, p.h);
       plat.fillStyle(edge).fillRect(p.x, p.y, p.w, 4);
+      if (map.deco === 'maple') {
+        for (let x = p.x + 12; x < p.x + p.w - 18; x += 28)
+          plat.fillStyle(0x81543e).fillRect(x, p.y + 8, 15, 3);
+      }
     }
+    if (world.mapId === 'maple_ridge') drawRidgeShelter(plat, JANG_SEAT.x, JANG_SEAT.y);
     this.mapLayer.add(plat);
     for (const s of map.signs) {
       g.fillStyle(0x5a4630).fillRect(s.x - 3, GROUND_Y - 50, 6, 50);
@@ -470,7 +478,7 @@ export class GameScene extends Phaser.Scene implements Stage {
         if (this.deps.input.blocked || !this.onCanvas(pt)) return;
         const me = this.deps.session.me();
         // 높은 곳의 명상 자리는 올라가야 함
-        if (Math.abs(me.x + me.w / 2 - x) < 280 && (TALK_NPCS[n.id]?.prop !== 'rock' || Math.abs(me.y + me.h - y) < 40)) this.deps.openNpc(n.id);
+        if (Math.abs(me.x + me.w / 2 - x) < 280 && (n.y === undefined || Math.abs(me.y + me.h - y) < 40)) this.deps.openNpc(n.id);
         else this.deps.hud.toast('더 가까이 가자');
       });
       this.mapLayer.add(zone);
@@ -773,8 +781,10 @@ export class GameScene extends Phaser.Scene implements Stage {
     const npc = mapNpcs(session.save, session.world.mapId).find(n => Math.abs(n.x - (me.x + me.w / 2)) < 60 && (n.y === undefined || Math.abs(n.y - (me.y + me.h)) < 60));
     const pick = session.world.pickupNear(me);
     const bee = pick || npc ? null : session.world.workerNear(me);
+    const tree = pick || npc || bee ? null : session.world.treeNear(me);
     if (pick && !npc) this.showBubble(pick.x, (pick.y ?? GROUND_Y) - 70, '↑');
     else if (bee) this.showBubble(bee.x + bee.w / 2, bee.y - 30, '↑');
+    else if (tree) this.showBubble(tree.x, tree.y - 112, '↑ 채집');
     else if (portal) this.showBubble(portal.x, (portal.y ?? GROUND_Y) - 118, '↑ 이동');
     // 대화 NPC 는 머리 위 말풍선이 떠 있는 동안 안내 말풍선을 겹쳐 띄우지 않음
     else if (npc && this.bubbles.get(`npc:${npc.id}`)?.visible) this.bubble.setVisible(false);
@@ -1990,9 +2000,13 @@ export class GameScene extends Phaser.Scene implements Stage {
     }
     // 채집물 (임시 그림): 풀 = 푸른 덤불, 광석 = 회색 바위. 캔 뒤 다시 생기기 전엔 안 보임
     for (const o of s.world.gathers) {
-      if (o.t > 0) continue;
       const n = GATHER_NODES[o.node];
       if (!n) continue;
+      if (o.node === 'persimmon') {
+        drawMapleTree(g, o.x, o.y, 0.78, { ripe: o.t === 0 });
+        continue;
+      }
+      if (o.t > 0) continue;
       if (n.tool === 'herb') {
         g.fillStyle(0x2f6a3a).fillRect(o.x - 3, o.y - 18, 6, 18);
         g.fillStyle(n.color).fillCircle(o.x - 9, o.y - 20, 7).fillCircle(o.x + 9, o.y - 20, 7).fillCircle(o.x, o.y - 28, 7);
@@ -2182,6 +2196,51 @@ export class GameScene extends Phaser.Scene implements Stage {
       r(8, 11, 4, 3, eye); r(16, 11, 4, 3, eye); r(11, 18, 6, 2, edge);
       r(2 - w, 16, 4, 8, edge); r(22 + w, 14, 4, 8, edge);
       for (let i = 0; i < 4; i++) r(6 + i * 5 + (i % 2 ? w : -w), 25, 3, 7 + ((i + f) % 3) * 3, i % 2 ? edge : body);
+    });
+    make('maple_boar', 44, 32, (r, f) => {
+      const low = f === 2 ? 3 : 0, stride = f === 1 ? 3 : 0;
+      r(10, 9 + low, 30, 16, '#4a2927'); r(13, 10 + low, 24, 11, '#98593e');
+      r(5, 11 + low, 14, 15, '#71402f'); r(8, 6 + low, 6, 8, '#4a2927');
+      r(1, 19 + low, 9, 6, '#ad705b'); r(4, 23 + low, 3, 4, '#ffe1ad'); r(10, 15 + low, 2, 2, '#ffc667');
+      r(11 + stride, 24, 5, 8, '#4a2927'); r(31 - stride, 24, 5, 8, '#4a2927'); r(39, 10 + low, 4, 4, '#71402f');
+    });
+    make('maple_wisp', 28, 32, (r, f) => {
+      const tip = f === 1 ? 3 : 0;
+      r(4, 17, 20, 10, '#a53738'); r(7, 11, 16, 18, '#df5933'); r(11 + tip, 4, 7, 18, '#df5933');
+      r(10, 15, 11, 12, '#ffab44'); r(12, 18, 3, 4, '#fff4ad'); r(17, 18, 2, 4, '#fff4ad');
+      r(2, 12 + tip, 4, 5, '#ff963c'); r(22, 6 + tip, 3, 4, '#ff963c');
+    });
+    make('maple_jangseung', 26, 48, (r, f) => {
+      const stride = f === 1 ? 3 : 0;
+      r(4, 2, 18, 44, '#583833'); r(6, 6, 14, 35, '#a9724a'); r(8, 24, 3, 13, '#855739');
+      r(2, 4, 22, 5, '#714634'); r(6, 12, 5, 3, '#ffcf7d'); r(15, 12, 5, 3, '#ffcf7d');
+      r(11, 13, 4, 7, '#754b36'); r(7, 21, 12, 4, '#4e302f'); r(9, 21, 8, 2, '#eac79b');
+      r(4 + stride, 43, 7, 5, '#583833'); r(15 - stride, 43, 7, 5, '#583833');
+    });
+    make('maple_tiger', 53, 34, (r, f) => {
+      const low = f === 2 ? 3 : 0, stride = f === 1 ? 4 : 0;
+      r(10, 9 + low, 33, 17, '#ce7438'); r(15, 22 + low, 24, 5, '#f5c478');
+      r(2, 9 + low, 15, 15, '#e29140'); r(4, 5 + low, 5, 5, '#4a292e');
+      r(1, 17 + low, 8, 6, '#f3c38a'); r(5, 13 + low, 3, 2, '#342328');
+      for (const x of [13, 23, 33]) r(x, 9 + low, 4, 9, '#4a292e');
+      r(11 + stride, 24, 5, 10, '#a15031'); r(34 - stride, 24, 5, 10, '#a15031');
+      r(40, 15, 9, 5, '#d38140'); r(47, 8, 5, 10, '#4a292e');
+    });
+    make('maple_yacha', 32, 48, (r, f) => {
+      const stride = f === 1 ? 2 : 0;
+      r(5, 15, 24, 20, '#43313d'); r(9, 5, 14, 14, '#885668'); r(8, 1, 4, 8, '#ecbb7f');
+      r(20, 0, 4, 8, '#ecbb7f'); r(11, 10, 4, 3, '#ffe26a'); r(16, 14, 6, 3, '#563046');
+      r(7, 24, 20, 7, '#aa694b'); r(0, 20, 8, 5, '#a16c6f'); r(1, 6, 4, 15, '#ccb79b');
+      r(7 + stride, 34, 7, 14, '#43313d'); r(18 - stride, 34, 7, 14, '#43313d');
+    });
+    make('jang_spar', 32, 48, (r, f) => {
+      const low = f === 2 ? 4 : 0, stride = f === 1 ? 2 : 0;
+      r(8, 6 + low, 20, 4, '#1b1b24'); r(14, 1 + low, 8, 7, '#1b1b24');
+      r(13, 10 + low, 10, 8, '#c9987d'); r(8, 18 + low, 19, 18 - low, '#62606c');
+      r(9, 28, 17, 4, '#30252a'); r(10 + stride, 36, 6, 12, '#292735'); r(20 - stride, 36, 6, 12, '#292735');
+      r(5, 23 + low, 9, 5, '#44404a');
+      if (f === 2) r(1, 27, 18, 2, '#d2c9bc');
+      else r(3, 9, 2, 25, '#d2c9bc');
     });
     // 폭풍부리 그레이븐 (1장 중간 보스): 큰 변이 까마귀, 검은 기운. 2 = 날개 편 자세 (예고·하늘)
     make('graven', 60, 50, (r, f) => {
