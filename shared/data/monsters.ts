@@ -86,7 +86,7 @@ export const MONSTERS: Record<MonsterId, MonsterDef> = {
   // 마법공학의 유산 (임시 그림, 수치 임시)
   // 훈련 인형 (튜토리얼 · 훈련실, 2026-11-25): Lv 1~2. 마법으로 움직이는 나무 인형, 그림은 코드로 그린 임시
   training_doll: { name: '훈련 인형', level: 1, hp: 75, exp: 5, touch: 11, gold: [2, 4], w: 36, h: 58, ai: 'walker', speed: [35, 50], chase: 1.4 },
-  // 합동 훈련실에서 폭주한 훈련 인형 (스토리 전용 약화판 정예: 정예 배수를 받아도 체력 90×4 = 360)
+  // 합동 훈련실에서 폭주한 훈련 인형 (스토리 전용 약화판 정예: 정예 배수를 받아도 체력 84×4 = 336)
   training_doll_x: { name: '폭주한 훈련 인형', level: 2, hp: 84, exp: 10, touch: 12, gold: [10, 15], w: 36, h: 58, ai: 'walker', speed: [40, 55], chase: 1.5, look: 'training_doll' },
   // 2026-11-25 레벨 잠금: 마법공학의 유산 목표 Lv 5~10 에 맞춰 체력·피해를 낮춤 (예전엔 Lv 10~15 에 맞던 수치)
   guard_a: {
