@@ -1,11 +1,11 @@
-// 캐릭터 생성 화면: 직업을 '소개'하는 화면. 왼쪽~가운데에 큰 일러스트와 단상 위 큰 도트, 뒤에 영어 직업명.
+// 캐릭터 생성 화면: 직업을 '소개'하는 화면. 왼쪽~가운데에 아주 큰 일러스트(아래는 잘림)와 단상 위 큰 도트, 뒤에 영어 직업명.
 // 고르는 것은 모두 오른쪽 한 줄: 직업 · 소개 · 성별 · 능력치 → 맨 아래 고정 자리에 닉네임 · 생성
 import { CLASSES, CREATE_STAT_POINTS, NAME_MAX, START_STAT, type ClassId, type StatId } from '@shared/data/classes';
 import { createSave, type Gender, type SaveData } from '@shared/sim/save';
 import { ATTACK_SHEET, CELL, type SheetName } from '../scenes/PlayerAvatar';
 import { el, esc } from './Dialog';
 import { loadAvatar, type AvatarDraw } from './avatarCanvas';
-import { BANNERS, BOXED_BANNERS, CLASS_EN, CREATE_BG, PEDESTAL } from './charArt';
+import { BANNERS, BANNER_H, BOXED_BANNERS, CLASS_EN, CREATE_BG, PEDESTAL } from './charArt';
 
 const GENDER_LABEL: Record<Gender, string> = { M: '남성', F: '여성' };
 const CLASS_ORDER: ClassId[] = ['warrior', 'mage', 'archer'];
@@ -131,6 +131,7 @@ export function showCreateScreen(): Promise<SaveData | null> {
       pedestal.style.setProperty('--top', `${PEDESTAL[cls].top * 100}%`);
       const src = BANNERS[cls][gender];
       if (banner.getAttribute('src') !== src) banner.src = src;
+      banner.style.height = `${BANNER_H[cls][gender]}vh`;
       banner.classList.toggle('boxed', BOXED_BANNERS.includes(src));
       const text = esc(STORY[cls]);
       if (story.innerHTML !== text) { story.innerHTML = text; story.scrollTop = 0; }

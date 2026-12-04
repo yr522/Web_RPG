@@ -402,6 +402,19 @@ html.mobile { --gx: 0px; --gy: 0px; --gw: 100vw; --gh: 100vh; }
 .cs-slot-text span { opacity: .7; font-size: max(10px, 13 * var(--d)); }
 .cs-slot.empty { justify-content: center; border-style: dashed; }
 .cs-plus { font-size: max(24px, 34 * var(--d)); font-weight: 300; opacity: .6; }
+/* 오른쪽 정보칸: 글자 + 구분선 + 둥근 테두리 */
+.cs-info {
+  position: absolute; right: calc(64 * var(--d) + var(--sar)); top: 50%; transform: translateY(-50%);
+  width: max(150px, 260 * var(--d)); padding: max(12px, 22 * var(--d)) max(14px, 24 * var(--d));
+  border: 1px solid rgba(255, 255, 255, .35); border-radius: max(10px, 16 * var(--d)); background: rgba(10, 8, 14, .28);
+}
+.cs-info[hidden] { display: none; }
+.cs-name { font-family: var(--title); font-weight: 700; font-size: max(16px, 26 * var(--d)); word-break: break-all; margin-bottom: max(3px, 6 * var(--d)); }
+.cs-sub { opacity: .82; }
+.cs-info hr { border: 0; border-top: 1px solid rgba(255, 255, 255, .22); margin: max(8px, 14 * var(--d)) 0; }
+.cs-row { display: flex; justify-content: space-between; gap: 10px; line-height: 1.9; }
+.cs-row span { opacity: .65; white-space: nowrap; }
+.cs-row b { font-weight: 500; text-align: right; word-break: keep-all; }
 .cs-btns { display: flex; gap: max(6px, 10 * var(--d)); }
 .cs-start { flex: 3; }
 .cs-del { flex: 2; height: max(32px, 44 * var(--d)); }
@@ -413,10 +426,10 @@ html.mobile { --gx: 0px; --gy: 0px; --gw: 100vw; --gh: 100vh; }
   font-family: 'Playfair Display', 'Bodoni MT', Didot, Georgia, serif; font-style: italic; font-weight: 700; font-size: min(12vw, 25vh); line-height: 1;
   color: color-mix(in srgb, var(--acc), transparent 55%);
 }
-.cc-banner { position: absolute; left: 25%; bottom: 0; height: 92vh; max-width: 40vw; object-fit: contain; object-position: bottom; transform: translateX(-50%); pointer-events: none; text-shadow: none; filter: drop-shadow(0 8px 24px rgba(0, 0, 0, .5)); }
+.cc-banner { position: absolute; left: 24%; top: 5vh; max-width: none; transform: translateX(-50%); pointer-events: none; text-shadow: none; filter: drop-shadow(0 8px 24px rgba(0, 0, 0, .5)); }
 .cc-back { position: absolute; left: calc(40 * var(--d) + var(--sal)); top: calc(32 * var(--d) + var(--sat)); width: max(32px, 42 * var(--d)); height: max(32px, 42 * var(--d)); padding: 0; }
 /* 단상 + 큰 도트 (일러스트 오른쪽) */
-.cc-stage { position: absolute; left: 54%; top: 80vh; width: 0; height: 0; pointer-events: none; }
+.cc-stage { position: absolute; left: 55%; top: 80vh; width: 0; height: 0; pointer-events: none; }
 .cc-pedestal { position: absolute; left: 0; top: 0; width: 40vh; max-width: none; transform: translate(-50%, calc(-1 * var(--top))); image-rendering: pixelated; }
 .cc-dot { --s: 76vh; position: absolute; width: var(--s); height: var(--s); left: calc(var(--s) * -49 / 96); top: calc(var(--s) * -1); image-rendering: pixelated; }
 /* 오른쪽 한 줄: 위·아래를 고정해 직업이 바뀌어도 칸 자리가 안 움직임 */

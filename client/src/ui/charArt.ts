@@ -22,6 +22,12 @@ export const BANNERS: Record<ClassId, Record<Gender, string>> = {
   mage: { M: mageM, F: mageF },
   archer: { M: archerM, F: archerF },
 };
+/** 생성 화면 일러스트 높이 (화면 높이 vh). 1 화면보다 크게 해서 아래는 화면 밖으로 잘림. 그림마다 여백·비율이 달라 따로 둠 */
+export const BANNER_H: Record<ClassId, Record<Gender, number>> = {
+  warrior: { M: 170, F: 130 },
+  mage: { M: 135, F: 135 },
+  archer: { M: 130, F: 130 },
+};
 /** 배경이 불투명한 임시 배너 (가장자리를 흐려서 보여 줌) */
 export const BOXED_BANNERS: string[] = [warriorF, archerM, archerF];
 export const SELECT_BG: Record<ClassId, string> = { warrior: selectWarrior, mage: selectMage, archer: selectArcher };

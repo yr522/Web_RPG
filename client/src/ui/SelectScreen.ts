@@ -1,6 +1,7 @@
-// 캐릭터 선택 화면: 가운데 단상에 고른 캐릭터의 도트, 왼쪽에 슬롯 3개 + 바로 아래 시작·삭제 (한 동선).
+// 캐릭터 선택 화면: 가운데 단상에 고른 캐릭터의 도트, 왼쪽에 슬롯 3개 + 바로 아래 시작·삭제 (한 동선),
+// 오른쪽은 글자만 있는 정보칸
 // 빈 슬롯의 + → 캐릭터 생성 화면
-import { CLASSES } from '@shared/data/classes';
+import { CLASSES, MAX_LEVEL, expNeed } from '@shared/data/classes';
 import { CHAR_SLOTS } from '@shared/data/account';
 import { MAPS } from '@shared/data/maps';
 import { LocalStore, slotKey } from '@shared/store/Store';
@@ -42,6 +43,7 @@ export async function showSelectScreen(): Promise<{ store: LocalStore; save: Sav
       const slots = el('div', 'cs-slots');
       const side = el('div', 'cs-side');
       const btns = el('div', 'cs-btns');
+      const info = el('div', 'cs-info');
       let asking = false;
       // 두 번 누르기: 첫 클릭에 슬롯을 다시 그려서 dblclick 이 안 걸리므로 직접 잼
       let last = { i: -1, at: 0 };
@@ -58,7 +60,7 @@ export async function showSelectScreen(): Promise<{ store: LocalStore; save: Sav
       }) as HTMLButtonElement;
       btns.append(start, del);
       side.append(slots, btns);
-      root.append(bg, stage, side);
+      root.append(bg, stage, side, info);
       document.body.appendChild(root);
 
       function render() {
@@ -88,10 +90,18 @@ export async function showSelectScreen(): Promise<{ store: LocalStore; save: Sav
             if (sel !== i) { sel = i; asking = false; render(); }
           });
           b.dataset.cls = s.cls;
-          b.append(dot(s, 'cs-head', true), el('div', 'cs-slot-text', `<b>${esc(s.name)}</b><span>Lv ${s.level} ${CLASSES[s.cls].name}</span><span>${esc(MAPS[s.map]?.name ?? '')}</span>`));
+          b.append(dot(s, 'cs-head', true), el('div', 'cs-slot-text', `<b>${esc(s.name)}</b><span>Lv ${s.level} ${CLASSES[s.cls].name}</span>`));
           slots.appendChild(b);
         });
 
+        info.hidden = !cur;
+        if (cur) {
+          const row = (k: string, v: string | number) => `<div class="cs-row"><span>${k}</span><b>${v}</b></div>`;
+          const exp = cur.level >= MAX_LEVEL ? 'MAX' : `${Math.floor((cur.exp / expNeed(cur.level)) * 100)}%`;
+          info.innerHTML = `<div class="cs-name">${esc(cur.name)}</div><div class="cs-sub">Lv ${cur.level} ${CLASSES[cur.cls].name}</div><hr>`
+            + row('근력', cur.stats.str) + row('민첩', cur.stats.dex) + row('지능', cur.stats.int) + '<hr>'
+            + row('경험치', exp) + row('골드', cur.gold.toLocaleString()) + row('위치', esc(MAPS[cur.map]?.name ?? ''));
+        }
         start.disabled = !cur;
         del.disabled = !cur;
         del.textContent = asking ? '정말 삭제' : '삭제';
