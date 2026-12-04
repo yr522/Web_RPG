@@ -585,11 +585,15 @@ export class World implements SkillWorld {
     this.wheels = this.wheels.filter(o => o.owner !== p);
     this.wheels.push({ id: `w${this.nextId++}`, owner: p, x: cx(p), y: cy(p), t: 0, n: 0, chain, seq });
   }
-  /** 화륜: first 뒤 every 초마다 반지름 안을 때림. attach 번째 타격만 불 부착 */
+  /** 화륜: 시전자 몸에 붙어 first 뒤 every 초마다 반지름 안을 때림. attach 번째 타격만 불 부착 */
   private stepWheels(dt: number) {
     const S = EMBER_WHEEL;
     for (const o of this.wheels) {
       o.t += dt;
+      if (o.owner.downT <= 0) {
+        o.x = cx(o.owner);
+        o.y = cy(o.owner);
+      }
       if (o.n < S.ticks && o.t >= S.first + S.every * o.n - 1e-6) {
         o.n++;
         this.addHB(o.owner, {

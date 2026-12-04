@@ -6,24 +6,27 @@ import type { Cond } from './npcs';
 export const EM_START: Cond = { all: [{ cls: 'warrior' }, { level: { gte: 20 } }, { quest: 'c1q17b', state: 'done' }, { quest: 'em1', state: 'none' }] };
 /** 협곡 꼭대기 명상을 기다리는 중 */
 export const EM_MEDITATE: Cond = { all: [{ quest: 'em2', state: 'active' }, { flag: 'em_med', lt: 1 }] };
-/** 결계전 중 (명상 뒤 ~ [???] 를 다 잡기 전) */
+/** 결계전 중 (명상 뒤 ~ 1차 [???] 를 다 잡기 전) */
 export const EM_TRIAL: Cond = { all: [{ quest: 'em2', state: 'active' }, { flag: 'em_med', gte: 1 }] };
+/** 2차 결계전 중 (속삭임 연출 뒤 ~ 2차 [???] 를 다 잡기 전) */
+export const EM_TRIAL2: Cond = { quest: 'em2b', state: 'active' };
 /** 다 잡고 탈진 장면을 기다리는 중 */
-export const EM_COLLAPSE: Cond = { quest: 'em2', state: 'ready' };
+export const EM_COLLAPSE: Cond = { quest: 'em2b', state: 'ready' };
 
 /** 후반: 장일도 대련 중 (대련을 시작했고 아직 시간을 못 채움) */
 export const EM_SPAR: Cond = { all: [{ quest: 'em3', state: 'active' }, { flag: 'em_spar', gte: 1 }, { flag: 'em_sparred', lt: 1 }] };
-/** 후반: 단풍 벼랑길 수련터에 장일도가 있는 동안 (결계전 뒤 ~ 마지막 가르침) */
-export const EM_MASTER: Cond = { all: [{ cls: 'warrior' }, { quest: 'em2', state: 'done' }, { flag: 'em_gone', lt: 1 }] };
+/** 후반: 수련터에 장일도가 있는 동안 (결계전 뒤 ~ 마지막 가르침) */
+export const EM_MASTER: Cond = { all: [{ cls: 'warrior' }, { quest: 'em2b', state: 'done' }, { flag: 'em_gone', lt: 1 }] };
 /** 전직한 뒤 바르크 교수가 찾아오는 장면을 아직 다 안 봄 */
-export const EM_FAREWELL: Cond = { all: [{ quest: 'em5', state: 'done' }, { flag: 'em_barg2', lt: 1 }] };
+export const EM_FAREWELL: Cond = { all: [{ quest: 'em6', state: 'done' }, { flag: 'em_barg2', lt: 1 }] };
 /** 바르크 교수가 수련터에 서 있는 동안 */
 export const EM_BARG_VISIT: Cond = { all: [{ flag: 'em_gone', gte: 1 }, { flag: 'em_barg2', lt: 1 }] };
 /** 대련 시간 (초) */
 export const EM_SPAR_SECONDS = 30;
 
-/** 결계전: 웨이브 수 × 한 웨이브 마릿수 */
+/** 1차·2차 결계전: 웨이브 수 × 한 웨이브 마릿수 */
 export const EM_WAVES = 3;
+export const EM_WAVES2 = 2;
 export const EM_WAVE_SIZE = 10;
 
 /** 결계에 막혔을 때 뜨는 말 */

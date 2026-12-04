@@ -62,11 +62,12 @@ const STEPS: Step[] = [
   { label: '1장 Q15 붉은 바람 협곡 (협곡 까마귀 18 · 그레이븐)', quests: ['c1q15'], kills: [['canyon_crow', 18 * AROUND], ['graven', 1]], want: [15.7, 16.3] },
   { label: '1장 Q16 수문 관리소 (정예 6 · 「(진) 코르버스」)', quests: ['c1q16'], kills: [['crow_elite', 6 * AROUND], ['true_corvus', 1]], want: [18.6, 19.4] },
   { label: '1장 Q17 영지의 일상 복귀 (1장 끝)', quests: ['c1q17', 'c1q17b'], want: [19.8, 20.2] },
-  // ---- 검사 개인 스토리 1막 전반 (2026-12-05). 검사만, 결계전 [???] 30 ----
-  { label: '검사 1막 전반 (고향 편지 · 협곡 결계전 [???] 30)', quests: ['em1', 'em2'], kills: [['shade', 30]], want: [21, 21.5] },
+  // ---- 검사 개인 스토리 1막 전반 (2026-12-05). 1차·2차 결계전 [???] 총 50 ----
+  { label: '검사 1막 전반 (고향 편지 · 1차·2차 결계전 [???] 50)', quests: ['em1', 'em2', 'em2b'], kills: [['shade', 35], ['shade_fly', 15]], want: [21.2, 21.8] },
   { label: '검사 1막 후반 (장일도 30초 대련)', quests: ['em3'] },
-  { label: '검사 1막 후반 (멧돼지 15 · 도깨비불 15 · 감 5)', quests: ['em4'], kills: [['maple_boar', 15], ['maple_wisp', 15]] },
-  { label: '검사 1막 후반 (떠도는 장승 20 · 불씨지기 전직)', quests: ['em5'], kills: [['maple_jangseung', 20]], want: [23, 23.6] },
+  { label: '검사 1막 후반 (첫 심부름: 멧돼지 15 · 도깨비불 15)', quests: ['em4'], kills: [['maple_boar', 15], ['maple_wisp', 15]] },
+  { label: '검사 1막 후반 (둘째 심부름: 감 5 · 안개 늑대 15)', quests: ['em5'], kills: [['maple_wolf', 15]] },
+  { label: '검사 1막 후반 (장승 15 · 협곡 범 10 · 불씨지기 전직)', quests: ['em6'], kills: [['maple_jangseung', 15], ['maple_tiger', 10]], want: [23.2, 23.8] },
   { label: '깊은 골짜기에서 Lv 25까지 (협곡 범)', grind: { mob: 'maple_tiger', until: 25 }, want: [25, 25] },
 ];
 

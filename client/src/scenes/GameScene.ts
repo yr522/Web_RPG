@@ -36,8 +36,8 @@ import { CutscenePlayer, type Stage } from '../story/CutscenePlayer';
 import type { FxKind, Motion } from '@shared/data/cutscenes';
 import { ALLY_AI } from '@shared/data/allies';
 import type { EliteAffix } from '@shared/data/monsters';
-import { QUESTS } from '@shared/data/quests';
-import { companionNpc, npcPlace, questTarget } from '@shared/rules/quests';
+import { QUESTS, QUEST_HUD_MAX } from '@shared/data/quests';
+import { companionNpc, hudQuests, npcPlace, questTarget } from '@shared/rules/quests';
 import { checkCond, mapNpcs, mapPickups, mapPortals, npcMark, offersQuest, selfMark, type QuestMark } from '@shared/rules/story';
 import { nextPortal } from '@shared/rules/route';
 import { SpeechBubble } from './SpeechBubble';
@@ -1121,17 +1121,12 @@ export class GameScene extends Phaser.Scene implements Stage {
     // 결계 안에서는 갈 곳이 없음
     if (this.cut.running || !this.uiOn || this.deps.session.me().downT > 0 || this.deps.session.world.map.sealed) return;
     const { session } = this.deps, save = session.save, here = session.world.mapId;
+    const top = hudQuests(save, QUEST_HUD_MAX)[0];
     let tx: number | null = null;
-    for (const q of QUESTS) {
-      if (!save.quests[q.id]?.active) continue;
-      const t = questTarget(save, q);
-      if (!t) continue;
-      if (t.map !== here) tx = nextPortal(save, here, t.map)?.x ?? null;
-      else tx = t.x ?? null;
-      if (tx !== null) break;
-    }
-    // 하는 퀘스트가 없으면: 다음 퀘스트를 줄 이야기 NPC 쪽으로
-    if (tx === null && !QUESTS.some(q => save.quests[q.id]?.active && !q.repeat && !q.daily)) {
+    if (top) {
+      const t = questTarget(save, top);
+      if (t) tx = t.map !== here ? nextPortal(save, here, t.map)?.x ?? null : (t.x ?? null);
+    } else if (!QUESTS.some(q => save.quests[q.id]?.active && !q.repeat && !q.daily)) {
       for (const id of Object.keys(TALK_NPCS)) {
         if (!TALK_NPCS[id].guide || !offersQuest(save, id, session.nowMs())) continue;
         const t = npcPlace(id, save);
@@ -2209,6 +2204,14 @@ export class GameScene extends Phaser.Scene implements Stage {
       r(4, 17, 20, 10, '#a53738'); r(7, 11, 16, 18, '#df5933'); r(11 + tip, 4, 7, 18, '#df5933');
       r(10, 15, 11, 12, '#ffab44'); r(12, 18, 3, 4, '#fff4ad'); r(17, 18, 2, 4, '#fff4ad');
       r(2, 12 + tip, 4, 5, '#ff963c'); r(22, 6 + tip, 3, 4, '#ff963c');
+    });
+    make('maple_wolf', 42, 28, (r, f) => {
+      const low = f === 2 ? 2 : 0, stride = f === 1 ? 3 : 0;
+      r(10, 8 + low, 24, 12, '#4a5568'); r(13, 10 + low, 18, 8, '#718096');
+      r(3, 6 + low, 11, 10, '#4a5568'); r(4, 2 + low, 4, 5, '#2d3748'); r(0, 11 + low, 6, 4, '#a0aec0');
+      r(5, 9 + low, 2, 2, '#90cdf4');
+      r(11 + stride, 20, 4, 8, '#2d3748'); r(28 - stride, 20, 4, 8, '#2d3748');
+      r(33, 9 + low, 7, 4, '#718096');
     });
     make('maple_jangseung', 26, 48, (r, f) => {
       const stride = f === 1 ? 3 : 0;

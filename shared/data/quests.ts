@@ -32,6 +32,10 @@ export type QuestGoal = (
 ) & {
   /** 퀘스트 창·화면 왼쪽에 보일 조건 글 (없으면 목표에서 만듦: "경비기계A 처치 3/5" 등) */
   text?: string;
+  /** 길 안내 힌트 (flags 등 위치가 드러나지 않는 목표용) */
+  where?: MapId;
+  x?: number;
+  npc?: string;
 };
 
 export interface QuestReward {
@@ -383,27 +387,50 @@ export const QUESTS: QuestDef[] = [
     readyScene: { map: 'training', x: 450, cutscene: 'em_barg' },
   },
   {
-    // 협곡 5층 명상 → 결계전 [???] 30 → 1층 탈진 · 장일도 (em_collapse 가 보고)
+    // 협곡 5층 명상 → 1차 결계전 [???] 30 → 속삭임 연출 (em_whisper_raid)
     id: 'em2', name: '붉은 바람 협곡의 명상', main: true, desc: '바르크 교수가 알려 준 붉은 바람 협곡 꼭대기에서 마음을 가라앉히자.', giver: 'self', where: 'canyon',
-    goals: [{ kind: 'flags', flags: ['em_med'], label: '협곡 꼭대기에서 명상' }, { kind: 'kill', mob: 'shade', n: 30 }],
-    reward: { exp: 4000 },
+    goals: [
+      { kind: 'flags', flags: ['em_med'], label: '협곡 꼭대기에서 명상', npc: 'em_rock' },
+      { kind: 'kill', mob: 'shade', n: 21, where: 'canyon_trial' },
+      { kind: 'kill', mob: 'shade_fly', n: 9, where: 'canyon_trial' },
+    ],
+    reward: { exp: 2000 },
+    readyScene: { map: 'canyon_trial', x: 600, cutscene: 'em_whisper_raid' },
+  },
+  {
+    // 2차 결계전 [???] 20 → 1층 탈진 · 장일도 (em_collapse 가 보고)
+    id: 'em2b', name: '꺼지지 않는 속삭임', main: true, desc: '짙어진 속삭임을 떨쳐내고 결계 안의 [???]들을 끝까지 베어 내자.', giver: 'self', where: 'canyon_trial2',
+    goals: [
+      { kind: 'kill', mob: 'shade', n: 14, where: 'canyon_trial2' },
+      { kind: 'kill', mob: 'shade_fly', n: 6, where: 'canyon_trial2' },
+    ],
+    reward: { exp: 1500 },
     readyScene: { map: 'canyon_rest', x: 600, cutscene: 'em_collapse' },
   },
 
-  // ---- 검사 1막 후반 (2026-12-05): 단풍 벼랑길 수련터의 장일도. 목표 Lv 21 → 23, 마지막 보고 = 불씨지기 전직 ----
+  // ---- 검사 1막 후반 (2026-12-05): 단풍 벼랑길 너머 수련터(협곡 다다음 맵)의 장일도. 목표 Lv 21 → 23, 마지막 보고 = 불씨지기 전직 ----
   {
-    // 장일도에게 말 걸면 받음 → 30초 대련 (maple_spar)
-    id: 'em3', name: '재회와 첫 대련', main: true, desc: '장일도와 대련해 30초 동안 버티자.', giver: 'jang', where: 'maple_ridge',
-    goals: [{ kind: 'flags', flags: ['em_sparred'], label: '장일도와 대련' }], reward: { exp: 3000 }, next: 'em4',
+    // 수련터 장일도에게 말 걸면 받음 → 30초 대련 (maple_spar)
+    id: 'em3', name: '재회와 첫 대련', main: true, desc: '협곡 꼭대기 너머 단풍 벼랑길을 지나 수련터에서 장일도와 대련해 30초 동안 버티자.', giver: 'jang', where: 'maple_ridge',
+    goals: [{ kind: 'flags', flags: ['em_sparred'], label: '장일도와 대련', npc: 'jang' }], reward: { exp: 2000 }, next: 'em4',
   },
   {
-    id: 'em4', name: '산에서의 며칠', main: true, desc: '수련터의 짐승들을 상대하고, 감나무 숲에서 감을 따 장일도에게 가져가자.', giver: 'jang', where: 'maple_grove',
-    goals: [{ kind: 'kill', mob: 'maple_boar', n: 15 }, { kind: 'kill', mob: 'maple_wisp', n: 15 }, { kind: 'collect', item: 'persimmon', n: 5 }],
-    reward: { exp: 4000, items: [{ id: 'dried_persimmon', n: 5 }] }, next: 'em5',
+    // 첫 번째 심부름: 호흡 다잡기 (짐승 정리, 감 따기 전)
+    id: 'em4', name: '흔들리는 숨, 다잡는 발', main: true, desc: '수련을 시작하기 전, 벼랑길과 숲의 짐승들을 몰아내며 검의 호흡을 고르자.', giver: 'jang',
+    goals: [{ kind: 'kill', mob: 'maple_boar', n: 15 }, { kind: 'kill', mob: 'maple_wisp', n: 15 }],
+    reward: { exp: 2500 }, next: 'em5',
   },
   {
-    id: 'em5', name: '불씨를 지키는 법', main: true, desc: '마지막 수련. 수련터의 떠도는 장승을 베고 장일도에게 돌아가자.', giver: 'jang', where: 'maple_ridge',
-    goals: [{ kind: 'kill', mob: 'maple_jangseung', n: 20 }], reward: { exp: 4000, job: 'ember' }, doneBanner: '불씨지기 전직',
+    // 두 번째 심부름: 감 따기 + 단풍 안개숲 안개 늑대
+    id: 'em5', name: '산에서의 나날', main: true, desc: '감나무 숲에서 감을 따고, 단풍 안개숲의 안개 늑대들을 몰아낸 뒤 장일도에게 돌아가자.', giver: 'jang',
+    goals: [{ kind: 'collect', item: 'persimmon', n: 5 }, { kind: 'kill', mob: 'maple_wolf', n: 15 }],
+    reward: { exp: 2500, items: [{ id: 'dried_persimmon', n: 5 }] }, next: 'em6',
+  },
+  {
+    // 마지막 수련 → 불씨지기 전직
+    id: 'em6', name: '불씨를 지키는 법', main: true, desc: '마지막 수련. 떠도는 장승과 깊은 골짜기의 협곡 범을 베고 장일도에게 돌아가자.', giver: 'jang',
+    goals: [{ kind: 'kill', mob: 'maple_jangseung', n: 15 }, { kind: 'kill', mob: 'maple_tiger', n: 10 }],
+    reward: { exp: 2500, job: 'ember' }, doneBanner: '불씨지기 전직',
   },
 
   // ---- 교수님 일일 퀘스트 (2026-11-21, 예전 반복 퀘스트 q1·q2 대신. 범용 하나: 아무 몬스터나. 마릿수·보상 임시) ----

@@ -736,7 +736,7 @@ const EMBER_STORY: Record<string, CutStep[]> = {
     { do: { quest: 'give', id: 'em2' } },
     { fade: 'in', time: 0.4 },
   ],
-  // 협곡 5층 명상 → 속삭임 → 음침해짐 → 끝나면 결계전 (맵이 canyon_trial 로 바뀜)
+  // 협곡 5층 명상 → 속삭임 → 음침해짐 → 끝나면 1차 결계전 (맵이 canyon_trial 로 바뀜)
   em_meditate: [
     { do: { flag: 'em_s', set: 2 } },
     { lock: true },
@@ -745,12 +745,27 @@ const EMBER_STORY: Record<string, CutStep[]> = {
     { tint: 'gloom' },
     { fx: { kind: 'wave', at: 'player' } },
     { wait: 1 },
+    { do: { flag: 'em_s', set: 3 } },
     { talk: 'em_scene' },
     { do: { flag: 'em_med', set: 1 } },
   ],
-  // [???] 30 처치 뒤: 1층에서 탈진 + 환청 → 장일도
-  em_collapse: [
+  // 1차 결계전 뒤: 짙어지는 속삭임 연출 → 검을 다시 고쳐 잡고 2차 결계전 (canyon_trial2)
+  em_whisper_raid: [
+    { lock: true },
+    { tint: 'gloom' },
+    { pose: { who: 'player', motion: 'crouch', time: 2.0 } },
+    { whisper: true },
+    { wait: 2.5 },
     { do: { flag: 'em_s', set: 4 } },
+    { talk: 'em_scene' },
+    { whisper: false },
+    { do: { quest: 'report', id: 'em2' } },
+    { do: { quest: 'give', id: 'em2b' } },
+    { go: { map: 'canyon_trial2', x: 300 } },
+  ],
+  // 2차 [???] 처치 뒤: 1층에서 탈진 + 환청 → 장일도
+  em_collapse: [
+    { do: { flag: 'em_s', set: 5 } },
     { lock: true },
     { fade: 'out', time: 0.4 },
     { go: { map: 'canyon_rest', x: 600 } },
@@ -765,7 +780,7 @@ const EMBER_STORY: Record<string, CutStep[]> = {
     { face: { who: 'player', dir: 1 } },
     { talk: 'em_scene' },
     { fade: 'out', time: 0.6 },
-    { do: { quest: 'report', id: 'em2' } },
+    { do: { quest: 'report', id: 'em2b' } },
     { fade: 'in', time: 0.6 },
   ],
   // 마지막 보고(전직) 뒤: 장일도가 떠남 → 바르크 교수가 찾아옴 → 1막 끝
@@ -773,7 +788,7 @@ const EMBER_STORY: Record<string, CutStep[]> = {
     { lock: true },
     { fade: 'out', time: 0.8 },
     { do: { flag: 'em_gone', set: 1 } },
-    { do: { flag: 'em_s', set: 5 } },
+    { do: { flag: 'em_s', set: 6 } },
     { wait: 0.8 },
     { fade: 'in', time: 0.8 },
     { walk: { who: 'npc:prof_sword', to: 'player', speed: 180 } },

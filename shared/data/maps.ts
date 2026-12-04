@@ -2,7 +2,7 @@
 // 학교에서 왼쪽으로 쭉 들어가는 구성: 학교 → 뒷숲 → 원소 슬라임 서식지 → 갈림길 → (가운데 포탈) 경비기계 A·B 지역 → 공방 입구
 import type { Element } from './elements';
 import type { MonsterId } from './monsters';
-import { EM_BARG_VISIT, EM_COLLAPSE, EM_FAREWELL, EM_MASTER, EM_MEDITATE, EM_SEALED, EM_SPAR, EM_SPAR_SECONDS, EM_START, EM_TRIAL, EM_WAVES, EM_WAVE_SIZE } from './emberStory';
+import { EM_BARG_VISIT, EM_COLLAPSE, EM_FAREWELL, EM_MASTER, EM_MEDITATE, EM_SEALED, EM_SPAR, EM_SPAR_SECONDS, EM_START, EM_TRIAL, EM_TRIAL2, EM_WAVES, EM_WAVES2, EM_WAVE_SIZE } from './emberStory';
 import { C1_RAID_DONE, C1_RAID_PENDING, MORI_ESCORT, TUT_DONE, type Cond } from './npcs';
 export const GROUND_Y = 470;
 /** 슬라임 숲 배경 (학교 뒷숲·원소 슬라임 서식지). 1672×941, 바닥 풀 윗면이 위에서 768px */
@@ -44,7 +44,7 @@ export type MapId = 'school' | 'field' | 'field2' | 'crossroad' | 'guard_a' | 'g
   | 'auditorium' | 'training_wing' | 'training_room' | 'training_joint' | 'training_joint2'
   | 'swamp' | 'mine_entry' | 'mine_mid' | 'refinery'
   | 'hideout_gate' | 'hideout' | 'hideout_back' | 'hideout_store'
-  | 'canyon' | 'canyon_trial' | 'canyon_rest' | 'maple_path' | 'maple_grove' | 'maple_ridge' | 'maple_spar' | 'maple_deep' | 'outpost' | 'outpost_scene'
+  | 'canyon' | 'canyon_trial' | 'canyon_trial2' | 'canyon_rest' | 'maple_path' | 'maple_grove' | 'maple_ridge' | 'maple_spar' | 'maple_mist' | 'maple_deep' | 'outpost' | 'outpost_scene'
   | 'sluice1' | 'sluice2' | 'reservoir' | 'reservoir_scene' | 'hideout_empty';
 
 export interface MapDef {
@@ -246,9 +246,9 @@ const CANYON_PORTALS: Portal[] = [
 ];
 /** 협곡 3곳(평소·결계전·탈진)이 같이 쓰는 모습 */
 const canyonLook = { name: '붉은 바람 협곡', width: CANYON.width, bgColor: 0x5a2c22, top: -190, bg: { img: 'canyon', groundY: 819 }, platforms: CANYON_PLATFORMS, platColor: [0x6a2a22, 0xd8744a] as [number, number] };
-/** [???] 한 웨이브: 1층~5층 높이에 고루 (y = 몸 위쪽) */
+/** [???] 한 웨이브: 1층~5층 높이에 걷는 형상 7 + 비행 형상 3 혼합 (y = 몸 위쪽) */
 const SHADE_WAVE: Spawn[] = ([[250, 390], [520, 180], [760, 400], [900, 60], [1080, 280], [1220, -40], [1400, 170], [1560, 400], [1750, 70], [1900, 280]] as const)
-  .slice(0, EM_WAVE_SIZE).map(([x, y]) => ({ x, y, mob: 'shade' }));
+  .slice(0, EM_WAVE_SIZE).map(([x, y], i) => ({ x, y, mob: i === 1 || i === 3 || i === 6 ? 'shade_fly' : 'shade' }));
 /** 단풍 벼랑길 ~ 수련터 (검사 1막 후반). 그림 없음 → 코드 임시 배경 */
 const MAPLE = { width: 1800 };
 const maple = (name: string, platforms: Platform[]) => ({
@@ -776,7 +776,7 @@ export const MAPS: Record<MapId, MapDef> = {
     allyNpcs: [{ npc: 'nox', when: { quest: 'c1q15', state: 'active' } }],
     enterScene: [{ when: { all: [{ quest: 'c1q15', state: 'active' }, { flag: 'c1_cy', lt: 1 }] }, cutscene: 'c1_canyon' }],
   },
-  // 결계전 (검사 1막): 같은 협곡, 까마귀 대신 [???] 가 3웨이브. 포탈·귀환이 막히고, 쓰러져도 이 안에서 깨어나 처음 웨이브부터
+  // 1차 결계전 (검사 1막): 같은 협곡, 까마귀 대신 [???] (걷기 7 + 비행 3) 3웨이브. 다 잡으면 속삭임 연출(em_whisper_raid) 후 2차 결계전
   canyon_trial: {
     ...canyonLook,
     portals: CANYON_PORTALS.map(({ x, to, toX, label, when }) => ({ x, to, toX, label, when, closed: EM_SEALED })),
@@ -786,7 +786,20 @@ export const MAPS: Record<MapId, MapDef> = {
     gloom: true,
     noMount: true,
     respawn: { map: 'canyon_trial', x: 300 },
-    becomes: { when: { not: { any: [EM_TRIAL, EM_COLLAPSE] } }, to: 'canyon' },
+    becomes: { when: { not: { any: [EM_TRIAL, { quest: 'em2', state: 'ready' }, EM_TRIAL2, EM_COLLAPSE] } }, to: 'canyon' },
+    enterScene: [{ when: { quest: 'em2', state: 'ready' }, cutscene: 'em_whisper_raid' }],
+  },
+  // 2차 결계전 (검사 1막): 속삭임 연출 뒤 한 번 더 유사레이드 (2웨이브) → 다 잡으면 1층 탈진 · 장일도
+  canyon_trial2: {
+    ...canyonLook,
+    portals: CANYON_PORTALS.map(({ x, to, toX, label, when }) => ({ x, to, toX, label, when, closed: EM_SEALED })),
+    npcs: [], signs: [], spawns: [],
+    waves: Array.from({ length: EM_WAVES2 }, () => SHADE_WAVE),
+    sealed: EM_SEALED,
+    gloom: true,
+    noMount: true,
+    respawn: { map: 'canyon_trial2', x: 300 },
+    becomes: { when: { not: { any: [EM_TRIAL2, EM_COLLAPSE] } }, to: 'canyon' },
     enterScene: [{ when: EM_COLLAPSE, cutscene: 'em_collapse' }],
   },
   // 탈진 장면 (1층): 몬스터 없음
@@ -798,35 +811,24 @@ export const MAPS: Record<MapId, MapDef> = {
     signs: [], spawns: [],
     enterScene: [{ when: EM_COLLAPSE, cutscene: 'em_collapse' }],
   },
-  // ---- 검사 1막 후반 (2026-12-05): 협곡 5층에서 이어지는 단풍 벼랑길 + 안쪽 필드 3개. 몬스터 Lv 20~24 (Lv 25 까지 사냥터) ----
+  // ---- 검사 1막 후반 (2026-12-05): 협곡 5층 → 단풍 벼랑길 → 수련터(장일도, 협곡 다다음 맵) → 감나무 숲 → 단풍 안개숲 → 깊은 골짜기 ----
   // 벼랑길: 단풍 멧돼지 (Lv 20)
   maple_path: {
     ...maple('단풍 벼랑길', [{ x: 300, y: 360, w: 320 }, { x: 760, y: 250, w: 300 }, { x: 1200, y: 360, w: 320 }]),
     portals: [
       { x: 70, to: 'canyon', toX: CANYON_MAPLE.x - 80, toY: CANYON_MAPLE.y, label: '붉은 바람 협곡' },
-      { x: 1730, to: 'maple_grove', toX: 140, label: '감나무 숲' },
+      { x: 1730, to: 'maple_ridge', toX: 140, label: '수련터' },
     ],
     npcs: [], signs: [],
     spawns: packs('maple_boar', 80, [[420, GROUND_Y], [900, GROUND_Y], [1360, GROUND_Y], [380, 360], [1260, 360]]),
   },
-  // 감나무 숲: 멧돼지 · 도깨비불 (Lv 20~21), 감나무 (↑ 로 땀)
-  maple_grove: {
-    ...maple('감나무 숲', [{ x: 360, y: 360, w: 280 }, { x: 800, y: 250, w: 260 }, { x: 1180, y: 360, w: 280 }]),
-    portals: [
-      { x: 70, to: 'maple_path', toX: 1650, label: '단풍 벼랑길' },
-      { x: 1730, to: 'maple_ridge', toX: 140, label: '수련터' },
-    ],
-    npcs: [], signs: [],
-    spawns: [...packs('maple_boar', 80, [[500, GROUND_Y], [1300, GROUND_Y]]), ...packs('maple_wisp', 70, [[420, 360], [860, 250], [1220, 360], [900, GROUND_Y]])],
-    gathers: [220, 700, 1060, 1500, 1610].map(x => ({ x, node: 'persimmon' })),
-  },
-  // 수련터: 도깨비불 · 떠도는 장승 (Lv 21~22). 3층 = 장일도 거점
+  // 수련터 (협곡 다다음 맵): 도깨비불 · 떠도는 장승 (Lv 21~22). 3층 = 장일도 거점
   maple_ridge: {
     ...maple('수련터', RIDGE_PLATFORMS),
     top: -90,
     portals: [
-      { x: 70, to: 'maple_grove', toX: 1650, label: '감나무 숲' },
-      { x: 1730, to: 'maple_deep', toX: 140, label: '깊은 골짜기' },
+      { x: 70, to: 'maple_path', toX: 1650, label: '단풍 벼랑길' },
+      { x: 1730, to: 'maple_grove', toX: 140, label: '감나무 숲' },
     ],
     npcs: [
       { id: 'jang', ...JANG_SEAT, when: EM_MASTER },
@@ -841,16 +843,37 @@ export const MAPS: Record<MapId, MapDef> = {
   // 대련 (수련터와 같은 자리, 발판·몬스터 없음): 장일도를 상대로 시간만 버팀. 나갔다 오면 처음부터
   maple_spar: {
     ...maple('수련터', []),
-    portals: [{ x: 70, to: 'maple_grove', toX: 1650, label: '감나무 숲' }],
+    portals: [{ x: 70, to: 'maple_path', toX: 1650, label: '단풍 벼랑길' }],
     npcs: [], signs: [], spawns: [],
     safe: false, noMount: true,
     spar: { mob: 'jang_spar', x: 1150, seconds: EM_SPAR_SECONDS, flag: 'em_sparred' },
     becomes: { when: { not: EM_SPAR }, to: 'maple_ridge', ...JANG_SEAT },
   },
+  // 감나무 숲: 멧돼지 · 도깨비불 (Lv 20~21), 감나무 (↑ 로 땀)
+  maple_grove: {
+    ...maple('감나무 숲', [{ x: 360, y: 360, w: 280 }, { x: 800, y: 250, w: 260 }, { x: 1180, y: 360, w: 280 }]),
+    portals: [
+      { x: 70, to: 'maple_ridge', toX: 1650, label: '수련터' },
+      { x: 1730, to: 'maple_mist', toX: 140, label: '단풍 안개숲' },
+    ],
+    npcs: [], signs: [],
+    spawns: [...packs('maple_boar', 80, [[500, GROUND_Y], [1300, GROUND_Y]]), ...packs('maple_wisp', 70, [[420, 360], [860, 250], [1220, 360], [900, GROUND_Y]])],
+    gathers: [220, 700, 1060, 1500, 1610].map(x => ({ x, node: 'persimmon' })),
+  },
+  // 단풍 안개숲 (신규): 도깨비불 · 안개 늑대 (Lv 21~22)
+  maple_mist: {
+    ...maple('단풍 안개숲', [{ x: 280, y: 360, w: 300 }, { x: 760, y: 250, w: 320 }, { x: 1220, y: 360, w: 300 }]),
+    portals: [
+      { x: 70, to: 'maple_grove', toX: 1650, label: '감나무 숲' },
+      { x: 1730, to: 'maple_deep', toX: 140, label: '깊은 골짜기' },
+    ],
+    npcs: [], signs: [],
+    spawns: [...packs('maple_wolf', 85, [[460, GROUND_Y], [940, GROUND_Y], [1420, GROUND_Y], [360, 360], [1280, 360]]), ...packs('maple_wisp', 70, [[820, 250]])],
+  },
   // 깊은 골짜기: 협곡 범 · 야차 (Lv 23~24)
   maple_deep: {
     ...maple('깊은 골짜기', [{ x: 340, y: 360, w: 320 }, { x: 760, y: 250, w: 300 }, { x: 1200, y: 360, w: 320 }]),
-    portals: [{ x: 70, to: 'maple_ridge', toX: 1650, label: '수련터' }],
+    portals: [{ x: 70, to: 'maple_mist', toX: 1650, label: '단풍 안개숲' }],
     npcs: [], signs: [],
     spawns: [...packs('maple_tiger', 100, [[500, GROUND_Y], [1020, GROUND_Y], [1460, GROUND_Y]]), ...packs('maple_yacha', 80, [[380, 360], [800, 250], [1240, 360]])],
   },
