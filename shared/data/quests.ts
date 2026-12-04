@@ -39,6 +39,8 @@ export interface QuestReward {
   exp?: number | ((level: number) => number);
   gold?: number;
   items?: { id: string; n: number }[];
+  /** 1차 전직 완료 (job.ts) */
+  job?: 'ember';
 }
 
 export interface QuestDef {
@@ -373,6 +375,37 @@ export const QUESTS: QuestDef[] = [
     readyScene: { map: 'school_hall', x: 640, cutscene: 'c1_hall' },
   },
 
+  // ---- 검사 1라인 개인 스토리 1막 전반 (2026-12-05, document/scenario/전직_1막_검사_초안.md). 목표 Lv 20 → 21 ----
+  {
+    // 시작: 학교에 들어오면 컷신 em_start (휴교 공지 · 고향 편지) → 개인 훈련장에서 바르크 교수 (em_barg)
+    id: 'em1', name: '고향에서 온 편지', main: true, desc: '손이 다시 떨린다. 학교 훈련장에서 검을 잡아 보자.', giver: 'self', where: 'training',
+    goals: [{ kind: 'visit', map: 'training' }], reward: { exp: 1000 },
+    readyScene: { map: 'training', x: 450, cutscene: 'em_barg' },
+  },
+  {
+    // 협곡 5층 명상 → 결계전 [???] 30 → 1층 탈진 · 장일도 (em_collapse 가 보고)
+    id: 'em2', name: '붉은 바람 협곡의 명상', main: true, desc: '바르크 교수가 알려 준 붉은 바람 협곡 꼭대기에서 마음을 가라앉히자.', giver: 'self', where: 'canyon',
+    goals: [{ kind: 'flags', flags: ['em_med'], label: '협곡 꼭대기에서 명상' }, { kind: 'kill', mob: 'shade', n: 30 }],
+    reward: { exp: 4000 },
+    readyScene: { map: 'canyon_rest', x: 600, cutscene: 'em_collapse' },
+  },
+
+  // ---- 검사 1막 후반 (2026-12-05): 단풍 벼랑길 수련터의 장일도. 목표 Lv 21 → 23, 마지막 보고 = 불씨지기 전직 ----
+  {
+    // 장일도에게 말 걸면 받음 → 30초 대련 (maple_spar)
+    id: 'em3', name: '재회와 첫 대련', main: true, desc: '장일도와 대련해 30초 동안 버티자.', giver: 'jang', where: 'maple_ridge',
+    goals: [{ kind: 'flags', flags: ['em_sparred'], label: '장일도와 대련' }], reward: { exp: 3000 }, next: 'em4',
+  },
+  {
+    id: 'em4', name: '산에서의 며칠', main: true, desc: '수련터의 짐승들을 상대하고, 감나무 숲에서 감을 따 장일도에게 가져가자.', giver: 'jang', where: 'maple_grove',
+    goals: [{ kind: 'kill', mob: 'maple_boar', n: 15 }, { kind: 'kill', mob: 'maple_wisp', n: 15 }, { kind: 'collect', item: 'persimmon', n: 5 }],
+    reward: { exp: 4000, items: [{ id: 'dried_persimmon', n: 5 }] }, next: 'em5',
+  },
+  {
+    id: 'em5', name: '불씨를 지키는 법', main: true, desc: '마지막 수련. 수련터의 떠도는 장승을 베고 장일도에게 돌아가자.', giver: 'jang', where: 'maple_ridge',
+    goals: [{ kind: 'kill', mob: 'maple_jangseung', n: 20 }], reward: { exp: 4000, job: 'ember' }, doneBanner: '불씨지기 전직',
+  },
+
   // ---- 교수님 일일 퀘스트 (2026-11-21, 예전 반복 퀘스트 q1·q2 대신. 범용 하나: 아무 몬스터나. 마릿수·보상 임시) ----
   {
     id: 'd_hunt', name: '오늘의 사냥', desc: '아무 몬스터나 50마리 처치', giver: 'prof', daily: true, minLevel: 1,
@@ -417,6 +450,7 @@ export const QUEST_CHAPTERS: { id: string; name: string; prefix: string }[] = [
   { id: 'legacy', name: '마법공학의 유산', prefix: 'mg' },
   { id: 'birthday', name: '영주님의 생일잔치', prefix: 'bd' },
   { id: 'crow1', name: '까마귀의 둥지', prefix: 'c1' },
+  { id: 'ember1', name: '흔들리는 검', prefix: 'em' },
 ];
 /** 퀘스트가 속한 챕터 (없으면 null = 따로 보임) */
 export const questChapter = (q: { id: string }) => QUEST_CHAPTERS.find(c => q.id.startsWith(c.prefix)) ?? null;

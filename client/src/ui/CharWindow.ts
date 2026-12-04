@@ -6,7 +6,8 @@ import { SUB, SUB_STATS, SUB_STAT_IDS, subCost } from '@shared/data/substats';
 import { achievementDef } from '@shared/data/achievements';
 import { subPoints, subStep, subUnlocked } from '@shared/rules/substats';
 import { equipBonus } from '@shared/rules/inventory';
-import { advanceLine } from '@shared/rules/advance';
+import { EMBER } from '@shared/data/job';
+import { isEmber } from '@shared/rules/job';
 import type { ActionResult } from '@shared/rules/progress';
 import { deriveStats, type DerivedStats } from '@shared/sim/save';
 import type { Session } from '../session/LocalSession';
@@ -34,7 +35,7 @@ export class CharWindow extends PanelWindow {
 
   protected signature() {
     const s = this.session.save, st = this.session.me()?.stats;
-    return JSON.stringify([s.name, s.cls, s.level, s.exp, s.kills, s.title, s.stats, s.statPts, s.sub, s.equip, s.bag.filter(e => e?.uid !== undefined && Object.values(s.equip).includes(e.uid)), s.growth, st]);
+    return JSON.stringify([s.name, s.cls, s.level, s.exp, s.kills, s.title, s.stats, s.statPts, s.sub, s.equip, s.bag.filter(e => e?.uid !== undefined && Object.values(s.equip).includes(e.uid)), isEmber(s), st]);
   }
 
   protected render() {
@@ -50,8 +51,7 @@ export class CharWindow extends PanelWindow {
     sprite.style.backgroundImage = [walkArm, walkHead, walkBody].map(u => `url("${u}")`).join(', ');
     fig.append(sprite, el('span', 'stamp', DEPT[s.cls]));
     col.append(fig, el('div', 'cw-name', esc(s.name)));
-    const adv = advanceLine(s);
-    col.appendChild(el('div', 'cw-job', `Lv ${s.level} · ${CLASSES[s.cls].name}${adv ? ` · ${esc(adv.name)}` : ''}`));
+    col.appendChild(el('div', 'cw-job', `Lv ${s.level} · ${CLASSES[s.cls].name}${isEmber(s) ? ` · ${esc(EMBER.name)}` : ''}`));
     const need = expNeed(s.level), rate = need > 0 && Number.isFinite(need) ? Math.min(1, s.exp / need) : 1;
     const exp = el('div', 'cw-exp', `<span>EXP</span><span>${(rate * 100).toFixed(2)}%</span>`);
     exp.title = `${s.exp} / ${need}`;

@@ -38,7 +38,8 @@ export class ItemTip {
       // 장비는 이름을 등급 색으로
       const g = itemGrade(d);
       const name = `${e?.enh ? `+${e.enh} ` : ''}${d.name}`;
-      let body = `<span>${esc(itemDesc(id, d.desc, ItemTip.level()))}</span>`;
+      const desc = itemDesc(id, d.desc, ItemTip.level());
+      let body = (d.food ? '<span>요리</span>' : '') + (desc ? `<span>${esc(desc)}</span>` : '');
       // 도구: 내구도 (파괴되면 빨간 글씨)
       if (e && d.kind === 'tool') body = (e.broken ? '<span class="tip-broken">파괴됨</span>' : '') + body + `<span>내구도 ${e.dur ?? 0} / ${d.dur ?? 0}</span>`;
       if (e && d.kind === 'equip') {

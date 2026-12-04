@@ -37,6 +37,13 @@ html, body {
 #game canvas { display: block; }
 
 /* ===== HUD 공통 ===== */
+/* 탈진 환청 글 (검사 1막): HUD(5)·창보다 아래 */
+.whispers { position: fixed; inset: 0; z-index: 4; pointer-events: none; overflow: hidden; }
+.whispers span { position: absolute; transform: translateX(-50%); white-space: nowrap; opacity: 0; filter: blur(.7px); animation: whisper ease-in-out forwards; text-shadow: 0 0 8px #000, 0 0 3px #000; }
+.whispers .demon { color: #c9a0ff; letter-spacing: .12em; }
+.whispers .family { color: #f6ead2; }
+@keyframes whisper { 0% { opacity: 0; } 35% { opacity: .62; } 65% { opacity: .5; } 100% { opacity: 0; } }
+
 #hud { position: fixed; left: var(--gx); top: var(--gy); width: var(--gw); height: var(--gh); pointer-events: none; z-index: 5; font-size: max(13px, 18 * var(--u)); }
 /* 모바일: HUD·창 자리 = 보이는 창 전체 (JS 가 잰 값이 아니라 브라우저 단위로 바로) */
 html.mobile { --gx: 0px; --gy: 0px; --gw: 100vw; --gh: 100vh; }
@@ -899,25 +906,39 @@ div.qw-label { display: block; margin-top: calc(4 * var(--s)); }
 .shell-table.pick .shell-cup { cursor: pointer; }
 .shell-table.pick .shell-cup:hover { filter: brightness(1.2); }
 
-/* ===== 성장 창 (메뉴 → 성장, 전직 뒤 노력형 스펙업): 왼쪽 그림, 오른쪽 단계·노력치 ===== */
+/* ===== 내면의 씨앗 ===== */
 .groww .pw-body { height: calc(200 * var(--s)); padding: calc(6 * var(--s)); gap: calc(6 * var(--s)); }
 .gw-view {
+  position: relative;
   width: calc(230 * var(--s)); flex: none; box-sizing: border-box; overflow: hidden;
-  background: #2a2420; border: calc(1 * var(--s)) solid var(--c-latte); border-radius: calc(4 * var(--s));
+  background: radial-gradient(ellipse at 50% 64%, #83401d, #2a201d 65%);
+  border: calc(1 * var(--s)) solid var(--c-latte); border-radius: calc(4 * var(--s));
 }
-.gw-art { width: 100%; height: 100%; display: block; }
+.gw-petal, .gw-seed { position: absolute; left: 50%; top: 64%; }
+.gw-petal {
+  width: calc(28 * var(--s)); height: calc(73 * var(--s));
+  border-radius: 85% 12% 68% 30%;
+  background: linear-gradient(25deg, #ffc869, #f6852e 48%, #ad361d);
+  box-shadow: 0 0 calc(15 * var(--s)) #f58546a0;
+  transform-origin: 50% 96%;
+  transform: translate(-50%, -96%) rotate(var(--angle));
+  animation: gw-bloom 850ms ease-out both;
+}
+.gw-seed {
+  width: calc(21 * var(--s)); height: calc(29 * var(--s)); border-radius: 50%;
+  transform: translate(-50%, -50%) rotate(14deg);
+  background: radial-gradient(ellipse at 36% 30%, #fff5a3, #f78230 38%, #61251e 70%);
+  box-shadow: 0 0 calc(18 * var(--s)) #ffad4d;
+}
+@keyframes gw-bloom {
+  from { opacity: 0; transform: translate(-50%, -96%) rotate(0) scale(.15); }
+}
+@media (prefers-reduced-motion: reduce) { .gw-petal { animation: none; } }
 .gw-side {
   width: calc(150 * var(--s)); flex: none; display: flex; flex-direction: column; gap: calc(4 * var(--s)); box-sizing: border-box;
   padding: calc(8 * var(--s)); background: var(--c-paper); border: calc(1 * var(--s)) solid var(--c-latte); border-radius: calc(4 * var(--s));
   font-size: max(10px, 12 * var(--s)); color: var(--c-brown);
 }
-.gw-row { display: flex; justify-content: space-between; }
-.gw-sep { border-top: calc(1 * var(--s)) solid var(--c-latte); margin: calc(2 * var(--s)) 0; }
-.gw-btn {
-  margin-top: auto; height: calc(30 * var(--s)); font: inherit; font-weight: 700; cursor: pointer;
-  background: var(--c-mint); color: var(--c-brown); border: calc(1 * var(--s)) solid var(--c-brown); border-radius: calc(4 * var(--s));
-}
-.gw-btn:disabled { opacity: .45; cursor: default; }
 
 /* ===== 시스템 로그 (오른쪽 아래: 경험치·골드·아이템 획득 등, 2026-12-01) ===== */
 .syslog {

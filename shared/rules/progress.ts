@@ -1,12 +1,11 @@
 // 메뉴에서 하는 행동들 (상점, 퀘스트, 수업, 스킬 배우기, 능력치).
 // 화면은 SaveData 를 직접 고치지 않고 이 행동을 요청한다 → 나중에 서버가 같은 함수로 검사·처리.
-import { ADVANCE } from '../data/advance';
 import { CLASSES, SKILLS, SLOT_KEYS, MAX_SKILL_LEVEL, classActiveIds, classSkillIds, unlockLevel, expNeed, MAX_LEVEL, type SlotKey, type StatId } from '../data/classes';
 import type { Element } from '../data/elements';
 import { EMBER, isJobSkill } from '../data/job';
-import { completeEmber, isEmber, undoEmber } from './job';
+import { completeEmber, isEmber, refundIlseom, undoEmber } from './job';
 import { COIN_SHOP, NPC_SHOPS, EQUIP_SLOTS, ITEMS, SHOP_ITEMS, itemDef, type EquipSlot, type ItemDef, type ItemId } from '../data/items';
-import { BAG_FULL, hasWeapon, heldTool, addItem, canAdd, countItem, depositItem, equipTo, lookTo, unlook, moveItem, removeItem, sellItem, sortBag, toggleEquip, unequip, withdrawItem } from './inventory';
+import { BAG_FULL, hasWeapon, heldTool, addItem, canAdd, countItem, depositItem, equipTo, lookTo, unlook, moveItem, removeItem, sellItem, sortBag, takeBagEntry, toggleEquip, unequip, withdrawItem } from './inventory';
 import { setTitle } from './achievements';
 import { craftCollect, craftOrder } from './craft';
 import { alchemyCollect, alchemyOrder } from './alchemy';
@@ -22,7 +21,6 @@ import type { SaveData } from '../sim/save';
 import { isEyeColor, isFace } from '../data/looks';
 import type { SubStatId } from '../data/substats';
 import { subUp } from './substats';
-import { growUp } from './growth';
 import { MOUNTS, MOUNT_SHOP } from '../data/mounts';
 
 export type MenuAction =
@@ -38,11 +36,10 @@ export type MenuAction =
   | { type: 'stat'; stat: StatId }
   /** 부스탯 1단계 올리기 */
   | { type: 'subStat'; stat: SubStatId }
-  /** 전직 뒤 노력형 스펙업: 노력치를 써서 한 단계 올리기 */
-  | { type: 'grow' }
   /** 레이싱 걸에게 탈것 사기 (한 번만) */
   | { type: 'mountBuy'; mount: string }
   | { type: 'useReset' }
+  | { type: 'eat'; index: number; item: string }
   /** 스킬 포인트로 배운 스킬 레벨 +1 */
   | { type: 'skillUp'; skill: string }
   /** 스킬 키 등록: 스킬 창에서 끌어다 놓기 (다른 키에 있던 같은 스킬은 빠짐, 그 키에 있던 스킬은 밀려남) */
@@ -87,7 +84,7 @@ export type MenuAction =
   | { type: 'smithRepair'; uid: number }
   | { type: 'smithReroll'; uid: number }
   | { type: 'smithOptUp'; uid: number; slot: number }
-  | { type: 'debug'; what: 'nextPhase' | 'levelUp' | 'gold' | 'resetStory' | 'devRing' | 'skipBirthdayStart' | 'skipBirthdayDone' | 'skipChapter1' | 'growthPts' | 'advLine' | 'jobEmber' };
+  | { type: 'debug'; what: 'nextPhase' | 'levelUp' | 'gold' | 'resetStory' | 'devRing' | 'skipBirthdayStart' | 'skipBirthdayDone' | 'skipChapter1' | 'jobEmber' };
 
 /** 보스전 중이라 막혔을 때 시스템 로그에 남기는 말 */
 export const BOSS_LOCKED_MSG = '보스전 중에는 변경할 수 없어';
@@ -280,6 +277,7 @@ export function applyAction(s: SaveData, a: MenuAction, nowMs: number, rng: () =
       if (sk.elements.length ? !a.element || !sk.elements.includes(a.element) : a.element !== null) return fail('원소를 골라줘');
       s.learned[a.skill] = a.element;
       s.skillLevels[a.skill] ??= 1;
+      if (a.skill === 'ember_slash') refundIlseom(s);
       // 힌트 스킬: 비어 있는 첫 키에 등록 (기본 스킬은 처음부터 Z A S D 에 있음)
       if (i < 0 && !sk.passive && !skillKeyOf(s, a.skill)) {
         const k = SLOT_KEYS.find(k => !s.skillKeys[k]);
@@ -339,10 +337,6 @@ export function applyAction(s: SaveData, a: MenuAction, nowMs: number, rng: () =
       const why = subUp(s, a.stat);
       return why ? fail(why) : { ok: true, statsChanged: true };
     }
-    case 'grow': {
-      const why = growUp(s);
-      return why ? fail(why) : { ok: true, statsChanged: true };
-    }
     case 'mountBuy': {
       const m = MOUNT_SHOP.includes(a.mount) ? MOUNTS[a.mount] : undefined;
       if (!m) return fail('살 수 없는 탈것이야');
@@ -352,6 +346,10 @@ export function applyAction(s: SaveData, a: MenuAction, nowMs: number, rng: () =
       s.mounts.push(a.mount);
       s.mountPick ??= a.mount;
       return { ok: true, banner: `${m.name} 구매` };
+    }
+    case 'eat': {
+      if (s.bag[a.index]?.id !== a.item || !itemDef(a.item)?.food || !takeBagEntry(s, a.index, 1)) return fail('먹을 수 없는 물건이야');
+      return { ok: true };
     }
     case 'useReset': {
       if (!removeItem(s, 'reset')) return fail('초기화 주문서가 없어');
@@ -450,12 +448,10 @@ export function applyAction(s: SaveData, a: MenuAction, nowMs: number, rng: () =
       if (a.what === 'nextPhase') { s.timeOffset += timeInfo(nowMs).remain + 50; return { ok: true }; }
       if (a.what === 'devRing') return addItem(s, 'dev_ring') ? { ok: true, msg: '개발자의 반지' } : fail(BAG_FULL);
       if (a.what === 'gold') { s.gold += 1000; return { ok: true, msg: '+1000 G' }; }
-      if (a.what === 'advLine') { s.flags[ADVANCE.flag] = (s.flags[ADVANCE.flag] ?? 0) % 3 + 1; return { ok: true, msg: `전직 갈래 ${s.flags[ADVANCE.flag]}` }; }
       if (a.what === 'jobEmber') {
         if (isEmber(s)) { undoEmber(s); return { ok: true, msg: '불씨지기 해제', statsChanged: true }; }
         return completeEmber(s) ? { ok: true, msg: '불씨지기 전직', statsChanged: true } : fail('검사만 가능');
       }
-      if (a.what === 'growthPts') { s.growth.pts += 1000; return { ok: true, msg: '노력치 +1000' }; }
       // 최대 레벨을 넘어서도 올라감 (테스트용, 스탯 포인트 정상 지급)
       if (s.level >= MAX_LEVEL) { s.level++; s.exp = 0; s.statPts += 3; return { ok: true, banner: `레벨 업 Lv ${s.level}`, statsChanged: true, fullHeal: true }; }
       return gainExp(s, expNeed(s.level) - s.exp);

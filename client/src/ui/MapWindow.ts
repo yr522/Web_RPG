@@ -47,22 +47,26 @@ export class MapWindow extends PanelWindow {
     const taken = new Map<string, number[]>();
     for (const ex of exits) {
       const n = pos.get(ex.from)!, dest = findMapNode(ex.to)!;
+      const label = `${MAPS[dest.node.id].name} ▸`;
+      const labelWidth = Math.max(124, label.length * 15 + 16);
+      const margin = labelWidth / 2 + 8;
+      const distance = Math.max(100, labelWidth / 2 + 28);
       // 이웃 점·먼저 낸 문과 가장 안 겹치는 방향 (16방향 중). 화면 안에 들어오는 쪽만
       const used = [...edges.filter(e => e.includes(n.id)).map(e => { const m = pos.get(e[0] === n.id ? e[1] : e[0])!; return Math.atan2(m.y - n.y, m.x - n.x); }), ...(taken.get(ex.from) ?? [])];
       let ang = 0, best = -1;
       for (let i = 0; i < 16; i++) {
         const t = (i / 16) * Math.PI * 2 - Math.PI / 2;
-        const px = n.x + Math.cos(t) * 100, py = n.y + Math.sin(t) * 100;
-        if (px < 70 || px > MAP_W - 70 || py < 30 || py > MAP_H - 30) continue;
+        const px = n.x + Math.cos(t) * distance, py = n.y + Math.sin(t) * distance;
+        if (px < margin || px > MAP_W - margin || py < 30 || py > MAP_H - 30) continue;
         const sc = Math.min(Math.PI, ...used.map(u => Math.abs(Math.atan2(Math.sin(t - u), Math.cos(t - u)))));
         if (sc > best) { best = sc; ang = t; }
       }
       taken.set(ex.from, [...(taken.get(ex.from) ?? []), ang]);
       const dx = Math.cos(ang), dy = Math.sin(ang);
-      const ex2 = Math.max(70, Math.min(MAP_W - 70, n.x + dx * 100)), ey2 = Math.max(30, Math.min(MAP_H - 30, n.y + dy * 100));
+      const ex2 = Math.max(margin, Math.min(MAP_W - margin, n.x + dx * distance)), ey2 = Math.max(30, Math.min(MAP_H - 30, n.y + dy * distance));
       g += `<line class="wm-exit" x1="${n.x}" y1="${n.y}" x2="${ex2}" y2="${ey2}"/>`
         + `<g class="wm-go" data-region="${dest.region.id}"><title>${esc(dest.region.name)}</title>`
-        + `<rect x="${ex2 - 62}" y="${ey2 - 15}" width="124" height="30" rx="8"/><text x="${ex2}" y="${ey2 + 6}" text-anchor="middle">${esc(MAPS[dest.node.id].name)} ▸</text></g>`;
+        + `<rect x="${ex2 - labelWidth / 2}" y="${ey2 - 15}" width="${labelWidth}" height="30" rx="8"/><text x="${ex2}" y="${ey2 + 6}" text-anchor="middle">${esc(label)}</text></g>`;
     }
     for (const n of region.nodes) {
       const me = here?.node.id === n.id;

@@ -3,7 +3,7 @@ import { curveAtkBonus, hpScale } from '../data/curve';
 import { CLASSES, INT_REGEN, PASSIVE, classActiveIds, CREATE_STAT_POINTS, DEFAULT_NAME, NAME_MAX, SLOT_KEYS, START_STAT, type ClassId, type SlotKey, type StatId } from '../data/classes';
 import type { Element } from '../data/elements';
 import { EMBER } from '../data/job';
-import { isEmber } from '../rules/job';
+import { isEmber, refundIlseom } from '../rules/job';
 import type { MapId } from '../data/maps';
 import { START_ITEMS, START_LOOKS, START_WEAPON, canWear, itemDef, lookFits, type EquipSlot } from '../data/items';
 import { questDef } from '../data/quests';
@@ -12,7 +12,6 @@ import { alchemyRecipe } from '../data/alchemy';
 import type { QuestSave } from '../rules/quests';
 import { SUB, SUB_STATS, type SubStatId } from '../data/substats';
 import { MOUNTS } from '../data/mounts';
-import { growthBonus } from '../rules/growth';
 import { addItem, emptyBag, emptyStorage, equipBonus, migrateBag, totalStats, type Bag } from '../rules/inventory';
 
 export type Gender = 'M' | 'F';
@@ -32,8 +31,6 @@ export interface SaveData {
   statPts: number;
   /** 부스탯 단계 (안 올린 건 없음, 포인트는 레벨로 계산 rules/substats.ts) */
   sub: Partial<Record<SubStatId, number>>;
-  /** 전직 뒤 노력형 스펙업: 쌓인 노력치 · 올린 단계 (data/growth.ts) */
-  growth: { pts: number; stage: number };
   /** 산 탈것 (mounts.ts id) */
   mounts: string[];
   /** 지금 타고 있는 탈것 (null = 안 탐). 맵을 옮겨도 그대로 */
@@ -103,7 +100,7 @@ export function defaultSkillKeys(cls: ClassId): Partial<Record<SlotKey, string>>
 export function newSave(name: string, cls: ClassId, gender: Gender): SaveData {
   const s: SaveData = {
     version: SAVE_VERSION, name, cls, gender, level: 1, exp: 0, gold: 0,
-    stats: { str: START_STAT, dex: START_STAT, int: START_STAT }, statPts: 0, sub: {}, growth: { pts: 0, stage: 0 }, mounts: [], riding: null, mountPick: null,
+    stats: { str: START_STAT, dex: START_STAT, int: START_STAT }, statPts: 0, sub: {}, mounts: [], riding: null, mountPick: null,
     learned: {}, skillLevels: {}, skillPts: 0, skillKeys: defaultSkillKeys(cls),
     bag: emptyBag(), equip: {}, looks: {}, nextUid: 1,
     // 2026-11-25: 새 캐릭터는 학교 홀에서 시작 (튜토리얼 입학식)
@@ -180,12 +177,15 @@ export function normalizeSave(raw: SaveData): SaveData {
   for (let v = old.version ?? 1; v < SAVE_VERSION; v++) MIGRATIONS[v]?.(old);
   const s = old as unknown as SaveData;
   const d = newSave(s.name, s.cls, s.gender);
-  const out: SaveData = { ...d, ...s, version: SAVE_VERSION, stats: { ...d.stats, ...s.stats }, sub: { ...s.sub }, growth: { ...d.growth, ...s.growth }, mounts: [...(s.mounts ?? [])], equip: { ...s.equip }, looks: { ...s.looks }, skillKeys: { ...(s.skillKeys ?? d.skillKeys) }, quests: { ...s.quests }, questPins: [...(s.questPins ?? [])] };
+  const out: SaveData = { ...d, ...s, version: SAVE_VERSION, stats: { ...d.stats, ...s.stats }, sub: { ...s.sub }, mounts: [...(s.mounts ?? [])], equip: { ...s.equip }, looks: { ...s.looks }, skillKeys: { ...(s.skillKeys ?? d.skillKeys) }, quests: { ...s.quests }, questPins: [...(s.questPins ?? [])] };
   // 예전 소지품 { hp, mp, reset } → 가방, 예전 가방·장비 형태 → 지금 형태
   const inv = (s as unknown as { inventory?: Record<string, number> }).inventory;
   if (!s.bag) out.bag = inv ? [] : d.bag;
   migrateBag(out, inv);
   delete (out as unknown as { inventory?: unknown }).inventory;
+  // 없앤 것: 전직 성장 노력치, 예전 Lv 15 전직 갈래 플래그 (2026-12-05)
+  delete (out as unknown as { growth?: unknown }).growth;
+  if (out.flags?.adv_line !== undefined) { out.flags = { ...out.flags }; delete out.flags.adv_line; }
   cleanSave(out);
   return out;
 }
@@ -202,6 +202,8 @@ function cleanSave(s: SaveData) {
   // 다른 직업 스킬·없는 스킬이 키에 있으면 빼기
   const usable = [...classActiveIds(s.cls), ...(s.cls === 'warrior' ? EMBER.skills.filter(id => id !== 'ember_slash') : [])];
   for (const [k, id] of Object.entries(s.skillKeys) as [SlotKey, string][]) if (!usable.includes(id)) delete s.skillKeys[k];
+  // 이미 불씨베기를 배운 저장: 일섬 SP 돌려주기
+  refundIlseom(s);
   // Z 는 기본 공격 자리로 고정 (2026-11-22): 첫 직업 스킬은 Z 에만
   const first = CLASSES[s.cls].skills[0];
   for (const k of SLOT_KEYS) if (k !== 'Z' && s.skillKeys[k] === first) delete s.skillKeys[k];
@@ -251,20 +253,18 @@ export interface DerivedStats {
 export function deriveStats(s: SaveData): DerivedStats {
   const c = CLASSES[s.cls], st = totalStats(s), gear = equipBonus(s);
   const sub = (id: SubStatId) => (s.sub?.[id] ?? 0) * SUB_STATS[id].per;
-  // 전직 뒤 노력형 스펙업
-  const gr = growthBonus(s);
   const lvAtk = curveAtkBonus(s.level);
   // 전직 공격력 도약 (합계에 곱함)
   const job = isEmber(s) ? 1 + EMBER.atk : 1;
   return {
-    maxHp: Math.round((c.hp + (s.level - 1) * 8 + (st.str - 5) * 6) * hpScale(s.level) + gear.hp + gr.hp),
-    maxMp: Math.round((c.mp + (s.level - 1) * 5) * (1 + PASSIVE.maxmp.pct * plv(s, 'maxmp')) + gear.mp + gr.mp),
+    maxHp: Math.round((c.hp + (s.level - 1) * 8 + (st.str - 5) * 6) * hpScale(s.level) + gear.hp),
+    maxMp: Math.round((c.mp + (s.level - 1) * 5) * (1 + PASSIVE.maxmp.pct * plv(s, 'maxmp')) + gear.mp),
     regen: c.regen * (1 + (st.int - 5) * INT_REGEN),
     speed: Math.min(420, 260 + (st.dex - 5) * 6) * (1 + gear.speed / 100),
-    atk: (20 + (st[c.main] - 5) * 1.6 + gear.atk + gr.atk + lvAtk) * job,
-    punchAtk: (20 + (st.str - 5) * 1.6 + gear.atk + gr.atk + lvAtk) * job,
+    atk: (20 + (st[c.main] - 5) * 1.6 + gear.atk + lvAtk) * job,
+    punchAtk: (20 + (st.str - 5) * 1.6 + gear.atk + lvAtk) * job,
     def: gear.def,
-    crit: (gear.crit + gr.crit) / 100 + sub('precision'),
+    crit: gear.crit / 100 + sub('precision'),
     mpCost: Math.min(0.5, gear.mpCost / 100),
     hpRegen: gear.hpRegen,
     boss: gear.boss / 100,

@@ -7,14 +7,15 @@ import { loadSharedStorage, saveSharedStorage } from '@shared/store/Store';
 // 화면은 Session 인터페이스만 보고, 시뮬레이션이 어디서 돌아가는지 모른다.
 import { World, TICK, type PlayerState } from '@shared/sim/World';
 import type { Command, EntityId, GameEvent } from '@shared/sim/types';
-import type { SaveData } from '@shared/sim/save';
+import { normalizeSave, type SaveData } from '@shared/sim/save';
 import type { Store } from '@shared/store/Store';
 import type { MapId } from '@shared/data/maps';
 import type { Element } from '@shared/data/elements';
 import type { EliteAffix, MonsterId } from '@shared/data/monsters';
 import { applyAction, BOSS_LOCKED, BOSS_LOCKED_MSG, type ActionResult, type MenuAction } from '@shared/rules/progress';
 import { autoReport, isAuto, lockedPhase, newlyReady, questReadyText } from '@shared/rules/quests';
-import { MAPS } from '@shared/data/maps';
+import { JANG_SEAT, MAPS } from '@shared/data/maps';
+import { EM_FAREWELL } from '@shared/data/emberStory';
 import { checkCond } from '@shared/rules/story';
 import { morningOf, nightOf, timeInfo } from '@shared/sim/clock';
 import { BOSSES, bossDef, roomDifficulty, type Difficulty } from '@shared/data/bosses';
@@ -86,11 +87,12 @@ export class LocalSession implements Session {
     // 보스 방은 다시 들어갈 때 맵의 enterScene 이 처리
     const c = save.cutscene;
     if (c && CUTSCENES[c.id] && MAPS[c.map] && !BOSSES.some(b => b.room === c.map)) {
-      Object.assign(save, JSON.parse(c.before) as SaveData);
+      Object.assign(save, normalizeSave(JSON.parse(c.before) as SaveData));
       this.enter(c.map, c.x, undefined, c.y);
     } else {
       delete save.cutscene;
       if (r) this.enter(r.map, r.x, undefined, r.y);
+      else if (save.map === 'maple_ridge' && checkCond(save, EM_FAREWELL)) this.enter(save.map, JANG_SEAT.x, undefined, JANG_SEAT.y);
       else this.enter(save.map, 600);
     }
   }
@@ -138,7 +140,7 @@ export class LocalSession implements Session {
     if (!b || !checkCond(this.save, b.when)) return;
     const me = this.me();
     this.pending.push(...this.world.takeEvents());
-    this.enter(b.to, me.x, { hp: me.hp, mp: me.mp }, me.y + me.h);
+    this.enter(b.to, b.x ?? me.x, { hp: me.hp, mp: me.mp }, b.y ?? me.y + me.h);
     this.pending.push({ type: 'mapEnter', playerId: this.playerId, map: b.to });
   }
 
@@ -240,9 +242,16 @@ export class LocalSession implements Session {
     return ok;
   }
 
+  /** 결계 안이면 안내를 띄우고 true (귀환·보스 이동 막기) */
+  private sealed() {
+    const text = this.world.map.sealed;
+    if (text) this.pushLogs({ ok: false, logs: [{ text }] });
+    return !!text;
+  }
+
   /** 학교로 돌아가기 */
   returnHome(): boolean {
-    if (this.cinematic || this.world.mapId === 'school') return false;
+    if (this.cinematic || this.sealed() || this.world.mapId === 'school') return false;
     const { hp, mp } = this.me();
     this.enter('school', 600, { hp, mp });
     this.pending.push({ type: 'mapEnter', playerId: this.playerId, map: 'school' });
@@ -251,7 +260,7 @@ export class LocalSession implements Session {
 
   warpBoss(id: string): boolean {
     const b = bossDef(id);
-    if (this.cinematic || !b || !checkCond(this.save, b.unlock)) return false;
+    if (this.cinematic || this.sealed() || !b || !checkCond(this.save, b.unlock)) return false;
     this.takePortal(b.gate.map, b.gate.x);
     return true;
   }
@@ -259,7 +268,7 @@ export class LocalSession implements Session {
   enterBoss(id: string, difficulty: Difficulty): boolean {
     const b = bossDef(id);
     const need = b?.open[difficulty];
-    if (this.cinematic || !b || (need && !checkCond(this.save, need))) return false;
+    if (this.cinematic || this.sealed() || !b || (need && !checkCond(this.save, need))) return false;
     const { hp, mp } = this.me();
     this.enter(b.room, b.roomX, { hp, mp }, undefined, difficulty);
     this.pending.push({ type: 'mapEnter', playerId: this.playerId, map: b.room });

@@ -35,6 +35,8 @@
 //
 // 2026-12-01 메인스토리 1장 중부에서 추가:
 //   { game: { kind: 'shell', flag } }      미니게임 (shell = 야바위, minigames.ts). 끝나면 플래그 = 1 (이김) / 2 (짐)
+//   { whisper: true }                      탈진 환청 글 켜기 / 끄기 (emberStory.ts 의 WHISPERS). 컷신이 끝나면 자동으로 꺼짐
+//   { tint: 'gloom' }                      음침하게 어둡게 (검사 1막)
 //   fx kind: rift 차원 균열 · wave 검은 파동 · shot 위(at)에서 날아와 땅(to)에 꽂히는 화살 · firework 하늘의 불꽃 (y = 터지는 높이, 색은 자리마다 불·물·바람)
 //   { tint: 'night' }                    화면을 밤처럼 어둡게 (엔딩 잔치)
 
@@ -62,7 +64,8 @@ export type CutStep = (
   | { place: { who: Who; x: CutX; face?: 1 | -1 } }
   | { fade: 'out' | 'in'; time?: number }
   | { notice: string }
-  | { tint: 'sunset' | 'night' | null }
+  | { tint: 'sunset' | 'night' | 'gloom' | null }
+  | { whisper: boolean }
   | { fx: { kind: FxKind; at: CutX; to?: CutX; y?: number } }
   | { remove: Who }
   | { fight: { who: Who; tag?: string } }
@@ -711,10 +714,81 @@ const MORI: Record<string, CutStep[]> = {
   ],
 };
 
+// ---- 검사 1라인 개인 스토리 1막 (2026-12-05). 대사는 npcs.ts 의 em_scene (플래그 em_s) ----
+const EMBER_STORY: Record<string, CutStep[]> = {
+  // 학교에 들어오면: 휴교 공지 → 고향 편지 → 훈련장으로
+  em_start: [
+    { do: { flag: 'em_s', set: 0 } },
+    { lock: true },
+    { notice: '마법학교 임시 휴교(방학) 공지' },
+    { talk: 'em_scene' },
+    { do: { quest: 'give', id: 'em1' } },
+  ],
+  // 개인 훈련장: 바르크 교수 → 협곡 추천
+  em_barg: [
+    { do: { flag: 'em_s', set: 1 } },
+    { lock: true },
+    { walk: { who: 'npc:prof_sword', to: 'player', speed: 200 } },
+    { face: { who: 'player', dir: 1 } },
+    { talk: 'em_scene' },
+    { fade: 'out', time: 0.4 },
+    { do: { quest: 'report', id: 'em1' } },
+    { do: { quest: 'give', id: 'em2' } },
+    { fade: 'in', time: 0.4 },
+  ],
+  // 협곡 5층 명상 → 속삭임 → 음침해짐 → 끝나면 결계전 (맵이 canyon_trial 로 바뀜)
+  em_meditate: [
+    { do: { flag: 'em_s', set: 2 } },
+    { lock: true },
+    { pose: { who: 'player', motion: 'crouch', time: 1.6 } },
+    { talk: 'em_scene' },
+    { tint: 'gloom' },
+    { fx: { kind: 'wave', at: 'player' } },
+    { wait: 1 },
+    { talk: 'em_scene' },
+    { do: { flag: 'em_med', set: 1 } },
+  ],
+  // [???] 30 처치 뒤: 1층에서 탈진 + 환청 → 장일도
+  em_collapse: [
+    { do: { flag: 'em_s', set: 4 } },
+    { lock: true },
+    { fade: 'out', time: 0.4 },
+    { go: { map: 'canyon_rest', x: 600 } },
+    { tint: 'gloom' },
+    { fade: 'in', time: 0.6 },
+    { whisper: true },
+    { pose: { who: 'player', motion: 'crouch', time: 6 } },
+    { walk: { who: 'npc:jang', to: 'player', speed: 300 }, wait: false },
+    { pose: { who: 'player', motion: 'crouch', time: 3 } },
+    { whisper: false },
+    { tint: null },
+    { face: { who: 'player', dir: 1 } },
+    { talk: 'em_scene' },
+    { fade: 'out', time: 0.6 },
+    { do: { quest: 'report', id: 'em2' } },
+    { fade: 'in', time: 0.6 },
+  ],
+  // 마지막 보고(전직) 뒤: 장일도가 떠남 → 바르크 교수가 찾아옴 → 1막 끝
+  em_final: [
+    { lock: true },
+    { fade: 'out', time: 0.8 },
+    { do: { flag: 'em_gone', set: 1 } },
+    { do: { flag: 'em_s', set: 5 } },
+    { wait: 0.8 },
+    { fade: 'in', time: 0.8 },
+    { walk: { who: 'npc:prof_sword', to: 'player', speed: 180 } },
+    { talk: 'em_scene' },
+    { fade: 'out', time: 0.6 },
+    { do: { flag: 'em_barg2', set: 1 } },
+    { fade: 'in', time: 0.6 },
+  ],
+};
+
 export const CUTSCENES: Record<string, CutStep[]> = {
   ...MORI,
   ...TUT,
   ...C1,
+  ...EMBER_STORY,
   mg_steal: steal('npc:mage_friend'),
   // 마법사 직업: 동급생 검사와 함께
   mg_steal_w: steal('npc:warrior_friend'),

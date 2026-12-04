@@ -119,7 +119,7 @@ async function boot() {
   const noticeWindow = new NoticeWindow();
   const mountWindow = new MountWindow(session);
   const mapWindow = new MapWindow(session);
-  const growthWindow = new GrowthWindow(session, hud);
+  const growthWindow = new GrowthWindow(session);
   // 학교 앞 브람 야바위: 이기면 VICTORY, 지면 LOSE + HP 깎이고 튕겨 나감
   npcDialog.onBeauty = () => beautyWindow.open();
   npcDialog.onShellGame = () => void playShellGame(dialogs).then(win => {
@@ -173,7 +173,7 @@ async function boot() {
     else if (id === 'boss') bossWindow.toggle();
     else if (id === 'map') mapWindow.toggle();
     else if (id === 'notice') noticeWindow.toggle();
-    else if (id === 'home') { if (!session.returnHome()) hud.toast('이미 학교에 있어'); }
+    else if (id === 'home') { if (!session.returnHome()) hud.toast(session.world.map.sealed ?? '이미 학교에 있어'); }
     // 메뉴(Esc): 오른쪽으로 버튼을 펼침 / 접음
     else hud.toggleMore();
   };

@@ -70,8 +70,8 @@ export interface TalkNpcDef {
   talks?: { when: Cond; steps: DialogueStep[] }[];
   /** 플레이어가 다가오면 머리 위에 잠깐 뜨는 말풍선 */
   bubble?: { text: string; life: number };
-  /** 사람이 아니라 물건 (임시 그림). bed = 배경 그림 속 침대 (안 보임), lever = 코드로 그린 레버 */
-  prop?: 'bed' | 'lever';
+  /** 사람이 아니라 물건 (임시 그림). bed = 배경 그림 속 침대 (안 보임), lever = 코드로 그린 레버, rock = 코드로 그린 너럭바위 */
+  prop?: 'bed' | 'lever' | 'rock';
   /** 머리에 쓴 것 색 (임시 그림: 후드 모양, 모리 가발 등) */
   hat?: string;
   /** 그림 색 (임시 그림을 어둡게 등) */
@@ -687,6 +687,108 @@ export const TALK_NPCS: Record<string, TalkNpcDef> = {
     ],
   },
   prof_sword: { name: '검술과 바르크 교수', icon: '⚔️', tint: 0xc89a8a, dialogue: [] },
+  // ---- 검사 1라인 개인 스토리 1막 전반 (2026-12-05, 대사 임시. 흐름 document/scenario/전직_1막_검사_초안.md) ----
+  parents_letter: { name: '고향에서 온 편지', icon: '✉️', dialogue: [] },
+  shade_voice: { name: '???', icon: '👁️', dialogue: [] },
+  // 장일도: 수련터에서 수락·대련·보고 (검사 1막 후반, 대사 임시)
+  jang: {
+    name: '장일도', icon: '🗡️', tint: 0x6a6a78, hat: '#141414', dialogue: [],
+    talks: [
+      { when: { all: [{ cls: 'warrior' }, { quest: 'em2', state: 'done' }, { quest: 'em3', state: 'none' }] }, steps: [
+        { line: '왔구나. 앉기 전에 하나만 묻자. 검을 잡으면 네 머릿속에서 어떤 목소리가 들리느냐?' },
+        { line: '…네 탓이라고 합니다. 또 놓칠 거라고.', who: 'player' },
+        { line: '그 소리를 없애려 들지 마라. 쫓을수록 커지는 법이다.' },
+        { line: '들리면 들리는 대로 두고, 네 발이 어디를 딛고 있는지부터 보아라.' },
+        { line: '말로는 여기까지다. 검을 들어라. 이기라는 게 아니다. 서 있기만 하면 된다.' },
+        { do: { quest: 'give', id: 'em3' } },
+        { do: { flag: 'em_spar', set: 1 } },
+      ] },
+      { when: { all: [{ quest: 'em3', state: 'active' }, { flag: 'em_spar', lt: 1 }] }, steps: [
+        { line: '검을 들어라.' },
+        { do: { flag: 'em_spar', set: 1 } },
+      ] },
+      { when: { quest: 'em3', state: 'ready' }, steps: [
+        { line: '끝까지 서 있었구나. 겁이 나도 발이 도망치지 않았으면 된 것이다.' },
+        { line: '며칠 여기서 지내거라. 아래 짐승들을 상대하면 몸이 먼저 배울 게다.' },
+        { line: '그리고… 내려가는 길에 감나무가 있더구나. 몇 개 따 오거라.' },
+        { line: '…감이요?', who: 'player' },
+        { line: '수련도 먹어야 하는 게다.' },
+        { do: { quest: 'report', id: 'em3' } },
+      ] },
+      { when: { quest: 'em4', state: 'ready' }, steps: [
+        { line: '잘 익은 것으로 골라 왔구나. 자, 지난번에 말려 둔 것이다. 바꿔 가거라.' },
+        { line: '이제 마지막이다. 장승에 깃든 것들은 마음이 흐트러진 자를 먼저 문다.' },
+        { line: '베되, 미워서 베지는 마라.' },
+        { do: { quest: 'report', id: 'em4' } },
+      ] },
+      { when: { quest: 'em4', state: 'active' }, steps: [{ line: '서두를 것 없다. 짐승을 상대하고, 감도 잊지 말고.' }] },
+      { when: { quest: 'em5', state: 'ready' }, steps: [
+        { line: '검 끝이 더는 떨리지 않는구나.' },
+        { line: '…아직 목소리는 들립니다.', who: 'player' },
+        { line: '그래도 베었지. 네 안의 불씨는 남을 태우라고 있는 게 아니다. 꺼뜨리지 않고 지키라고 있는 것이다.' },
+        { line: '불씨지기. 오늘부터 너를 그리 부르마.' },
+        { do: { quest: 'report', id: 'em5' } },
+        { cutscene: 'em_final' },
+      ] },
+      { when: { quest: 'em5', state: 'active' }, steps: [{ line: '베되, 미워서 베지는 마라.' }] },
+    ],
+  },
+  em_rock: { name: '명상 자리', icon: '🪨', prop: 'rock', dialogue: [{ cutscene: 'em_meditate' }] },
+  em_scene: {
+    name: '',
+    icon: '🗡️',
+    dialogue: [],
+    talks: [
+      // 휴교 공지 뒤: 고향에서 온 편지
+      chunk('em_s', 0, [
+        { line: '{이름}, 학교생활은 어떠니. 밥은 거르지 않고, 다친 데는 없고?', who: 'parents_letter' },
+        { line: '우리는 잘 지낸다. 방학이 길어지거든 언제든 들르렴.', who: 'parents_letter' },
+        { line: '아 참, 네 동생이 자기 길을 찾아보겠다며 집을 나섰단다. 너무 걱정하지는 말고.', who: 'parents_letter', gender: 'M' },
+        { line: '아 참, 네 오빠가 자기 길을 찾아보겠다며 집을 나섰단다. 너무 걱정하지는 말고.', who: 'parents_letter', gender: 'F' },
+        { line: '…집을 나갔다고?', who: 'player' },
+        { line: '(손이 또 떨린다. 검이라도 휘둘러야겠다. 훈련장으로 가자.)', who: 'player' },
+      ]),
+      // 개인 훈련장: 바르크 교수 (마신의 씨앗은 모름)
+      chunk('em_s', 1, [
+        { line: '방학이라 아무도 없을 줄 알았는데. {이름}, 얼굴이 말이 아니구나. 무슨 일 있나?', who: 'prof_sword' },
+        { line: '…아무것도 아닙니다.', who: 'player' },
+        { line: '검 끝이 그렇게 떨리는데?', who: 'prof_sword' },
+        { line: '…솔직히 말하면, 무섭습니다. 제 검이 또 누군가를 다치게 할까 봐요.', who: 'player' },
+        { line: '그랬구나. 나도 마음이 복잡할 때면 찾아가는 곳이 있다. 붉은 바람 협곡이지.', who: 'prof_sword' },
+        { line: '꼭대기에 앉아 바람 소리를 듣고 있으면 생각이 좀 가라앉는단다. 한번 다녀오거라.', who: 'prof_sword' },
+      ]),
+      // 협곡 꼭대기 명상: 속삭임 → 어릴 적 기억
+      chunk('em_s', 2, [
+        { line: '(눈을 감는다. 바람 소리 사이로 다른 소리가 섞인다.)', who: 'player' },
+        { line: '…오랜만이야.', who: 'shade_voice' },
+        { line: '그 손, 그때도 그렇게 떨렸지.', who: 'shade_voice' },
+        { line: '(이 목소리…. 어릴 적 실수로 동생을 크게 다치게 했던 날, 그때 들렸던 목소리다.)', who: 'player', gender: 'M' },
+        { line: '(이 목소리…. 어릴 적 실수로 오빠를 크게 다치게 했던 날, 그때 들렸던 목소리다.)', who: 'player', gender: 'F' },
+      ]),
+      // [???] 가 나타나기 직전의 독백 (유저 시나리오 그대로)
+      chunk('em_s', 3, [
+        { line: '저건 내 잡념일 뿐이야. 잡념을 지우려면... 동생이 있어야 해.', who: 'player', gender: 'M' },
+        { line: '저건 내 잡념일 뿐이야. 잡념을 지우려면... 오빠가 있어야 해.', who: 'player', gender: 'F' },
+        { line: '...아냐, 나 혼자서도 이겨낼 수 있어. 검이 손에 감기는 감각에 집중해, {이름}.', who: 'player' },
+      ]),
+      // 탈진 뒤: 장일도
+      chunk('em_s', 4, [
+        { line: '검을 놓지 않고 쓰러졌구나. 그것만은 가르친 대로다.', who: 'jang' },
+        { line: '…장일도 아저씨?', who: 'player' },
+        { line: '오랜만이다, {이름}. 우선 숨부터 고르거라. 이야기는 그다음이다.', who: 'jang' },
+        { line: '몸이 돌아오거든 협곡 꼭대기에서 단풍 벼랑길을 따라 수련터로 오너라.', who: 'jang' },
+      ]),
+      // 마지막 가르침 뒤: 장일도는 떠나고, 바르크 교수가 찾아옴
+      chunk('em_s', 5, [
+        { line: '(눈을 뜨니 아저씨가 없다. 꺼진 모닥불 자리만 아직 따뜻하다.)', who: 'player' },
+        { line: '{이름}! 여기 있었구나. 이틀이 넘도록 돌아오지 않아서 얼마나 찾았는지 아느냐!', who: 'prof_sword' },
+        { line: '…이틀이나 지났습니까.', who: 'player' },
+        { line: '지금까지는 남을 지키기 위해 검을 쥐었는데, 이제 스스로를 지키는 법을 안 것 같아요.', who: 'player' },
+        { line: '…실종된 줄 알았던 녀석이 돌아오자마자 어른 같은 소리를 하는구나.', who: 'prof_sword' },
+        { line: '그래, 잘했다. 스스로를 지킬 줄 아는 검이 남도 오래 지키는 법이지. 돌아가자. 밥부터 먹고.', who: 'prof_sword' },
+      ]),
+    ],
+  },
   prof_magic: { name: '마법학과 엘린 교수', icon: '🔮', tint: 0xb0a0e0, dialogue: [] },
   prof_bow: { name: '궁술과 시엘 교수', icon: '🏹', tint: 0xa0d0a8, dialogue: [] },
   student: { name: '신입생', icon: '🎒', tint: 0x9aa0b0, scale: 0.95, dialogue: [] },

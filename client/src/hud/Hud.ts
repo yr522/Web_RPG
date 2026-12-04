@@ -1,6 +1,6 @@
 // 화면 위 UI (HTML). UI 구상도(PC / 모바일)를 따른다.
 // 게임 상태를 읽어서 보여주기만 하고, 버튼 입력은 Input 으로 넘긴다.
-import { growthOpen } from '@shared/rules/growth';
+import { isEmber } from '@shared/rules/job';
 import { canSubUp } from '@shared/rules/substats';
 import { emberZ, learned as hasSkill } from '@shared/rules/progress';
 import { CLASSES, DOWN_TIME, SKILLS, SLOT_KEYS, unlockLevel, expNeed, type SlotKey } from '@shared/data/classes';
@@ -424,7 +424,7 @@ export class Hud {
     this.menuBlink('char', save.statPts > 0 || canSubUp(save));
     this.menuBlink('skill', save.skillPts > 0);
     const growth = this.els.more.querySelector<HTMLElement>('[data-more="growth"]')!;
-    if (growth.hidden === growthOpen(save)) growth.hidden = !growth.hidden;
+    growth.hidden = !isEmber(save);
 
     const hpTxt = `${Math.ceil(p.hp)} / ${st.maxHp}`;
     this.set('hpW', this.els.hp.querySelector('i')!, 'width', `${(100 * p.hp / st.maxHp).toFixed(2)}%`);

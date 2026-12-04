@@ -62,6 +62,12 @@ const STEPS: Step[] = [
   { label: '1장 Q15 붉은 바람 협곡 (협곡 까마귀 18 · 그레이븐)', quests: ['c1q15'], kills: [['canyon_crow', 18 * AROUND], ['graven', 1]], want: [15.7, 16.3] },
   { label: '1장 Q16 수문 관리소 (정예 6 · 「(진) 코르버스」)', quests: ['c1q16'], kills: [['crow_elite', 6 * AROUND], ['true_corvus', 1]], want: [18.6, 19.4] },
   { label: '1장 Q17 영지의 일상 복귀 (1장 끝)', quests: ['c1q17', 'c1q17b'], want: [19.8, 20.2] },
+  // ---- 검사 개인 스토리 1막 전반 (2026-12-05). 검사만, 결계전 [???] 30 ----
+  { label: '검사 1막 전반 (고향 편지 · 협곡 결계전 [???] 30)', quests: ['em1', 'em2'], kills: [['shade', 30]], want: [21, 21.5] },
+  { label: '검사 1막 후반 (장일도 30초 대련)', quests: ['em3'] },
+  { label: '검사 1막 후반 (멧돼지 15 · 도깨비불 15 · 감 5)', quests: ['em4'], kills: [['maple_boar', 15], ['maple_wisp', 15]] },
+  { label: '검사 1막 후반 (떠도는 장승 20 · 불씨지기 전직)', quests: ['em5'], kills: [['maple_jangseung', 20]], want: [23, 23.6] },
+  { label: '깊은 골짜기에서 Lv 25까지 (협곡 범)', grind: { mob: 'maple_tiger', until: 25 }, want: [25, 25] },
 ];
 
 /** 레벨을 소수로 (12.5 = Lv 12 에서 다음 레벨 경험치 절반) */

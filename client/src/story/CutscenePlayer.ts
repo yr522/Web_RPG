@@ -32,7 +32,9 @@ export interface Stage {
   /** 안내 팝업 (닫힐 때까지) */
   notice(text: string): Promise<void>;
   /** 화면 색 (null = 원래대로) */
-  setTint(t: 'sunset' | 'night' | null): void;
+  setTint(t: 'sunset' | 'night' | 'gloom' | null): void;
+  /** 탈진 환청 글 켜기 / 끄기 */
+  whisper(on: boolean): void;
   /** 미니게임 (끝날 때까지). 이겼으면 true */
   minigame(kind: 'shell'): Promise<boolean>;
   /** 임시 연출 */
@@ -126,6 +128,7 @@ export class CutscenePlayer {
       this.input.locked = false;
       this.stage.setUi(true);
       this.stage.setTint(null);
+      this.stage.whisper(false);
       this.stage.fadeTo(0, 0.3);
       this.stage.camTo(null, 1, 0.5);
       this.stage.resetActors();
@@ -172,6 +175,7 @@ export class CutscenePlayer {
     if ('fade' in step) { const t = step.time ?? CUTSCENE.fadeTime; this.stage.fadeTo(step.fade === 'out' ? 1 : 0, t); await this.sleep(t); return; }
     if ('notice' in step) { await this.stage.notice(step.notice); return; }
     if ('tint' in step) { this.stage.setTint(step.tint); return; }
+    if ('whisper' in step) { this.stage.whisper(step.whisper); return; }
     if ('fx' in step) {
       const x = this.xOf(step.fx.at);
       const to = step.fx.to === undefined ? null : this.xOf(step.fx.to);
