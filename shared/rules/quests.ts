@@ -1,6 +1,7 @@
 // 퀘스트 진행·보상. 저장 데이터만 다룬다.
 // 퀘스트 하나에 목표가 여러 개일 수 있다 (전부 해야 보고).
 import { QUESTS, QUEST_PIN_MAX, classNpc, questDef, questLevelOk, questTitle, type QuestDef } from '../data/quests';
+import { GATHER_NODES } from '../data/gather';
 import { CLASSES, SKILLS } from '../data/classes';
 import { MAPS, type MapId } from '../data/maps';
 import { MONSTERS, type MonsterId } from '../data/monsters';
@@ -244,39 +245,65 @@ export function questsOnVisit(s: SaveData, map: MapId): QuestDef[] {
 export function questTarget(s: SaveData, q: QuestDef): { map: MapId; x?: number } | null {
   const state = questState(s, q.id);
   // 다 했으면 보고하러
-  if (state === 'ready') return npcPlace(reportTo(q, s), s);
-  if (q.where) return { map: q.where };
+  if (state === 'ready') {
+    const to = reportTo(q, s);
+    if (to === 'self') return q.readyScene ? { map: q.readyScene.map, x: q.readyScene.x } : null;
+    return npcPlace(to, s);
+  }
+  const gatherSpot = (item: string): { map: MapId; x: number } | null => {
+    for (const m of Object.keys(MAPS) as MapId[]) {
+      const pk = MAPS[m].pickups?.find(o => o.item === item);
+      if (pk) return { map: m, x: pk.x };
+      const gt = MAPS[m].gathers?.find(o => GATHER_NODES[o.node]?.item === item);
+      if (gt) return { map: m, x: gt.x };
+    }
+    return null;
+  };
+  const mobSpot = (mob?: MonsterId): { map: MapId; x: number } | null => {
+    const order = q.where ? [q.where, ...(Object.keys(MAPS) as MapId[]).filter(m => m !== q.where)] : (Object.keys(MAPS) as MapId[]);
+    for (const m of order) {
+      const sp = MAPS[m].spawns.find(o => !mob || o.mob === mob);
+      if (sp) return { map: m, x: sp.x };
+    }
+    return null;
+  };
   // 아직 안 끝난 첫 목표 쪽으로
   for (let i = 0; i < q.goals.length; i++) {
     const g = q.goals[i], p = goalProgress(s, q, i);
-    if (g.kind === 'talk' || p.cur >= p.need) continue;
+    if (p.cur >= p.need) continue;
+    if (g.npc) {
+      const n = npcPlace(g.npc, s);
+      if (n) return n;
+    }
+    if (g.where) return { map: g.where, x: g.x };
+    if (g.kind === 'talk') continue;
     switch (g.kind) {
-      case 'visit': return { map: g.map };
+      case 'visit': return { map: g.map, x: q.readyScene?.map === g.map ? q.readyScene.x : undefined };
       case 'kill': {
-        if (g.tag) return null;
-        const want = g.mob;
-        const id = (Object.keys(MAPS) as MapId[]).find(m => MAPS[m].spawns.some(sp => !want || sp.mob === want));
-        return id ? { map: id } : null;
+        if (g.tag) return q.where ? { map: q.where } : null;
+        const hit = mobSpot(g.mob);
+        if (hit) return hit;
+        continue;
       }
       case 'learn': return npcPlace('prof', s);
       case 'collect': {
-        // 그 물건을 떨어뜨리는 몬스터가 있는 맵
+        const gt = gatherSpot(g.item);
+        if (gt) return gt;
         const item = g.item;
         const mob = (Object.keys(MONSTERS) as MonsterId[]).find(m => MONSTERS[m].drops?.some(d => d.item === item && (!d.quest || d.quest === q.id)));
-        const id = mob && (Object.keys(MAPS) as MapId[]).find(m => MAPS[m].spawns.some(sp => sp.mob === mob));
-        if (id) return { map: id };
+        const hit = mob ? mobSpot(mob) : null;
+        if (hit) return hit;
         continue;
       }
       case 'gather': {
-        const item = g.item;
-        const id = (Object.keys(MAPS) as MapId[]).find(m => MAPS[m].pickups?.some(o => o.item === item));
-        if (id) return { map: id };
+        const gt = gatherSpot(g.item);
+        if (gt) return gt;
         continue;
       }
       case 'level': case 'equip': case 'flags': case 'quest': continue;
     }
   }
-  return null;
+  return q.where ? { map: q.where } : null;
 }
 
 /** NPC 가 있는 맵과 위치 */

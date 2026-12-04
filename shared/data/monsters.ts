@@ -4,8 +4,8 @@
 export type MonsterId = 'training_doll' | 'training_doll_x' | 'slime' | 'slime_elem' | 'honey_slime' | 'beast' | 'guard_a' | 'guard_b' | 'guard_c' | 'guard_d' | 'golem' | 'guard_boss' | 'dummy'
   | 'swamp_frog' | 'swamp_vine' | 'mine_mole' | 'stone_crab' | 'manaphone'
   | 'corvus_x' | 'canyon_crow' | 'graven' | 'crow_elite' | 'true_corvus' | 'magi_crow' | 'magi_seal'
-  | 'angry_bee' | 'worker_bee' | 'shade'
-  | 'maple_boar' | 'maple_wisp' | 'maple_jangseung' | 'maple_tiger' | 'maple_yacha' | 'jang_spar';
+  | 'angry_bee' | 'worker_bee' | 'shade' | 'shade_fly'
+  | 'maple_boar' | 'maple_wisp' | 'maple_wolf' | 'maple_jangseung' | 'maple_tiger' | 'maple_yacha' | 'jang_spar';
 
 /**
  * 움직임 종류
@@ -139,11 +139,13 @@ export const MONSTERS: Record<MonsterId, MonsterDef> = {
   // (진) 코르버스 하드 2페이즈 (CORVUS_HARD): 마기 까마귀(부딪히면 침식 +1, 체력은 검사 평타 4번쯤, 2026-12-02 800 → 400) · 결계 구체(검사 평타 5번쯤, 안 움직임·피해 없음)
   magi_crow: { name: '마기 까마귀', level: 18, hp: 400, exp: 0, touch: 14, gold: [0, 0], w: 40, h: 34, ai: 'flyer', speed: [120, 140], chase: 1.3, look: 'canyon_crow' },
   magi_seal: { name: '푸른 구체', level: 18, hp: 500, exp: 0, touch: 0, gold: [0, 0], w: 76, h: 118, ai: 'seal', speed: [0, 0], chase: 0, look: 'dummy' },
-  // 검사 1막 결계전의 검은 망령 (2026-12-05, 임시 수치·그림). 10마리씩 몰려오므로 같은 레벨 몹보다 약하게, 어디 있든 쫓아옴
-  shade: { name: '[???]', level: 20, hp: 460, exp: 150, touch: 38, gold: [20, 30], w: 40, h: 56, ai: 'flyer', speed: [45, 70], chase: 1.3, sight: 4000 },
+  // 검사 1막 결계전의 검은 망령 (2026-12-05, 임시 수치·그림). 걷는 형상 + 날아다니는 형상 혼합, 어디 있든 쫓아옴
+  shade: { name: '[???]', level: 20, hp: 460, exp: 150, touch: 38, gold: [20, 30], w: 40, h: 56, ai: 'walker', speed: [55, 80], chase: 1.4, sight: 4000 },
+  shade_fly: { name: '[???]', level: 20, hp: 420, exp: 150, touch: 38, gold: [20, 30], w: 40, h: 56, ai: 'flyer', speed: [55, 75], chase: 1.3, sight: 4000, look: 'shade' },
   // ---- 단풍 벼랑길 ~ 수련터 (검사 1막 후반, 2026-12-05). 체력·피해는 curve.ts 레벨별 기준, 그림은 코드 임시 ----
   maple_boar: { name: '단풍 멧돼지', level: 20, hp: 646, exp: 160, touch: 95, gold: [48, 68], w: 72, h: 52, ai: 'charger', speed: [50, 65], chase: 1.5 },
   maple_wisp: { name: '도깨비불', level: 21, hp: 723, exp: 175, touch: 106, gold: [50, 72], w: 40, h: 44, ai: 'flyer', speed: [55, 75], chase: 1.4 },
+  maple_wolf: { name: '안개 늑대', level: 22, hp: 810, exp: 190, touch: 119, gold: [54, 76], w: 68, h: 46, ai: 'charger', speed: [60, 82], chase: 1.6 },
   maple_jangseung: { name: '떠도는 장승', level: 22, hp: 810, exp: 190, touch: 119, gold: [54, 76], w: 44, h: 84, ai: 'walker', speed: [30, 45], chase: 1.4 },
   maple_tiger: { name: '협곡 범', level: 23, hp: 908, exp: 215, touch: 133, gold: [58, 82], w: 92, h: 56, ai: 'charger', speed: [55, 70], chase: 1.6 },
   maple_yacha: { name: '야차', level: 24, hp: 1016, exp: 240, touch: 149, gold: [62, 88], w: 48, h: 80, ai: 'walker', speed: [50, 70], chase: 1.5 },

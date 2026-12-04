@@ -155,12 +155,15 @@ describe('불씨지기 스킬', () => {
     expect(mobs[0].x - e0).toBeGreaterThan(30);
     expect(mobs[0].x - e0).toBeLessThan(55);
   });
-  it('화륜: 6틱 0.52, 1·4번째만 불 부착', () => {
+  it('화륜: 6틱 0.52, 플레이어를 따라다니며 1·4번째만 불 부착', () => {
     const { p, w, mobs, run, press } = arena(emberSave(), [40]);
     const e = mobs[0];
     press('E'); run(0.3);
     expect(e.record).toBe('fire');
-    e.record = null; run(1.2);
+    expect(w.wheels[0]?.x).toBeCloseTo(p.x + p.w / 2, 1);
+    e.record = null;
+    p.x += 20; run(1.2);
+    expect(w.wheels[0]?.x).toBeCloseTo(p.x + p.w / 2, 1);
     expect(e.record).toBeNull();
     run(2);
     near(lost(e), p.stats.atk * 3.12 * FIRE, 6);
@@ -175,7 +178,7 @@ describe('불씨지기 스킬', () => {
     expect(p.lastHit).toBeNull();
   });
   it('일륜십자섬: 0.80 × 4, 겹친 곳도 타격당 한 번, 첫 타만 빛 부착', () => {
-    const { p, mobs, run, press } = arena(emberSave(), [0, 150, 220]);
+    const { p, mobs, run, press } = arena(emberSave(), [0, 220, 320]);
     press('A'); run(0.2);
     expect(mobs[0].record).toBe('light');
     mobs[0].record = null; run(0.8);

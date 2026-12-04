@@ -114,7 +114,7 @@ describe('결계전', () => {
     expect(ev.some(e => e.type === 'portal')).toBe(false);
     expect(ev.some(e => e.type === 'float' && e.text === EM_SEALED)).toBe(true);
   });
-  it('3웨이브 × 10 마리, 다 잡으면 탈진 장면으로 → 장일도 → 퀘스트 완료', () => {
+  it('1차 3웨이브(걷기+비행) → 속삭임 연출 → 2차 2웨이브 → 탈진 장면 → 장일도 → 완료', () => {
     const s = toTrial();
     const w = new World('canyon_trial', 1);
     const p = w.addPlayer('p', s, 600);
@@ -123,7 +123,8 @@ describe('결계전', () => {
     for (let wave = 0; wave < EM_WAVES; wave++) {
       const alive = w.enemies.filter(e => !e.dead);
       expect(alive.length).toBe(EM_WAVE_SIZE);
-      expect(alive.every(e => e.mob === 'shade')).toBe(true);
+      expect(alive.some(e => e.mob === 'shade')).toBe(true);
+      expect(alive.some(e => e.mob === 'shade_fly')).toBe(true);
       for (const e of alive) { kill(w, p, e); total++; }
       events.push(...w.takeEvents());
       if (wave < EM_WAVES - 1) {
@@ -133,10 +134,25 @@ describe('결계전', () => {
     expect(total).toBe(30);
     expect(events.filter(e => e.type === 'questReady' && e.quest === 'em2').length).toBe(1);
     expect(questState(s, 'em2')).toBe('ready');
+    expect(sceneOf(s, 'canyon_trial')).toBe('em_whisper_raid');
+    playCut(s, 'em_whisper_raid');
+    expect(questState(s, 'em2')).toBe('done');
+    expect(questState(s, 'em2b')).toBe('active');
+    const w2 = new World('canyon_trial2', 1);
+    const p2 = w2.addPlayer('p', s, 600);
+    for (let wave = 0; wave < 2; wave++) {
+      const alive = w2.enemies.filter(e => !e.dead);
+      expect(alive.length).toBe(EM_WAVE_SIZE);
+      for (const e of alive) kill(w2, p2, e);
+      if (wave < 1) {
+        for (let i = 0; i < 2 / TICK; i++) { p2.invT = 9; w2.step(new Map()); }
+      }
+    }
+    expect(questState(s, 'em2b')).toBe('ready');
     expect(sceneOf(s, 'canyon_rest')).toBe('em_collapse');
     expect(mapNpcs(s, 'canyon_rest').map(n => n.id)).toEqual(['jang']);
     playCut(s, 'em_collapse');
-    expect(questState(s, 'em2')).toBe('done');
+    expect(questState(s, 'em2b')).toBe('done');
     expect(mapNpcs(s, 'canyon_rest')).toEqual([]);
     expect(checkCond(s, MAPS.canyon.becomes!.when)).toBe(false);
   });
@@ -161,6 +177,7 @@ describe('검사 1막 후반', () => {
   function afterTrial() {
     const s = chapter1Done('warrior', 21);
     s.quests.em2 = { active: false, counts: [], done: true };
+    s.quests.em2b = { active: false, counts: [], done: true };
     return s;
   }
 
@@ -171,7 +188,7 @@ describe('검사 1막 후반', () => {
     }
   }
 
-  it('협곡 5층 포탈과 네 필드가 이어지고 대련도 지도에서 수련터로 표시', () => {
+  it('협곡 5층 포탈과 다섯 필드가 이어지고 대련도 지도에서 수련터로 표시', () => {
     const s = afterTrial();
     const portal = mapPortals(s, 'canyon').find(p => p.to === 'maple_path');
     expect(portal).toMatchObject({ x: 1900, y: 30 });
@@ -181,7 +198,7 @@ describe('검사 1막 후반', () => {
     const here = findMapNode('maple_spar')!;
     expect(here.node.id).toBe('maple_ridge');
     const edges = regionLinks(here.region).edges.map(([a, b]) => [a, b].sort().join('|'));
-    expect(edges).toEqual(expect.arrayContaining(['canyon|maple_path', 'maple_grove|maple_path', 'maple_grove|maple_ridge', 'maple_deep|maple_ridge']));
+    expect(edges).toEqual(expect.arrayContaining(['canyon|maple_path', 'maple_path|maple_ridge', 'maple_grove|maple_ridge', 'maple_grove|maple_mist', 'maple_deep|maple_mist']));
   });
 
   it('대련 중 나갔다 오면 다시 시작하고 30초에 보고 가능, HP 1에서도 쓰러지지 않음', () => {
@@ -193,7 +210,7 @@ describe('검사 1막 후반', () => {
     expect(session.world.mapId).toBe('maple_spar');
     expect(questState(s, 'em3')).toBe('active');
     for (let i = 0; i < 120; i++) session.update(TICK, emptyCommand);
-    session.takePortal('maple_grove', 1650);
+    session.takePortal('maple_path', 1650);
     session.takePortal('maple_ridge', 140);
     expect(session.world.mapId).toBe('maple_spar');
     const p = session.me();
@@ -230,7 +247,8 @@ describe('검사 1막 후반', () => {
   it('감을 맨손 ↑로 따고 리젠 후 다시 따며, 교환한 요리는 한 개만 소모', () => {
     const s = afterTrial();
     s.quests.em3 = { active: false, counts: [], done: true };
-    s.quests.em4 = { active: true, counts: [0, 0, 0] };
+    s.quests.em4 = { active: false, counts: [], done: true };
+    s.quests.em5 = { active: true, counts: [0, 0] };
     const world = new World('maple_grove', 1);
     world.enemies.splice(0);
     const p = world.addPlayer('p', s, world.gathers[0].x);
@@ -243,21 +261,21 @@ describe('검사 1막 후반', () => {
     for (let i = 0; i < Math.ceil(GATHER.respawn / TICK) + 1; i++) world.step(new Map());
     world.step(up);
     expect(countItem(s, 'persimmon')).toBe(2);
-    for (let i = 0; i < 15; i++) { questsOnKill(s, 'maple_boar'); questsOnKill(s, 'maple_wisp'); }
-    expect(questState(s, 'em4')).toBe('active');
+    for (let i = 0; i < 15; i++) questsOnKill(s, 'maple_wolf');
+    expect(questState(s, 'em5')).toBe('active');
     const gathered: GameEvent[] = [];
     for (const tree of world.gathers.slice(1, 4)) {
       p.x = tree.x - p.w / 2;
       gathered.push(...world.step(up));
     }
-    expect(gathered.filter(e => e.type === 'questReady' && e.quest === 'em4')).toHaveLength(1);
-    expect(questState(s, 'em4')).toBe('ready');
+    expect(gathered.filter(e => e.type === 'questReady' && e.quest === 'em5')).toHaveLength(1);
+    expect(questState(s, 'em5')).toBe('ready');
     s.map = 'maple_ridge';
     const session = new LocalSession(s, store);
     talkToJang(session);
     expect(countItem(s, 'persimmon')).toBe(0);
     expect(countItem(s, 'dried_persimmon')).toBe(5);
-    expect(questState(s, 'em5')).toBe('active');
+    expect(questState(s, 'em6')).toBe('active');
     expect(itemDef('dried_persimmon')).toMatchObject({ kind: 'use', food: true });
     expect(POTIONS.dried_persimmon).toBeUndefined();
     session.me().hp = 10;
@@ -275,14 +293,16 @@ describe('검사 1막 후반', () => {
     s.map = 'maple_ridge';
     s.quests.em3 = { active: false, counts: [], done: true };
     s.quests.em4 = { active: false, counts: [], done: true };
-    s.quests.em5 = { active: true, counts: [0] };
+    s.quests.em5 = { active: false, counts: [], done: true };
+    s.quests.em6 = { active: true, counts: [0, 0] };
     const session = new LocalSession(s, store);
     const atk = session.me().stats.atk;
     expect(isEmber(s)).toBe(false);
     expect(learned(s, EMBER.granted)).toBe(false);
-    for (let i = 0; i < 20; i++) questsOnKill(s, 'maple_jangseung');
+    for (let i = 0; i < 15; i++) questsOnKill(s, 'maple_jangseung');
+    for (let i = 0; i < 10; i++) questsOnKill(s, 'maple_tiger');
     talkToJang(session);
-    expect(questState(s, 'em5')).toBe('done');
+    expect(questState(s, 'em6')).toBe('done');
     expect(isEmber(s)).toBe(true);
     expect(session.me().stats.atk).toBeCloseTo(atk * 1.4);
     expect(learned(s, EMBER.granted)).toBe(true);

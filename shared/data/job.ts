@@ -34,9 +34,9 @@ export const EMBER_WAVE = { coef: 1.95, range: 380, h: 96, w: 40, speed: 1500, m
 export const FIRE_SWORD = { time: 7, skills: ['ember_slash', 'ember_wave', 'ember_wheel'], burnTime: 3, tick: 0.75, coef: 0.12 };
 /** 섬광참: forward 만큼 dashTime 초에 나아가 hitAt 에 반지름 r 을 벰. 일반 몬스터는 바깥으로 약 40px (kb = 밀어내는 속도) */
 export const EMBER_FLASH = { coef: 2.25, forward: 84, hitAt: 0.16, dur: 0.3, r: 100, max: 5, kb: 285 };
-/** 화륜: 설치한 자리에 반지름 r 고리가 life 초. first 뒤 every 초마다 최대 max 마리. attach 번째 타격만 불 부착. 시전자당 1개 */
+/** 화륜: 시전자 몸 둘레에 반지름 r 고리가 life 초. first 뒤 every 초마다 최대 max 마리. attach 번째 타격만 불 부착. 시전자당 1개 */
 export const EMBER_WHEEL = { coef: 0.52, ticks: 6, place: 0.1, dur: 0.22, r: 92, life: 3.2, first: 0.12, every: 0.6, max: 5, attach: [1, 4] };
 /** 광휘발도: 단독 알파 (연계 없음) */
 export const EMBER_DRAW = { coef: 1.15, w: 168, h: 90, max: 3, hitAt: 0.1, dur: 0.3 };
 /** 일륜십자섬: 시전 자리 중심 십자 (가로 wide.w × h, 세로 tall.w × h). 겹친 곳도 타격마다 한 번. 첫 타격만 빛 부착 */
-export const EMBER_CROSS = { coef: 0.8, hits: 4, first: 0.14, every: 0.16, fade: 0.66, dur: 0.52, max: 6, wide: { w: 340, h: 88 }, tall: { w: 88, h: 220 } };
+export const EMBER_CROSS = { coef: 0.8, hits: 4, first: 0.14, every: 0.16, fade: 0.66, dur: 0.52, max: 6, wide: { w: 510, h: 132 }, tall: { w: 132, h: 330 } };
