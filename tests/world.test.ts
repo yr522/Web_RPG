@@ -1363,3 +1363,21 @@ describe('걷는 몬스터와 발판', () => {
     expect(e.y + e.h).toBeGreaterThan(plat.y + 1);
   });
 });
+
+describe('평타 마릿수', () => {
+  const hits = (cls: 'warrior' | 'mage') => {
+    const w = new World('canyon', 1);
+    const p = w.addPlayer('p', newSave('t', cls, 'M'), 600);
+    p.face = 1;
+    const mobs = w.enemies.slice(0, 4);
+    w.enemies.splice(0, w.enemies.length, ...mobs);
+    mobs.forEach((e, i) => { e.x = p.x + p.w + 5 + i * 8; e.y = GROUND_Y - e.h; e.held = true; });
+    return { w, p, mobs };
+  };
+  it.each(['warrior', 'mage'] as const)('%s 평타는 한 번에 2마리까지', cls => {
+    const { w, p, mobs } = hits(cls);
+    (w as unknown as { tryStart(p: PlayerState, n: string): boolean }).tryStart(p, 'basic');
+    run(w, 0.6);
+    expect(mobs.filter(e => e.hp < e.maxHp).length).toBe(2);
+  });
+});

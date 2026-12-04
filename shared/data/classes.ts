@@ -247,6 +247,14 @@ export const MAGE_SHOT = {
 };
 /** 마력탄 계수 (1.3 → 1.5, 2026-11-17 보스전에서 마법사가 약해서) */
 export const MADAN_COEF = 1.5;
+/**
+ * 평타가 한 번에 맞히는 최대 마릿수 (2026-12-04, 나중에 강화 단계에 따라 늘릴 예정). 목록에 없는 직업·스킬은 원래대로.
+ * splash = 투사체가 터질 때 이 반지름 안의 적까지 (맞은 적 포함해서 max 마리)
+ */
+export const BASIC_TARGETS: Partial<Record<ClassId, { skills: string[]; max: number; splash?: number }>> = {
+  warrior: { skills: ['basic', 'ilseom'], max: 2 },
+  mage: { skills: ['basic', 'madan'], max: 2, splash: 60 },
+};
 
 /**
  * 최대 레벨 (2026-11-30): 14 → 20 (메인스토리 1장이 길어서). 1장 끝 = Lv 20. 더 높은 예전 캐릭터는 레벨 그대로, 더 안 오름

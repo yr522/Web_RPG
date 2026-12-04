@@ -352,7 +352,7 @@ export const QUESTS: QuestDef[] = [
   {
     // 협곡 까마귀 20 + 폐허 감시초소의 그레이븐 (보스 메뉴 등록). 다 하면 감시초소에서 컷신 → 자동 보고
     id: 'c1q15', name: '붉은 바람 협곡 돌파', main: true, desc: '안쪽 창고의 협곡 지름길로 붉은 바람 협곡을 지나, 폐허 감시초소를 가로막는 그레이븐을 쓰러뜨리자.', giver: 'nox', where: 'canyon',
-    goals: [{ kind: 'kill', mob: 'canyon_crow', n: 20 }, { kind: 'kill', mob: 'graven', n: 1 }], reward: { exp: 5000, gold: 3000 },
+    goals: [{ kind: 'kill', mob: 'canyon_crow', n: 18 }, { kind: 'kill', mob: 'graven', n: 1 }], reward: { exp: 5000, gold: 3000 },
     readyScene: { map: 'outpost_scene', x: 560, cutscene: 'c1_graven_end' }, next: 'c1q16',
   },
   {

@@ -71,7 +71,7 @@ export const BOSSES: BossEntry[] = [
   },
   // 폭풍부리 그레이븐 (1장 중간 보스 2, 2026-12-01): 처음엔 스토리만. Q15 를 끝내면 보스 메뉴와 나머지 난이도 (노멀부터 추가 패턴은 아직 없음, 배수만)
   {
-    id: 'graven', name: '폭풍부리 그레이븐', room: 'outpost', roomX: 200, gate: { map: 'canyon', x: 2320 },
+    id: 'graven', name: '폭풍부리 그레이븐', room: 'outpost', roomX: 200, gate: { map: 'canyon', x: 1920 },
     unlock: { quest: 'c1q15', state: 'done' },
     open: {
       easy: { quest: 'c1q15', state: 'done' },
