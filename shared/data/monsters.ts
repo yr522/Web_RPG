@@ -54,51 +54,51 @@ export interface MonsterDef {
 /** 경비기계 A·B 고철: 녹슨 고철 30% 또는 쓸만한 고철 15% (둘이 같이 안 떨어짐). 2026-11-25: 쓸만한 고철 5% → 15% (생일잔치 대 장장이 의뢰 사냥 경험치가 너무 커서) */
 const SCRAP_DROPS = [{ item: 'scrap_rusty', chance: 0.3, group: 'scrap' }, { item: 'scrap_good', chance: 0.15, group: 'scrap' }];
 
-// 2026-12-04 성장곡선: 일반 몬스터 체력·피해는 curve.ts 의 레벨별 기준. 보스는 예전 값 그대로 두고 BOSS_REF 배수를 곱함
+// 2026-12-04 성장곡선(고르게): 일반 몬스터 체력·피해는 curve.ts 의 레벨별 기준. 보스는 예전 값 그대로 두고 BOSS_REF 배수를 곱함
 export const MONSTERS: Record<MonsterId, MonsterDef> = {
   // 2026-11-30 최대 레벨 20: 레벨 구간을 다시 나눔 (튜토 1~3 · 슬라임 3~5 · 유산 5~7 · 생일 7~9 · 1장 상부 9~12). 체력·피해는 그대로, 레벨(경험치 감소 기준)만 바꿈
   slime: {
     // 크기 1.2배 (42×30 → 50×36, 2026-11-18)
     // 2026-11-25 레벨 잠금: 목표 Lv 2~3, 경험치 10 → 8
-    name: '슬라임', level: 2, hp: 87, exp: 8, touch: 14, gold: [5, 9], w: 50, h: 36, ai: 'slime', speed: [40, 60], chase: 1.7,
+    name: '슬라임', level: 2, hp: 84, exp: 8, touch: 12, gold: [5, 9], w: 50, h: 36, ai: 'slime', speed: [40, 60], chase: 1.7,
     drops: [{ item: 'slime_gel', chance: 0.4 }, { item: 'slime_armor', chance: 0.03 }, { item: 'slime_ring', chance: 0.03 }],
   },
   slime_elem: {
     // 크기 1.2배 (42×30 → 50×36, 2026-11-20, 슬라임과 같게)
     // 2026-11-25: 목표 Lv 4~5, 경험치 20 → 14
-    name: '원소 슬라임', level: 4, hp: 119, exp: 14, touch: 21, gold: [12, 18], w: 50, h: 36, ai: 'slime', speed: [40, 60], chase: 1.7, elemental: true,
+    name: '원소 슬라임', level: 4, hp: 105, exp: 14, touch: 16, gold: [12, 18], w: 50, h: 36, ai: 'slime', speed: [40, 60], chase: 1.7, elemental: true,
     // 원소 구슬 10% (2026-11-21, 점액과 따로 굴림)
     drops: [{ item: 'slime_gel', chance: 0.4 }, { item: 'elem_orb', chance: 0.1 }, { item: 'slime_armor', chance: 0.03 }, { item: 'slime_ring', chance: 0.03 }],
   },
   // 꿀 슬라임 (영주님의 생일잔치, 2026-11-21): 세기는 원소 슬라임과 같음. 그림 assets/img/sprites/enemies/03_honeySlime
   honey_slime: {
     // 2026-11-25: 생일잔치 목표 Lv 10~12 → 체력 260 → 560, 피해 12 → 17 (경험치는 꿀 50개 사냥이 너무 커지지 않게 18, 레벨은 퀘스트 보상으로 맞춤)
-    name: '꿀 슬라임', level: 8, hp: 223, exp: 18, touch: 50, gold: [12, 18], w: 50, h: 36, ai: 'snail', speed: [30, 45], chase: 1.5,
+    name: '꿀 슬라임', level: 8, hp: 166, exp: 18, touch: 24, gold: [12, 18], w: 50, h: 36, ai: 'snail', speed: [30, 45], chase: 1.5,
     drops: [{ item: 'honey', chance: 0.7 }],
   },
   // 들짐승 (영지 가도, 2026-11-21): 황소 + 하이에나. 임시 그림, 수치 임시. 걸어서 쫓아오다 돌진
   beast: {
     // 2026-11-25: 목표 Lv 11~12 → 체력 480 → 720, 피해 18 → 24, 경험치 32 → 48
-    name: '들짐승', level: 9, hp: 261, exp: 48, touch: 61, gold: [20, 30], w: 64, h: 42, ai: 'charger', speed: [45, 60], chase: 1.6,
+    name: '들짐승', level: 9, hp: 186, exp: 48, touch: 27, gold: [20, 30], w: 64, h: 42, ai: 'charger', speed: [45, 60], chase: 1.6,
     // 짐승털 (2026-12-04, 「모리의 서당개 프로젝트」 재료, 확률 임시)
     drops: [{ item: 'rawhide', chance: 0.2 }, { item: 'beast_fur', chance: 0.5 }],
   },
   // 마법공학의 유산 (임시 그림, 수치 임시)
   // 훈련 인형 (튜토리얼 · 훈련실, 2026-11-25): Lv 1~2. 마법으로 움직이는 나무 인형, 그림은 코드로 그린 임시
   training_doll: { name: '훈련 인형', level: 1, hp: 75, exp: 5, touch: 11, gold: [2, 4], w: 36, h: 58, ai: 'walker', speed: [35, 50], chase: 1.4 },
-  // 합동 훈련실에서 폭주한 훈련 인형 (스토리 전용 약화판 정예: 정예 배수를 받아도 체력 90×4 = 360)
-  training_doll_x: { name: '폭주한 훈련 인형', level: 2, hp: 87, exp: 10, touch: 14, gold: [10, 15], w: 36, h: 58, ai: 'walker', speed: [40, 55], chase: 1.5, look: 'training_doll' },
+  // 합동 훈련실에서 폭주한 훈련 인형 (스토리 전용 약화판 정예: 정예 배수를 받아도 체력 84×4 = 336)
+  training_doll_x: { name: '폭주한 훈련 인형', level: 2, hp: 84, exp: 10, touch: 12, gold: [10, 15], w: 36, h: 58, ai: 'walker', speed: [40, 55], chase: 1.5, look: 'training_doll' },
   // 2026-11-25 레벨 잠금: 마법공학의 유산 목표 Lv 5~10 에 맞춰 체력·피해를 낮춤 (예전엔 Lv 10~15 에 맞던 수치)
   guard_a: {
-    name: '경비기계A', level: 5, hp: 140, exp: 20, touch: 26, gold: [20, 30], w: 44, h: 52, ai: 'walker', speed: [45, 60], chase: 1.6,
+    name: '경비기계A', level: 5, hp: 118, exp: 20, touch: 17, gold: [20, 30], w: 44, h: 52, ai: 'walker', speed: [45, 60], chase: 1.6,
     drops: SCRAP_DROPS,
   },
   guard_b: {
-    name: '경비기계B', level: 5, hp: 140, exp: 28, touch: 26, gold: [30, 45], w: 56, h: 58, ai: 'charger', speed: [35, 45], chase: 1.5,
+    name: '경비기계B', level: 5, hp: 118, exp: 28, touch: 17, gold: [30, 45], w: 56, h: 58, ai: 'charger', speed: [35, 45], chase: 1.5,
     drops: [{ item: 'workshop_key', chance: 0.05, max: 1, quest: 'mg9' }, ...SCRAP_DROPS],
   },
-  guard_c: { name: '경비기계C', level: 6, hp: 164, exp: 38, touch: 32, gold: [35, 50], w: 50, h: 60, ai: 'walker', speed: [40, 50], chase: 1.5 },
-  guard_d: { name: '경비기계D', level: 5, hp: 140, exp: 30, touch: 26, gold: [25, 35], w: 34, h: 26, ai: 'flyer', speed: [60, 80], chase: 1.4 },
+  guard_c: { name: '경비기계C', level: 6, hp: 132, exp: 38, touch: 19, gold: [35, 50], w: 50, h: 60, ai: 'walker', speed: [40, 50], chase: 1.5 },
+  guard_d: { name: '경비기계D', level: 5, hp: 118, exp: 30, touch: 17, gold: [25, 35], w: 34, h: 26, ai: 'flyer', speed: [60, 80], chase: 1.4 },
   // 던전 잊힌 공방 마지막 방 (그림은 경비기계C 를 키워서 임시)
   guard_boss: { name: '고대 수호기계', level: 7, hp: 3900, exp: 200, touch: 25, gold: [150, 220], w: 80, h: 96, ai: 'charger', speed: [40, 50], chase: 1.4, boss: true, look: 'guard_c' },
   golem: { name: '마법 골렘', level: 7, hp: 4250, exp: 300, touch: 17, gold: [300, 400], w: 138, h: 210, ai: 'golem', speed: [42, 42], chase: 1, boss: true,
@@ -106,30 +106,30 @@ export const MONSTERS: Record<MonsterId, MonsterDef> = {
     drops: [...['golem_sword', 'golem_staff', 'golem_bow'].map(item => ({ item, chance: 0.2 / 3, group: 'golem_weapon' })), { item: 'golem_gloves', chance: 0.2 }] },
   // ---- 메인스토리 1장 「까마귀의 둥지」 상부 (2026-11-30). 그림 없음 → 코드로 그린 임시 그림, 수치 임시 ----
   // 안개 늪지대: 독개구리 · 늪지 덩굴 (Lv 9~10)
-  swamp_frog: { name: '독개구리', level: 9, hp: 261, exp: 55, touch: 61, gold: [22, 32], w: 48, h: 34, ai: 'slime', speed: [40, 60], chase: 1.6,
+  swamp_frog: { name: '독개구리', level: 9, hp: 186, exp: 55, touch: 27, gold: [22, 32], w: 48, h: 34, ai: 'slime', speed: [40, 60], chase: 1.6,
     drops: [{ item: 'frog_slime', chance: 0.3 }] },
   // 거의 제자리 (느리게 꿈틀)
-  swamp_vine: { name: '늪지 덩굴', level: 10, hp: 305, exp: 62, touch: 76, gold: [24, 34], w: 40, h: 60, ai: 'walker', speed: [8, 14], chase: 1.2,
+  swamp_vine: { name: '늪지 덩굴', level: 10, hp: 208, exp: 62, touch: 31, gold: [24, 34], w: 40, h: 60, ai: 'walker', speed: [8, 14], chase: 1.2,
     drops: [{ item: 'vine_stem', chance: 0.3 }] },
   // 광산 뒷갱도 초입: 광산 두더지 (Lv 11)
-  mine_mole: { name: '광산 두더지', level: 11, hp: 357, exp: 70, touch: 95, gold: [26, 38], w: 46, h: 34, ai: 'charger', speed: [45, 60], chase: 1.6,
+  mine_mole: { name: '광산 두더지', level: 11, hp: 233, exp: 70, touch: 34, gold: [26, 38], w: 46, h: 34, ai: 'charger', speed: [45, 60], chase: 1.6,
     drops: [{ item: 'mole_claw', chance: 0.3 }] },
   // 광산 뒷갱도 중층 폐기 구역: 돌게 (Lv 12). 평범한 돌 80% 또는 무색 원석 20% (둘 중 하나는 꼭)
-  stone_crab: { name: '돌게', level: 12, hp: 418, exp: 80, touch: 117, gold: [30, 42], w: 56, h: 40, ai: 'walker', speed: [35, 50], chase: 1.5,
+  stone_crab: { name: '돌게', level: 12, hp: 261, exp: 80, touch: 38, gold: [30, 42], w: 56, h: 40, ai: 'walker', speed: [35, 50], chase: 1.5,
     drops: [{ item: 'plain_stone', chance: 0.8, group: 'crab' }, { item: 'colorless_ore', chance: 0.2, group: 'crab' }] },
   // 광산 뒷갱도 중층 발판: 마나폰 (특별 패턴 없음, 체력만 높은 일반 몬스터)
-  manaphone: { name: '마나폰', level: 12, hp: 18700, exp: 600, touch: 117, gold: [150, 220], w: 40, h: 52, ai: 'walker', speed: [25, 35], chase: 1.2 },
+  manaphone: { name: '마나폰', level: 12, hp: 10525, exp: 600, touch: 38, gold: [150, 220], w: 40, h: 52, ai: 'walker', speed: [25, 35], chase: 1.2 },
   // ---- 메인스토리 1장 중부 (2026-12-01). 그림 없음 → 코드로 그린 임시 그림, 수치 임시 ----
   // 아지트 안쪽 창고: 코르버스 (미완성 각성). 크기는 플레이어의 2배쯤 (2026-12-01 유저). 스토리 전용 1회성 보스 (보스 메뉴 없음, 녹스가 같이 싸움). 패턴 CORVUS_AI
   corvus_x: { name: '코르버스', level: 13, hp: 14000, exp: 1200, touch: 26, gold: [0, 0], w: 64, h: 116, ai: 'corvus', speed: [80, 80], chase: 1, boss: true },
   // ---- 메인스토리 1장 하부 (2026-12-01). 그림 없음 → 코드로 그린 임시 그림, 수치 임시 ----
   // 붉은 바람 협곡: 오염된 협곡 까마귀 (땅에서 조금 떠서 걷는 몹, 날아다니는 건 아님)
-  canyon_crow: { name: '협곡 까마귀', level: 15, hp: 670, exp: 110, touch: 224, gold: [34, 48], w: 56, h: 76, ai: 'walker', speed: [55, 75], chase: 1.5,
+  canyon_crow: { name: '협곡 까마귀', level: 15, hp: 367, exp: 110, touch: 54, gold: [34, 48], w: 56, h: 76, ai: 'walker', speed: [55, 75], chase: 1.5,
     drops: [{ item: 'crow_feather', chance: 0.3 }] },
   // 폐허 감시초소: 폭풍부리 그레이븐 (중간 보스 2, 보스 메뉴). 코르버스의 까마귀가 마기에 물들어 변이. 패턴 GRAVEN_AI
   graven: { name: '폭풍부리 그레이븐', level: 15, hp: 20000, exp: 1500, touch: 30, gold: [400, 520], w: 104, h: 88, ai: 'graven', speed: [70, 70], chase: 1, boss: true },
   // 수문 관리소 1구역: 까마귀단 정예 (돌진형 도적)
-  crow_elite: { name: '까마귀단 정예', level: 17, hp: 915, exp: 180, touch: 344, gold: [45, 65], w: 36, h: 58, ai: 'charger', speed: [55, 70], chase: 1.6, look: 'corvus_x',
+  crow_elite: { name: '까마귀단 정예', level: 17, hp: 460, exp: 180, touch: 67, gold: [45, 65], w: 36, h: 58, ai: 'charger', speed: [55, 70], chase: 1.6, look: 'corvus_x',
     drops: [{ item: 'crow_feather', chance: 0.3 }] },
   // 수문 관리소 3구역 지하 배수 저수조: 「(진) 코르버스」 1장 최종 보스 (2페이즈, 첫 전설행동, 보스 메뉴). AI = corvus + TRUE_CORVUS
   true_corvus: { name: '「(진) 코르버스」', level: 18, hp: 40000, exp: 4000, touch: 36, gold: [900, 1200], w: 70, h: 126, ai: 'corvus', speed: [80, 80], chase: 1, boss: true, look: 'corvus_x' },
@@ -138,10 +138,10 @@ export const MONSTERS: Record<MonsterId, MonsterDef> = {
   magi_seal: { name: '푸른 구체', level: 18, hp: 500, exp: 0, touch: 0, gold: [0, 0], w: 76, h: 118, ai: 'seal', speed: [0, 0], chase: 0, look: 'dummy' },
   // ---- 들꽃 양봉장 (서브퀘스트 「꿀벌 파업」, 2026-12-01). 그림 없음 → 코드로 그린 임시 그림, 수치 임시 ----
   // 열받은 꿀벌: 첫 비행형 사냥터 몹. 꿀 슬라임 서식지 옆이라 꿀 슬라임과 같은 Lv 8
-  angry_bee: { name: '열받은 꿀벌', level: 8, hp: 223, exp: 18, touch: 50, gold: [12, 18], w: 34, h: 28, ai: 'flyer', speed: [60, 80], chase: 1.5,
+  angry_bee: { name: '열받은 꿀벌', level: 8, hp: 166, exp: 18, touch: 24, gold: [12, 18], w: 34, h: 28, ai: 'flyer', speed: [60, 80], chase: 1.5,
     drops: [{ item: 'honey', chance: 0.3 }] },
   // 성실한 꿀벌: 열받은 꿀벌 자리에 낮은 확률로 대신 나옴 (maps.ts 의 rare). 채집 대상, 때리면 열받은 꿀벌이 됨
-  worker_bee: { name: '성실한 꿀벌', level: 8, hp: 223, exp: 0, touch: 0, gold: [0, 0], w: 34, h: 28, ai: 'flyer', speed: [20, 30], chase: 1,
+  worker_bee: { name: '성실한 꿀벌', level: 8, hp: 166, exp: 0, touch: 0, gold: [0, 0], w: 34, h: 28, ai: 'flyer', speed: [20, 30], chase: 1,
     gather: { item: 'honeycomb', becomes: 'angry_bee' } },
   // 훈련장 허수아비 (그림 임시). HP 는 표시용이 아니라 맞은 피해를 세는 그릇 (매 틱 다시 채움)
   dummy: { name: '허수아비', hp: 1e9, exp: 0, touch: 0, gold: [0, 0], w: 34, h: 64, ai: 'dummy', speed: [0, 0], chase: 0 },
@@ -205,7 +205,7 @@ export const SLIME_AI = {
  * 꿀 슬라임(달팽이) 행동: 쫓아오다가 플레이어가 앞쪽 range(가로)·높이 차 rangeY 안이면 멈춰서 휘두름.
  * every 초마다 한 번 (슬라임 큰 점프와 비슷한 빈도). windup 초 준비(3번 그림) → swing 초 휘두름(4번 그림), 휘두르는 순간 맞으면 피해 dmg + 둔화
  */
-export const SNAIL_AI = { every: [2.5, 4.5] as const, range: 80, rangeY: 60, windup: 0.4, swing: 0.3, dmg: 65 };
+export const SNAIL_AI = { every: [2.5, 4.5] as const, range: 80, rangeY: 60, windup: 0.4, swing: 0.3, dmg: 31 };
 /** 둔화 (꿀 슬라임 점액): time 초 동안 걷는 속도 × (1 − slow) */
 export const SLOW_DEBUFF = { time: 3, slow: 0.4 };
 
