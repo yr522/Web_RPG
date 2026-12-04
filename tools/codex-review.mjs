@@ -33,7 +33,7 @@ const answer = join(work, 'review.md');
 const codex = process.platform === 'win32'
   ? [process.execPath, [join(process.env.APPDATA, 'npm/node_modules/@openai/codex/bin/codex.js')]]
   : ['codex', []];
-const run = spawnSync(codex[0], [...codex[1], 'exec', '--skip-git-repo-check', '-s', 'read-only', '-C', work, '-o', answer, '-'],
+const run = spawnSync(codex[0], [...codex[1], 'exec', '--skip-git-repo-check', '-c', 'model_reasoning_effort=medium', '-s', 'read-only', '-C', work, '-o', answer, '-'],
   { input: request, encoding: 'utf8', timeout: 540_000, maxBuffer: 1 << 26 });
 try {
   console.log(readFileSync(answer, 'utf8'));
