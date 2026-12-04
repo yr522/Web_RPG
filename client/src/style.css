@@ -356,6 +356,11 @@ html.mobile { --gx: 0px; --gy: 0px; --gw: 100vw; --gh: 100vh; }
 :where(.cs, .cc) button { font: inherit; color: inherit; cursor: pointer; text-shadow: inherit; }
 .cs button:disabled { opacity: .35; cursor: default; }
 .cs-bg, .cc-bg { position: absolute; inset: 0; background: center / cover no-repeat; }
+/* 움직임: 선택 화면은 장면만 페이드, 생성 화면 배경은 마우스를 따라 (가장자리가 안 비게 살짝 키움) */
+.cs-bg, .cs-stage { transition: opacity .18s ease; }
+.cs.swap .cs-bg, .cs.swap .cs-stage { opacity: 0; }
+.cc-bg { scale: 1.04; transition: translate .35s ease-out; }
+.cc-word { transition: translate .35s ease-out; }
 /* 얇은 유리 칸 */
 .cs-slot, .cs-del, .cc-class, .cc-gender, .cc-form, .cc-name, .cc-back {
   background: rgba(14, 10, 18, .5); border: 1px solid rgba(255, 255, 255, .16); border-radius: 4px; backdrop-filter: blur(6px);

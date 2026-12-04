@@ -30,6 +30,11 @@ const PREVIEW: Record<SheetName, { frame: number; time: number }[]> = {
   bow: [{ frame: 0, time: 0.25 }, { frame: 1, time: 0.6 }, { frame: 2, time: 0.35 }],
 };
 
+/** 마우스 x 에 따라 겹마다 움직이는 폭 (화면 폭 %, 멀수록 작게. 음수 = 마우스 반대쪽) */
+const PARALLAX = { bg: -1.2, word: -2.2 };
+/** 직업·성별을 바꿨을 때 일러스트가 밀려 들어오는 거리(px)·시간(ms) */
+const SLIDE = { px: 40, ms: 380 };
+
 /** 캐릭터를 만들 때까지 화면을 띄우고, 만든 저장 데이터를 돌려준다 (뒤로 가기 = null) */
 export function showCreateScreen(): Promise<SaveData | null> {
   return new Promise(resolve => {
@@ -98,6 +103,23 @@ export function showCreateScreen(): Promise<SaveData | null> {
     right.append(classRow, story, genderRow, form, confirm);
 
     root.append(bg, word, banner, stage, back, right);
+    // 마우스에 따라 배경·영어 글씨가 원근감 있게 움직임 (터치는 제외)
+    root.addEventListener('pointermove', e => {
+      if (e.pointerType !== 'mouse') return;
+      const k = (e.clientX / root.clientWidth) * 2 - 1;
+      bg.style.translate = `${k * PARALLAX.bg}vw 0`;
+      word.style.translate = `${k * PARALLAX.word}vw 0`;
+    });
+    /** 일러스트 한 번 살짝 밀려 들어오기 (그림이 준비된 뒤) */
+    function slideIn(src: string) {
+      banner.getAnimations().forEach(a => a.cancel());
+      banner.style.opacity = '0';
+      void banner.decode().catch(() => {}).then(() => {
+        if (banner.getAttribute('src') !== src) return;
+        banner.style.opacity = '';
+        banner.animate([{ opacity: 0, translate: `-${SLIDE.px}px 0` }, { opacity: 1, translate: '0 0' }], { duration: SLIDE.ms, easing: 'cubic-bezier(.2,.8,.3,1)' });
+      });
+    }
     document.body.appendChild(root);
 
     // ---- 도트 미리보기 (그 직업을 새로 만들었을 때 모습) ----
@@ -131,7 +153,7 @@ export function showCreateScreen(): Promise<SaveData | null> {
       pedestal.src = PEDESTAL[cls].url;
       pedestal.style.setProperty('--top', `${PEDESTAL[cls].top * 100}%`);
       const src = BANNERS[cls][gender];
-      if (banner.getAttribute('src') !== src) banner.src = src;
+      if (banner.getAttribute('src') !== src) { banner.src = src; slideIn(src); }
       banner.style.height = `${BANNER_H[cls][gender]}vh`;
       banner.classList.toggle('boxed', BOXED_BANNERS.includes(src));
       const text = esc(STORY[cls]);
