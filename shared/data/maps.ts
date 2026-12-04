@@ -2,6 +2,7 @@
 // 학교에서 왼쪽으로 쭉 들어가는 구성: 학교 → 뒷숲 → 원소 슬라임 서식지 → 갈림길 → (가운데 포탈) 경비기계 A·B 지역 → 공방 입구
 import type { Element } from './elements';
 import type { MonsterId } from './monsters';
+import { EM_COLLAPSE, EM_MEDITATE, EM_SEALED, EM_START, EM_TRIAL, EM_WAVES, EM_WAVE_SIZE } from './emberStory';
 import { C1_RAID_DONE, C1_RAID_PENDING, MORI_ESCORT, TUT_DONE, type Cond } from './npcs';
 export const GROUND_Y = 470;
 /** 슬라임 숲 배경 (학교 뒷숲·원소 슬라임 서식지). 1672×941, 바닥 풀 윗면이 위에서 768px */
@@ -43,7 +44,7 @@ export type MapId = 'school' | 'field' | 'field2' | 'crossroad' | 'guard_a' | 'g
   | 'auditorium' | 'training_wing' | 'training_room' | 'training_joint' | 'training_joint2'
   | 'swamp' | 'mine_entry' | 'mine_mid' | 'refinery'
   | 'hideout_gate' | 'hideout' | 'hideout_back' | 'hideout_store'
-  | 'canyon' | 'outpost' | 'outpost_scene'
+  | 'canyon' | 'canyon_trial' | 'canyon_rest' | 'outpost' | 'outpost_scene'
   | 'sluice1' | 'sluice2' | 'reservoir' | 'reservoir_scene' | 'hideout_empty';
 
 export interface MapDef {
@@ -85,6 +86,10 @@ export interface MapDef {
   respawn?: { map: MapId; x: number; y?: number };
   /** 몬스터가 없는 안전 지대: 체력이 천천히 회복 */
   safe?: boolean;
+  /** 결계: 웨이브를 다 잡기 전에는 귀환·보스 이동이 막히고 이 말이 뜸 (포탈은 closed 로 막음). 들어올 때마다 웨이브 처치 수는 처음부터 */
+  sealed?: string;
+  /** 음침한 분위기: 화면이 어두워지고 안개가 낌 */
+  gloom?: boolean;
   /** 던전 방: 몬스터가 웨이브로 나옴 (spawns 대신). 한 웨이브를 다 잡으면 다음, 다 끝나면 afterClear 포탈이 열림 */
   waves?: Spawn[][];
   /**
@@ -212,6 +217,31 @@ const STOLEN: [string, number, number | undefined, string][] = [
 const MID_PHONE = { x: 720, y: 360 };
 /** 붉은 바람 협곡: 폭 (1080 높이 2화면 = 3840 그림 기준 1.5배쯤), 오른쪽 끝 감시초소 포탈 자리 */
 const CANYON = { width: 2000, gate: 1920, sluice: 1750 };
+/**
+ * 협곡 지형 (2026-12-05): 땅(1층) 위로 4층, 110px 씩. 2층 360 · 3층 250 · 4층 140 · 5층 30.
+ * 5층 왼쪽 = 명상 자리, 오른쪽 위 발판(1700~2000)은 다음 작업의 「단풍 벼랑길」 포탈 자리
+ */
+const CANYON_PLATFORMS: Platform[] = [
+  { x: 200, y: 360, w: 300 }, { x: 940, y: 360, w: 320 }, { x: 1560, y: 360, w: 280 },
+  { x: 560, y: 250, w: 340 }, { x: 1260, y: 250, w: 280 },
+  { x: 880, y: 140, w: 300 }, { x: 1520, y: 140, w: 250 },
+  { x: 1120, y: 30, w: 320 }, { x: 1700, y: 30, w: 300 },
+];
+/** 명상 자리 (5층) */
+export const CANYON_SEAT = { x: 1280, y: 30 };
+const CANYON_PORTALS: Portal[] = [
+  { x: 70, to: 'hideout_store', toX: 950, label: '까마귀단 아지트' },
+  // 그레이븐 뒤: 저기 아래 수문 관리소 (던전)
+  { x: CANYON.sluice, to: 'sluice1', toX: 140, label: '버려진 옛 수문 관리소', when: { quest: 'c1q15', state: 'done' } },
+  { x: CANYON.gate, to: 'outpost', toX: 200, label: '폐허 감시초소', confirm: '강력한 기운이 느껴집니다. 이동하시겠습니까?', boss: 'graven' },
+];
+/** 협곡 3곳(평소·결계전·탈진)이 같이 쓰는 모습 */
+const canyonLook = { name: '붉은 바람 협곡', width: CANYON.width, bgColor: 0x5a2c22, top: -190, bg: { img: 'canyon', groundY: 819 }, platforms: CANYON_PLATFORMS, platColor: [0x6a2a22, 0xd8744a] as [number, number] };
+/** [???] 한 웨이브: 1층~5층 높이에 고루 (y = 몸 위쪽) */
+const SHADE_WAVE: Spawn[] = ([[250, 390], [520, 180], [760, 400], [900, 60], [1080, 280], [1220, -40], [1400, 170], [1560, 400], [1750, 70], [1900, 280]] as const)
+  .slice(0, EM_WAVE_SIZE).map(([x, y]) => ({ x, y, mob: 'shade' }));
+/** 학교에 들어오면 검사 개인 스토리 1막 시작 */
+const EM_ENTER = { when: EM_START, cutscene: 'em_start' };
 /** Q16 하는 중 */
 const Q16: Cond = { quest: 'c1q16', state: 'active' };
 /** 까마귀단 아지트 생활구역: 폭, 외곽 입구에서 들어오는 자리 (오른쪽 끝) */
@@ -229,6 +259,7 @@ const classroom = (name: string, door: number, cls: 'warrior' | 'mage' | 'archer
   name, width: 1367, safe: true, indoor: true, bg: { img: 'school_classroom', groundY: 791 },
   platforms: [],
   portals: [{ x: 70, to: 'school_hallway', toX: HALLWAY_DOORS[door], label: '학교 복도' }],
+  ...(cls === 'warrior' ? { enterScene: [EM_ENTER] } : {}),
   // 교수님(내 학과 교수님)은 내 학과 강의실 교탁 앞에만 서 있음
   // 「모리의 서당개 프로젝트」 도강 작전: 앞줄 빈자리 · 변장한 모리 (2026-12-04)
   npcs: [
@@ -254,6 +285,7 @@ export const MAPS: Record<MapId, MapDef> = {
       // 2026-11-25: 훈련장 → 훈련동 복도 (개인 훈련장 · 훈련실)
       { x: SCHOOL_TRAINING_X, to: 'training_wing', toX: 90, label: '훈련동' },
     ],
+    enterScene: [EM_ENTER],
     npcs: [
       // 2026-12-02: 이야기 테스트 NPC 둘 자리에 야바위 체험 브람 (테스터용)
       { id: 'bram_game', x: 420 }, { id: 'shop', x: 1160, when: { not: MORI_ESCORT } }, { id: 'smith', x: 1400 },
@@ -494,6 +526,7 @@ export const MAPS: Record<MapId, MapDef> = {
     signs: [], spawns: [],
     pickups: [trash('trash1', 380), trash('trash2', 600), trash('trash3', 1060)],
     // 새 캐릭터의 입학식 첫 장면(tu_open)은 동급생한테 말 걸면 시작 (npcs.ts)
+    enterScene: [EM_ENTER],
   },
   // 강당 (2026-11-25, 입학식): 학교 홀 오른쪽 포탈에서 고름. 입학식(tu1) 동안 영주님·교수님 셋·신입생
   auditorium: {
@@ -539,7 +572,7 @@ export const MAPS: Record<MapId, MapDef> = {
     signs: [],
     spawns: [],
     // 튜토리얼: 처음 들어오면 혼잣말
-    enterScene: [{ when: { all: [{ quest: 'tu3', state: 'active' }, { flag: 'tu_dorm', lt: 1 }] }, cutscene: 'tu_dorm' }],
+    enterScene: [{ when: { all: [{ quest: 'tu3', state: 'active' }, { flag: 'tu_dorm', lt: 1 }] }, cutscene: 'tu_dorm' }, EM_ENTER],
   },
   // 개인 공방 (2026-11-21): 이 맵에서만 제작(J). 배경 school_workshop (기숙사와 같은 틀, 왼쪽 문 = 나가는 포탈)
   // 채집 공간 (임시, 2026-11-22): 배경 없음. 1·3층 = 푸른나비초, 2·4층 = 주석. 포탈 옆 세발토끼 채집가 (낫·곡괭이)
@@ -715,26 +748,37 @@ export const MAPS: Record<MapId, MapDef> = {
   // ---- 메인스토리 1장 하부 (2026-12-01). ----
   // 붉은 바람 협곡: 옆으로 걷는 사냥터, 협곡 까마귀(날아다님). 녹스가 같이 싸움. 오른쪽 끝 = 폐허 감시초소 (그레이븐 보스 방)
   canyon: {
-    name: '붉은 바람 협곡', width: CANYON.width, bgColor: 0x5a2c22, top: -150,
-    bg: { img: 'canyon', groundY: 819 },
-    // 3층 (땅 · 360 · 250). 2026-12-04 사냥 손맛 견본
-    platforms: [
-      { x: 200, y: 360, w: 300 }, { x: 560, y: 250, w: 340 }, { x: 940, y: 360, w: 320 },
-      { x: 1260, y: 250, w: 280 }, { x: 1560, y: 360, w: 280 },
-    ],
-    platColor: [0x6a2a22, 0xd8744a],
-    portals: [
-      { x: 70, to: 'hideout_store', toX: 950, label: '까마귀단 아지트' },
-      // 그레이븐 뒤: 저기 아래 수문 관리소 (던전)
-      { x: CANYON.sluice, to: 'sluice1', toX: 140, label: '버려진 옛 수문 관리소', when: { quest: 'c1q15', state: 'done' } },
-      { x: CANYON.gate, to: 'outpost', toX: 200, label: '폐허 감시초소', confirm: '강력한 기운이 느껴집니다. 이동하시겠습니까?', boss: 'graven' },
-    ],
-    npcs: [],
+    ...canyonLook,
+    portals: CANYON_PORTALS,
+    // 검사 1막: 5층 명상 자리
+    npcs: [{ id: 'em_rock', ...CANYON_SEAT, when: EM_MEDITATE }],
     signs: [],
+    becomes: { when: EM_TRIAL, to: 'canyon_trial' },
     // 3마리씩 6무리: 땅 3 · 1층 발판 2 · 2층 발판 1
     spawns: packs('canyon_crow', 70, [[300, GROUND_Y], [920, GROUND_Y], [1500, GROUND_Y], [260, 360], [1030, 360], [660, 250]]),
     allyNpcs: [{ npc: 'nox', when: { quest: 'c1q15', state: 'active' } }],
     enterScene: [{ when: { all: [{ quest: 'c1q15', state: 'active' }, { flag: 'c1_cy', lt: 1 }] }, cutscene: 'c1_canyon' }],
+  },
+  // 결계전 (검사 1막): 같은 협곡, 까마귀 대신 [???] 가 3웨이브. 포탈·귀환이 막히고, 쓰러져도 이 안에서 깨어나 처음 웨이브부터
+  canyon_trial: {
+    ...canyonLook,
+    portals: CANYON_PORTALS.map(({ x, to, toX, label, when }) => ({ x, to, toX, label, when, closed: EM_SEALED })),
+    npcs: [], signs: [], spawns: [],
+    waves: Array.from({ length: EM_WAVES }, () => SHADE_WAVE),
+    sealed: EM_SEALED,
+    gloom: true,
+    respawn: { map: 'canyon_trial', x: 300 },
+    becomes: { when: { not: { any: [EM_TRIAL, EM_COLLAPSE] } }, to: 'canyon' },
+    enterScene: [{ when: EM_COLLAPSE, cutscene: 'em_collapse' }],
+  },
+  // 탈진 장면 (1층): 몬스터 없음
+  canyon_rest: {
+    ...canyonLook,
+    safe: true,
+    portals: [{ x: 70, to: 'canyon', toX: 140, label: '붉은 바람 협곡' }],
+    npcs: [{ id: 'jang', x: 1500, when: EM_COLLAPSE }],
+    signs: [], spawns: [],
+    enterScene: [{ when: EM_COLLAPSE, cutscene: 'em_collapse' }],
   },
   // 폐허 감시초소 (보스 방): 무너진 망루. 폭풍부리 그레이븐이 한 번 나옴 (보스 메뉴 난이도). 이야기로 처음 깰 때만 녹스가 같이 싸움
   outpost: {
@@ -927,8 +971,10 @@ export const MAPS: Record<MapId, MapDef> = {
     bg: { img: 'school_training_yard', groundY: 819 },
     platforms: [],
     portals: [{ x: 70, to: 'training_wing', toX: WING_DOORS[0], label: '훈련동 복도' }],
-    npcs: [], signs: [],
+    // 검사 1막: 바르크 교수가 안부를 물음 (컷신 em_barg)
+    npcs: [{ id: 'prof_sword', x: 1050, when: { quest: 'em1', state: 'ready' } }], signs: [],
     spawns: [{ x: 800, mob: 'dummy' }],
+    enterScene: [{ when: { quest: 'em1', state: 'ready' }, cutscene: 'em_barg' }],
   },
   // ===== 훈련동 (2026-11-25): 학교 바깥 훈련동 포탈 → 복도 → 개인 훈련장 · 훈련실 =====
   training_wing: {

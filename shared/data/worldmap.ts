@@ -89,7 +89,7 @@ export const MAP_REGIONS: MapRegion[] = [
     // 6. 붉은 바람 협곡 ~ 버려진 옛 수문 관리소 (1장 하부)
     id: 'canyon', name: '붉은 바람 협곡',
     nodes: [
-      { id: 'canyon', x: 250, y: 320, kind: 'field' },
+      { id: 'canyon', x: 250, y: 320, kind: 'field', also: ['canyon_trial', 'canyon_rest'] },
       { id: 'outpost', x: 600, y: 320, kind: 'boss', also: ['outpost_scene'] },
       { id: 'sluice1', x: 420, y: 470, kind: 'dungeon' },
       { id: 'sluice2', x: 620, y: 470, kind: 'dungeon' },

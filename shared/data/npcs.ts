@@ -70,8 +70,8 @@ export interface TalkNpcDef {
   talks?: { when: Cond; steps: DialogueStep[] }[];
   /** 플레이어가 다가오면 머리 위에 잠깐 뜨는 말풍선 */
   bubble?: { text: string; life: number };
-  /** 사람이 아니라 물건 (임시 그림). bed = 배경 그림 속 침대 (안 보임), lever = 코드로 그린 레버 */
-  prop?: 'bed' | 'lever';
+  /** 사람이 아니라 물건 (임시 그림). bed = 배경 그림 속 침대 (안 보임), lever = 코드로 그린 레버, rock = 코드로 그린 너럭바위 */
+  prop?: 'bed' | 'lever' | 'rock';
   /** 머리에 쓴 것 색 (임시 그림: 후드 모양, 모리 가발 등) */
   hat?: string;
   /** 그림 색 (임시 그림을 어둡게 등) */
@@ -687,6 +687,56 @@ export const TALK_NPCS: Record<string, TalkNpcDef> = {
     ],
   },
   prof_sword: { name: '검술과 바르크 교수', icon: '⚔️', tint: 0xc89a8a, dialogue: [] },
+  // ---- 검사 1라인 개인 스토리 1막 전반 (2026-12-05, 대사 임시. 흐름 document/scenario/전직_1막_검사_초안.md) ----
+  parents_letter: { name: '고향에서 온 편지', icon: '✉️', dialogue: [] },
+  shade_voice: { name: '???', icon: '👁️', dialogue: [] },
+  jang: { name: '장일도', icon: '🗡️', tint: 0x6a6a78, hat: '#141414', dialogue: [] },
+  em_rock: { name: '명상 자리', icon: '🪨', prop: 'rock', dialogue: [{ cutscene: 'em_meditate' }] },
+  em_scene: {
+    name: '',
+    icon: '🗡️',
+    dialogue: [],
+    talks: [
+      // 휴교 공지 뒤: 고향에서 온 편지
+      chunk('em_s', 0, [
+        { line: '{이름}, 학교생활은 어떠니. 밥은 거르지 않고, 다친 데는 없고?', who: 'parents_letter' },
+        { line: '우리는 잘 지낸다. 방학이 길어지거든 언제든 들르렴.', who: 'parents_letter' },
+        { line: '아 참, 네 동생이 자기 길을 찾아보겠다며 집을 나섰단다. 너무 걱정하지는 말고.', who: 'parents_letter', gender: 'M' },
+        { line: '아 참, 네 오빠가 자기 길을 찾아보겠다며 집을 나섰단다. 너무 걱정하지는 말고.', who: 'parents_letter', gender: 'F' },
+        { line: '…집을 나갔다고?', who: 'player' },
+        { line: '(손이 또 떨린다. 검이라도 휘둘러야겠다. 훈련장으로 가자.)', who: 'player' },
+      ]),
+      // 개인 훈련장: 바르크 교수 (마신의 씨앗은 모름)
+      chunk('em_s', 1, [
+        { line: '방학이라 아무도 없을 줄 알았는데. {이름}, 얼굴이 말이 아니구나. 무슨 일 있나?', who: 'prof_sword' },
+        { line: '…아무것도 아닙니다.', who: 'player' },
+        { line: '검 끝이 그렇게 떨리는데?', who: 'prof_sword' },
+        { line: '…솔직히 말하면, 무섭습니다. 제 검이 또 누군가를 다치게 할까 봐요.', who: 'player' },
+        { line: '그랬구나. 나도 마음이 복잡할 때면 찾아가는 곳이 있다. 붉은 바람 협곡이지.', who: 'prof_sword' },
+        { line: '꼭대기에 앉아 바람 소리를 듣고 있으면 생각이 좀 가라앉는단다. 한번 다녀오거라.', who: 'prof_sword' },
+      ]),
+      // 협곡 꼭대기 명상: 속삭임 → 어릴 적 기억
+      chunk('em_s', 2, [
+        { line: '(눈을 감는다. 바람 소리 사이로 다른 소리가 섞인다.)', who: 'player' },
+        { line: '…오랜만이야.', who: 'shade_voice' },
+        { line: '그 손, 그때도 그렇게 떨렸지.', who: 'shade_voice' },
+        { line: '(이 목소리…. 어릴 적 실수로 동생을 크게 다치게 했던 날, 그때 들렸던 목소리다.)', who: 'player', gender: 'M' },
+        { line: '(이 목소리…. 어릴 적 실수로 오빠를 크게 다치게 했던 날, 그때 들렸던 목소리다.)', who: 'player', gender: 'F' },
+      ]),
+      // [???] 가 나타나기 직전의 독백 (유저 시나리오 그대로)
+      chunk('em_s', 3, [
+        { line: '저건 내 잡념일 뿐이야. 잡념을 지우려면... 동생이 있어야 해.', who: 'player', gender: 'M' },
+        { line: '저건 내 잡념일 뿐이야. 잡념을 지우려면... 오빠가 있어야 해.', who: 'player', gender: 'F' },
+        { line: '...아냐, 나 혼자서도 이겨낼 수 있어. 검이 손에 감기는 감각에 집중해, {이름}.', who: 'player' },
+      ]),
+      // 탈진 뒤: 장일도
+      chunk('em_s', 4, [
+        { line: '검을 놓지 않고 쓰러졌구나. 그것만은 가르친 대로다.', who: 'jang' },
+        { line: '…장일도 아저씨?', who: 'player' },
+        { line: '오랜만이다, {이름}. 우선 숨부터 고르거라. 이야기는 그다음이다.', who: 'jang' },
+      ]),
+    ],
+  },
   prof_magic: { name: '마법학과 엘린 교수', icon: '🔮', tint: 0xb0a0e0, dialogue: [] },
   prof_bow: { name: '궁술과 시엘 교수', icon: '🏹', tint: 0xa0d0a8, dialogue: [] },
   student: { name: '신입생', icon: '🎒', tint: 0x9aa0b0, scale: 0.95, dialogue: [] },
