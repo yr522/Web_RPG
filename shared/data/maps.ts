@@ -249,10 +249,10 @@ const canyonLook = { name: '붉은 바람 협곡', width: CANYON.width, bgColor:
 /** [???] 한 웨이브: 1층~5층 높이에 걷는 형상 7 + 비행 형상 3 혼합 (y = 몸 위쪽) */
 const SHADE_WAVE: Spawn[] = ([[250, 390], [520, 180], [760, 400], [900, 60], [1080, 280], [1220, -40], [1400, 170], [1560, 400], [1750, 70], [1900, 280]] as const)
   .slice(0, EM_WAVE_SIZE).map(([x, y], i) => ({ x, y, mob: i === 1 || i === 3 || i === 6 ? 'shade_fly' : 'shade' }));
-/** 단풍 벼랑길 ~ 수련터 (검사 1막 후반). 그림 없음 → 코드 임시 배경 */
+/** 단풍 벼랑길 ~ 깊은 골짜기 (검사 1막 후반). 배경 그림 + 낙엽 연출 */
 const MAPLE = { width: 1800 };
-const maple = (name: string, platforms: Platform[]) => ({
-  name, width: MAPLE.width, bgColor: 0x7a3f2a, deco: 'maple' as const, platforms, platColor: [0x5a3a2a, 0xe0702a] as [number, number],
+const maple = (name: string, img: string, platforms: Platform[]) => ({
+  name, width: MAPLE.width, bgColor: 0x7a3f2a, bg: { img, groundY: 819 }, deco: 'maple' as const, platforms, platColor: [0x5a3a2a, 0xe0702a] as [number, number],
 });
 /** 수련터 상층: 계단 발판 2개 위의 장일도 거점 (3층) */
 export const JANG_SEAT = { x: 900, y: 140 };
@@ -814,7 +814,7 @@ export const MAPS: Record<MapId, MapDef> = {
   // ---- 검사 1막 후반 (2026-12-05): 협곡 5층 → 단풍 벼랑길 → 수련터(장일도, 협곡 다다음 맵) → 감나무 숲 → 단풍 안개숲 → 깊은 골짜기 ----
   // 벼랑길: 단풍 멧돼지 (Lv 20)
   maple_path: {
-    ...maple('단풍 벼랑길', [{ x: 300, y: 360, w: 320 }, { x: 760, y: 250, w: 300 }, { x: 1200, y: 360, w: 320 }]),
+    ...maple('단풍 벼랑길', 'maple_path', [{ x: 300, y: 360, w: 320 }, { x: 760, y: 250, w: 300 }, { x: 1200, y: 360, w: 320 }]),
     portals: [
       { x: 70, to: 'canyon', toX: CANYON_MAPLE.x - 80, toY: CANYON_MAPLE.y, label: '붉은 바람 협곡' },
       { x: 1730, to: 'maple_ridge', toX: 140, label: '수련터' },
@@ -824,7 +824,7 @@ export const MAPS: Record<MapId, MapDef> = {
   },
   // 수련터 (협곡 다다음 맵): 도깨비불 · 떠도는 장승 (Lv 21~22). 3층 = 장일도 거점
   maple_ridge: {
-    ...maple('수련터', RIDGE_PLATFORMS),
+    ...maple('수련터', 'maple_ridge', RIDGE_PLATFORMS),
     top: -90,
     portals: [
       { x: 70, to: 'maple_path', toX: 1650, label: '단풍 벼랑길' },
@@ -842,7 +842,7 @@ export const MAPS: Record<MapId, MapDef> = {
   },
   // 대련 (수련터와 같은 자리, 발판·몬스터 없음): 장일도를 상대로 시간만 버팀. 나갔다 오면 처음부터
   maple_spar: {
-    ...maple('수련터', []),
+    ...maple('수련터', 'maple_ridge', []),
     portals: [{ x: 70, to: 'maple_path', toX: 1650, label: '단풍 벼랑길' }],
     npcs: [], signs: [], spawns: [],
     safe: false, noMount: true,
@@ -851,7 +851,7 @@ export const MAPS: Record<MapId, MapDef> = {
   },
   // 감나무 숲: 멧돼지 · 도깨비불 (Lv 20~21), 감나무 (↑ 로 땀)
   maple_grove: {
-    ...maple('감나무 숲', [{ x: 360, y: 360, w: 280 }, { x: 800, y: 250, w: 260 }, { x: 1180, y: 360, w: 280 }]),
+    ...maple('감나무 숲', 'maple_grove', [{ x: 360, y: 360, w: 280 }, { x: 800, y: 250, w: 260 }, { x: 1180, y: 360, w: 280 }]),
     portals: [
       { x: 70, to: 'maple_ridge', toX: 1650, label: '수련터' },
       { x: 1730, to: 'maple_mist', toX: 140, label: '단풍 안개숲' },
@@ -862,7 +862,7 @@ export const MAPS: Record<MapId, MapDef> = {
   },
   // 단풍 안개숲 (신규): 도깨비불 · 안개 늑대 (Lv 21~22)
   maple_mist: {
-    ...maple('단풍 안개숲', [{ x: 280, y: 360, w: 300 }, { x: 760, y: 250, w: 320 }, { x: 1220, y: 360, w: 300 }]),
+    ...maple('단풍 안개숲', 'maple_mist', [{ x: 280, y: 360, w: 300 }, { x: 760, y: 250, w: 320 }, { x: 1220, y: 360, w: 300 }]),
     portals: [
       { x: 70, to: 'maple_grove', toX: 1650, label: '감나무 숲' },
       { x: 1730, to: 'maple_deep', toX: 140, label: '깊은 골짜기' },
@@ -872,7 +872,7 @@ export const MAPS: Record<MapId, MapDef> = {
   },
   // 깊은 골짜기: 협곡 범 · 야차 (Lv 23~24)
   maple_deep: {
-    ...maple('깊은 골짜기', [{ x: 340, y: 360, w: 320 }, { x: 760, y: 250, w: 300 }, { x: 1200, y: 360, w: 320 }]),
+    ...maple('깊은 골짜기', 'maple_deep', [{ x: 340, y: 360, w: 320 }, { x: 760, y: 250, w: 300 }, { x: 1200, y: 360, w: 320 }]),
     portals: [{ x: 70, to: 'maple_mist', toX: 1650, label: '단풍 안개숲' }],
     npcs: [], signs: [],
     spawns: [...packs('maple_tiger', 100, [[500, GROUND_Y], [1020, GROUND_Y], [1460, GROUND_Y]]), ...packs('maple_yacha', 80, [[380, 360], [800, 250], [1240, 360]])],

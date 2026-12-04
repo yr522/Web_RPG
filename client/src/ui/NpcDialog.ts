@@ -59,6 +59,7 @@ import piperPortrait from '../../../assets/img/portrait/piper.png';
 import beekeeperPortrait from '../../../assets/img/portrait/beekeeper.png';
 import wandererPortrait from '../../../assets/img/portrait/wanderer.png';
 import bookMerchantPortrait from '../../../assets/img/portrait/book_merchant.png';
+import jangPortrait from '../../../assets/img/portrait/jang.png';
 import standSwordsman from '../../../assets/img/standing/swordsman/swordsman_male_neutral.png';
 import standMagician from '../../../assets/img/standing/magician/magician_female_neutral.png';
 import standArcher from '../../../assets/img/standing/archer/archer_male_neutral.png';
@@ -82,7 +83,7 @@ const NPC_PORTRAIT: Record<string, string> = {
   crow1: crowMalePortrait, crow2: crowFemalePortrait, crow3: crowMalePortrait, crow4: crowFemalePortrait, selena: selenaPortrait, garon: garonPortrait, suna: sunaPortrait,
   // 1장 중부 아지트 (2026-12-01): 단원들은 까마귀단 공용 그림
   crow_guard: crowMalePortrait, crow_folded: crowFemalePortrait, crow_grumble: crowMalePortrait, crow_old: crowMalePortrait, crow_young: crowMalePortrait, crow_supplier: crowMalePortrait, veil: veilPortrait,
-  bram: bramPortrait, bram_game: bramPortrait, corvus: corvusBeforePortrait, corvus_dark: corvusAfterPortrait, true_corvus_v: corvusAfterPortrait, racing_girl: racingGirlPortrait };
+  bram: bramPortrait, bram_game: bramPortrait, corvus: corvusBeforePortrait, corvus_dark: corvusAfterPortrait, true_corvus_v: corvusAfterPortrait, racing_girl: racingGirlPortrait, jang: jangPortrait };
 
 /** 퀘스트 창 등에서 쓰는 NPC 그림 (없으면 null) */
 export const npcPortrait = (id: string, cls: ClassId): string | null => (id === 'prof' ? PROF_PORTRAIT[cls] : NPC_PORTRAIT[id]) ?? null;
