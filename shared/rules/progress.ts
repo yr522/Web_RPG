@@ -209,8 +209,10 @@ export function professorMark(s: SaveData, nowMs: number): '!' | '?' | null {
   return professorHasNews(s, nowMs) ? '!' : null;
 }
 
+/** 레벨을 올릴 수 있는 스킬인지 (고정 패시브, 불씨베기로 대체된 일섬은 안 됨) */
+export const canLevel = (s: SaveData, id: string) => !SKILLS[id].fixed && !(emberZ(s) && id === CLASSES[s.cls].skills[0]);
 /** 수업·SP 로 레벨을 올릴 수 있는 배운 스킬 */
-export const trainable = (s: SaveData) => ownSkillIds(s).filter(id => learned(s, id) && !SKILLS[id].fixed);
+export const trainable = (s: SaveData) => ownSkillIds(s).filter(id => learned(s, id) && canLevel(s, id));
 
 /** 지금 수업을 들을 수 있으면 null, 아니면 이유 */
 export function canAttend(s: SaveData, nowMs: number): string | null {
@@ -288,7 +290,7 @@ export function applyAction(s: SaveData, a: MenuAction, nowMs: number, rng: () =
     case 'attend': {
       const why = canAttend(s, nowMs);
       if (why) return fail('지금은 수업을 들을 수 없어');
-      if (!learned(s, a.skill) || SKILLS[a.skill].fixed) return fail('배운 스킬이 아니야');
+      if (!learned(s, a.skill) || !canLevel(s, a.skill)) return fail('배운 스킬이 아니야');
       const lv = skillLevel(s, a.skill);
       if (lv >= MAX_SKILL_LEVEL) return fail('이미 마스터한 스킬이야');
       s.skillLevels[a.skill] = lv + 1;
@@ -297,7 +299,7 @@ export function applyAction(s: SaveData, a: MenuAction, nowMs: number, rng: () =
     }
     case 'skillUp': {
       if (s.skillPts <= 0) return fail('스킬 포인트가 없어');
-      if (!learned(s, a.skill) || SKILLS[a.skill].fixed) return fail('배운 스킬이 아니야');
+      if (!learned(s, a.skill) || !canLevel(s, a.skill)) return fail('배운 스킬이 아니야');
       const lv = skillLevel(s, a.skill);
       if (lv >= MAX_SKILL_LEVEL) return fail('이미 마스터한 스킬이야');
       s.skillPts--;

@@ -1265,10 +1265,10 @@ export class World implements SkillWorld {
         continue;
       }
       if (MONSTERS[e.mob].ai === 'dummy') { this.stepDummy(e); continue; }
+      if (e.burns?.length) { this.stepBurns(e, dt); if (e.dead) continue; }
       // 결계 구체: 허공에 가만히 (안 밀림)
       if (MONSTERS[e.mob].ai === 'seal') { e.vx = 0; e.vy = 0; e.x = e.spawnX; e.y = e.spawnY; continue; }
       if (e.bleed) { this.stepBleed(e, dt); if (e.dead) continue; }
-      if (e.burns?.length) { this.stepBurns(e, dt); if (e.dead) continue; }
       // 소용돌이에 끌려가는 중: 스스로 움직이지 않음 (stepVortices 가 다음 틱에 다시 끌어당김)
       if (e.pulled) { e.pulled = false; e.perch = null; continue; }
       // 묶임 (땅 덫): 제자리

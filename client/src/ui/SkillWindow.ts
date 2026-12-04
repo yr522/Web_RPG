@@ -7,7 +7,7 @@ import { SKILL_DESC } from '@shared/data/skillDesc';
 import { EMBER } from '@shared/data/job';
 import { isEmber } from '@shared/rules/job';
 import { ELEMENTS } from '@shared/data/elements';
-import { learned, skillLevel } from '@shared/rules/progress';
+import { canLevel, learned, skillLevel } from '@shared/rules/progress';
 import type { ActionResult } from '@shared/rules/progress';
 import type { Session } from '../session/LocalSession';
 import type { Hud } from '../hud/Hud';
@@ -104,7 +104,8 @@ export class SkillWindow extends PanelWindow {
     for (let i = 0; i < 5; i++) tree.appendChild(el('span', ''));
     const rows: [number, (string | null)[]][] = [
       [23, ['ember_slash', 'ember_wave', 'ember_flash', 'ember_wheel']],
-      [24, ['ember_draw', null, null, 'ember_will']],
+      [23, [null, null, null, 'ember_will']],
+      [24, ['ember_draw', null, null, null]],
       [25, ['ember_cross', null, null, 'ember_mirror']],
     ];
     for (const [lv, ids] of rows) {
@@ -159,7 +160,7 @@ export class SkillWindow extends PanelWindow {
       box.appendChild(el('h5', 'ui-head', '<span>키 등록</span>'));
       box.appendChild(this.keys());
     }
-    if (on && !sk.fixed && s.skillPts > 0 && lv < MAX_SKILL_LEVEL) {
+    if (on && canLevel(s, id) && s.skillPts > 0 && lv < MAX_SKILL_LEVEL) {
       box.appendChild(el('button', 'skw-up', '강화 · SP 1', () => this.result(this.session.act({ type: 'skillUp', skill: id }))));
     }
     return box;

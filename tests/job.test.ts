@@ -103,6 +103,13 @@ describe('전직 틀', () => {
     expect(applyAction(s, { type: 'skillUp', skill: 'ember_mirror' }, 0).ok).toBe(false);
     expect(applyAction(s, { type: 'skillUp', skill: 'ember_will' }, 0).ok).toBe(false);
   });
+  it('불씨베기로 대체된 일섬에는 SP 를 못 씀', () => {
+    const s = emberSave();
+    s.learned.ilseom = 'fire';
+    s.skillPts = 1;
+    expect(applyAction(s, { type: 'skillUp', skill: 'ilseom' }, 0).ok).toBe(false);
+    expect(applyAction(s, { type: 'skillUp', skill: 'ember_slash' }, 0).ok).toBe(true);
+  });
   it('저장을 다시 불러와도 키가 남고, 불씨베기를 배우면 Z 가 바뀜', () => {
     const s = normalizeSave(emberSave());
     expect(s.skillKeys.Q).toBe('ember_wave');
