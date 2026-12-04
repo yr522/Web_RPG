@@ -8,6 +8,22 @@ import type { Store } from '../shared/store/Store';
 const store = { load: async () => null, save: async () => {}, clear: async () => {} } as unknown as Store;
 const start = (s: SaveData) => new LocalSession(s, store);
 
+describe('보스전 중 교체 차단', () => {
+  it('막힌 행동·장비 버리기는 시스템 로그에 안내가 남음', () => {
+    const s = newSave('t', 'warrior', 'M');
+    s.bag[0] = { id: 'slime_armor', uid: 999, n: 1 };
+    const ses = start(s);
+    ses.world.inBossFight = () => true;
+    const logs = () => ses.update(0, emptyCommand).filter(e => e.type === 'log').map(e => (e.type === 'log' ? e.text : ''));
+    logs();
+    expect(ses.act({ type: 'unbindKey', key: 'Z' }).ok).toBe(false);
+    expect(logs()).toEqual(['보스전 중에는 변경할 수 없어']);
+    expect(ses.dropBag(0)).toBe(false);
+    expect(logs()).toEqual(['보스전 중에는 변경할 수 없어']);
+    expect(s.bag[0]?.id).toBe('slime_armor');
+  });
+});
+
 describe('컷신 재생 중', () => {
   it('귀환·포탈·보스 이동·버리기를 막고, 컷신의 장면 전환만 됨', () => {
     const s = newSave('t', 'warrior', 'M');
