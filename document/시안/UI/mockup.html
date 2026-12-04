@@ -1,0 +1,329 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>UI 개편 시안 「신입생 등록부」</title>
+<!-- 시안 전용 파일 (게임에 안 들어감). 화면 하나 = 1600×900 -->
+<style>
+@font-face { font-family: P; font-weight: 300 500; src: url('../../../fonts/Pretendard-Medium.woff2'); }
+@font-face { font-family: T; font-weight: 700; src: url('../../../fonts/esamanru Bold.ttf'); }
+:root {
+  --paper: #F4EBD7; --paper2: #EADFC4; --paper-hi: #FBF6EA; --ink: #30352E; --ink2: #6B6F63;
+  --sage: #71816D; --sage-lt: #D3D9C8; --seal: #9D5757; --mp: #4F6D8F; --line: rgba(48,53,46,.16);
+  --hud: rgba(36,40,34,.82); --cream: #FBF6EA;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: #222; font-family: P, sans-serif; color: var(--ink); font-size: 14px; word-break: keep-all; }
+.screen { width: 1600px; height: 900px; position: relative; overflow: hidden; margin-bottom: 20px; background: url('../../../assets/img/bg/school_hall.png') center / cover; }
+.dim::before { content: ''; position: absolute; inset: 0; background: rgba(22,24,20,.38); }
+svg.i { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ---------- HUD ---------- */
+.menu { position: absolute; left: 20px; top: 16px; display: flex; gap: 6px; }
+.menu b { width: 46px; height: 46px; border-radius: 8px; background: var(--hud); color: var(--cream); display: grid; place-items: center; position: relative; }
+.menu b em { position: absolute; bottom: -7px; font: 700 12px P; background: var(--paper); color: var(--ink); border-radius: 3px; padding: 0 4px; font-style: normal; }
+.menu b.new::after { content: ''; position: absolute; right: -2px; top: -2px; width: 11px; height: 11px; border-radius: 50%; background: var(--seal); border: 2px solid var(--cream); }
+.menu i { width: 1px; background: rgba(251,246,234,.5); margin: 8px 6px; }
+.info { position: absolute; right: 20px; top: 16px; display: flex; background: var(--hud); color: var(--cream); border-radius: 8px; height: 36px; align-items: center; font-size: 14px; }
+.info span { padding: 0 14px; border-left: 1px solid rgba(251,246,234,.18); }
+.info span:first-child { border: 0; font: 700 15px T; }
+.mini { position: absolute; right: 20px; top: 58px; width: 220px; height: 70px; background: var(--hud); border-radius: 8px; }
+.mini i { position: absolute; width: 6px; height: 6px; border-radius: 50%; background: #cfc8b4; bottom: 18px; }
+.mini u { position: absolute; left: 12px; right: 12px; bottom: 14px; height: 2px; background: rgba(251,246,234,.35); }
+.track { position: absolute; left: 20px; top: 190px; width: 258px; display: grid; gap: 8px; }
+.track div { background: rgba(30,34,28,.93); color: var(--cream); border-radius: 6px; padding: 9px 12px 10px 14px; border-left: 3px solid var(--sage-lt); }
+.track div.main { border-left-color: #D98C80; }
+.track h4 { font: 700 15px T; margin-bottom: 4px; }
+.track p { font-size: 14px; line-height: 1.5; }
+.bars { position: absolute; left: 50%; transform: translateX(-50%); bottom: 112px; display: flex; gap: 16px; }
+.bar { width: 250px; height: 22px; border-radius: 6px; background: var(--hud); position: relative; overflow: hidden; border: 1px solid rgba(251,246,234,.45); }
+.bar i { position: absolute; inset: 0 auto 0 0; }
+.bar span { position: absolute; inset: 0; display: flex; justify-content: space-between; align-items: center; padding: 0 10px; color: #fff; font-size: 12px; text-shadow: 0 1px 2px #000; }
+.slots { position: absolute; left: 50%; transform: translateX(-50%); bottom: 36px; display: flex; gap: 8px; }
+.slot { width: 62px; height: 62px; border-radius: 9px; background: var(--hud); border: 1px solid rgba(251,246,234,.4); color: var(--cream); position: relative; display: grid; place-items: center; text-align: center; font-size: 12px; line-height: 1.25; }
+.slot em { position: absolute; left: -1px; top: -1px; background: var(--paper); color: var(--ink); font: 700 11px P; font-style: normal; border-radius: 8px 0 7px 0; min-width: 19px; padding: 1px 4px; }
+.slot.cd::after { content: attr(data-cd); position: absolute; inset: 0; border-radius: 8px; background: rgba(0,0,0,.55); display: grid; place-items: center; font: 700 18px T; }
+.slot.lock { opacity: .55; }
+.slot img { width: 34px; height: 34px; object-fit: contain; image-rendering: pixelated; }
+.slot s { position: absolute; right: 5px; bottom: 3px; text-decoration: none; font: 700 12px P; }
+.sep { width: 1px; background: rgba(251,246,234,.4); margin: 8px 6px; }
+.exp { position: absolute; left: 20px; right: 20px; bottom: 14px; height: 6px; background: var(--hud); border-radius: 3px; }
+.exp i { position: absolute; inset: 0 auto 0 0; width: 42%; background: #D8C58E; border-radius: 3px; }
+.exp span { position: absolute; left: 0; bottom: 9px; color: var(--cream); font-size: 11px; letter-spacing: .04em; text-shadow: 0 1px 2px #000; }
+.me { position: absolute; left: 700px; top: 570px; width: 76px; image-rendering: pixelated; }
+.nm { position: absolute; left: 700px; top: 658px; width: 76px; text-align: center; color: #fff; font-size: 13px; text-shadow: 0 0 3px #000, 0 0 3px #000; }
+
+/* ---------- 창 틀: 등록부 한 장 + 분류 표식 ---------- */
+.win { position: absolute; background: var(--paper); border: 1px solid var(--ink); border-radius: 0 10px 10px 10px; box-shadow: 0 14px 36px rgba(0,0,0,.34); }
+.win > .tag { position: absolute; left: -1px; top: -34px; height: 35px; padding: 0 22px 0 16px; background: var(--sage); color: var(--cream); font: 700 16px/34px T; border: 1px solid var(--ink); border-bottom: 0; border-radius: 10px 10px 0 0; }
+.win > .tag small { font: 500 11px P; opacity: .75; margin-left: 10px; }
+.win > .x { position: absolute; right: 10px; top: 10px; width: 28px; height: 28px; border-radius: 6px; border: 1px solid var(--line); background: var(--paper-hi); display: grid; place-items: center; font-size: 15px; }
+.body { padding: 20px; }
+h5 { font: 700 13px T; color: var(--sage); padding-bottom: 6px; border-bottom: 1px solid var(--ink); margin-bottom: 8px; display: flex; justify-content: space-between; }
+h5 b { color: var(--seal); }
+.rows div { display: flex; justify-content: space-between; align-items: center; padding: 7px 2px; border-bottom: 1px solid var(--line); }
+.rows div b { font-weight: 700; }
+.tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--ink); margin-bottom: 14px; padding-right: 36px; }
+.tabs span { padding: 6px 14px; border-radius: 7px 7px 0 0; color: var(--ink2); }
+.tabs span.on { background: var(--sage); color: var(--cream); }
+.cell { width: 62px; height: 62px; border-radius: 8px; background: var(--paper2); border: 1px solid var(--line); display: grid; place-items: center; position: relative; }
+.cell img { width: 40px; height: 40px; object-fit: contain; image-rendering: pixelated; }
+.cell img.ph { width: 34px; height: 34px; opacity: .28; }
+.cell s { position: absolute; right: 5px; bottom: 2px; text-decoration: none; font: 700 12px P; }
+.cell.on::after { content: '착용'; position: absolute; right: -4px; top: -5px; font-size: 10px; background: var(--seal); color: #fff; border-radius: 4px; padding: 0 4px; }
+.cell.rare { border: 2px solid #4F7FB8; }
+.cell.sel { outline: 2px solid var(--ink); outline-offset: 1px; background: var(--paper-hi); }
+.rows.tight div { padding: 4px 0; }
+.sub { color: var(--ink2); font-size: 13px; background: var(--paper2); border-radius: 8px; padding: 10px 12px; align-self: start; }
+.sub h5 { border-color: var(--line); }
+.sub .val { text-align: right; line-height: 1.3; }
+.sub em { display: block; font: 500 11px P; font-style: normal; color: #3F7D5A; }
+.set { padding: 8px 2px 9px; border-bottom: 1px solid var(--line); }
+.set div { display: flex; justify-content: space-between; }
+.set div span { color: var(--sage); font-weight: 700; }
+.set p { font-size: 12px; margin-top: 4px; }
+.set.off p, .set.off div span { color: var(--ink2); opacity: .65; }
+.btn { display: inline-grid; place-items: center; height: 36px; padding: 0 18px; border-radius: 8px; border: 1px solid var(--ink); background: var(--paper-hi); font: 700 14px T; }
+.btn.go { background: var(--ink); color: var(--cream); }
+.plus { width: 24px; height: 24px; border-radius: 6px; background: var(--sage); color: #fff; display: inline-grid; place-items: center; margin-left: 12px; font-size: 17px; }
+.plus.off { background: var(--paper2); color: var(--ink2); }
+.xp { height: 8px; background: var(--paper2); border-radius: 4px; overflow: hidden; margin-top: 5px; }
+.xp i { display: block; height: 100%; background: var(--sage); }
+.stamp { display: inline-block; border: 2px solid var(--seal); color: var(--seal); border-radius: 6px; font: 700 12px T; padding: 2px 7px; transform: rotate(-7deg); background: rgba(251,246,234,.85); }
+.tip { position: absolute; width: 230px; background: var(--ink); color: var(--cream); border-radius: 8px; padding: 12px 14px; box-shadow: 0 8px 22px rgba(0,0,0,.4); font-size: 13px; line-height: 1.7; }
+.tip h6 { font: 700 15px T; color: #A9CBF0; }
+.tip small { opacity: .7; display: block; }
+.title-note { position: absolute; left: 20px; bottom: 34px; background: var(--seal); color: #fff; font: 700 13px T; padding: 4px 12px; border-radius: 6px; z-index: 9; }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="char" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-5 4-7 8-7s7 2 8 7"/></symbol>
+  <symbol id="bag" viewBox="0 0 24 24"><path d="M6 9h12l1 11H5z"/><path d="M9 9V7a3 3 0 0 1 6 0v2"/></symbol>
+  <symbol id="equip" viewBox="0 0 24 24"><path d="M8 4 4 7l2 4 2-1v10h8V10l2 1 2-4-4-3c-1 2-7 2-8 0z"/></symbol>
+  <symbol id="skill" viewBox="0 0 24 24"><path d="m12 3 2.4 6.600L21 12l-6.600 2.4L12 21l-2.4-6.600L3 12l6.600-2.4z"/></symbol>
+  <symbol id="quest" viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5z"/><path d="M9 10h6M9 14h6"/></symbol>
+  <symbol id="boss" viewBox="0 0 24 24"><path d="M5 11a7 7 0 0 1 14 0v4l-3 2v3H8v-3l-3-2z"/><circle cx="9" cy="12" r="1.4"/><circle cx="15" cy="12" r="1.4"/></symbol>
+  <symbol id="map" viewBox="0 0 24 24"><path d="m3 6 6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/></symbol>
+  <symbol id="bell" viewBox="0 0 24 24"><path d="M6 17V11a6 6 0 0 1 12 0v6l2 1H4z"/><path d="M10 21h4"/></symbol>
+  <symbol id="home" viewBox="0 0 24 24"><path d="M4 11 12 4l8 7"/><path d="M6 10v10h12V10"/></symbol>
+  <symbol id="full" viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></symbol>
+  <symbol id="more" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+</svg>
+
+<!-- HUD 틀: 스크립트로 모든 화면에 붙임 -->
+<template id="hud">
+  <div class="menu">
+    <b class="new"><svg class="i"><use href="#char"/></svg><em>C</em></b><b><svg class="i"><use href="#bag"/></svg><em>I</em></b><b><svg class="i"><use href="#equip"/></svg><em>U</em></b><b><svg class="i"><use href="#skill"/></svg><em>K</em></b><i></i>
+    <b><svg class="i"><use href="#quest"/></svg></b><b><svg class="i"><use href="#boss"/></svg></b><b><svg class="i"><use href="#map"/></svg><em>M</em></b><i></i>
+    <b><svg class="i"><use href="#bell"/></svg></b><b><svg class="i"><use href="#home"/></svg></b><b><svg class="i"><use href="#full"/></svg></b><b><svg class="i"><use href="#more"/></svg><em>Esc</em></b>
+  </div>
+  <div class="info"><span>학교 홀</span><span>☀ 낮 1:02</span><span>● 3,240 G</span><span>Lv 13</span></div>
+  <div class="mini"><u></u><i style="left:20px"></i><i style="left:70px;background:#B79AF0"></i><i style="left:108px;background:#fff;width:8px;height:8px;bottom:17px"></i><i style="left:150px"></i><i style="left:196px;background:#B79AF0"></i></div>
+  <div class="bars">
+    <div class="bar"><i style="width:78%;background:#A84B4B"></i><span><b>HP</b><b>312 / 400</b></span></div>
+    <div class="bar"><i style="width:64%;background:#4F6D8F"></i><span><b>MP</b><b>96 / 150</b></span></div>
+  </div>
+  <div class="slots">
+    <div class="slot"><em>Z</em>기본 공격</div><div class="slot"><em>A</em>월참</div><div class="slot cd" data-cd="2"><em>S</em>질풍참</div><div class="slot"><em>D</em>천붕</div><div class="slot"><em>Q</em>회류참</div><div class="slot"><em>W</em>혈섬</div><div class="slot lock"><em>E</em></div>
+    <span class="sep"></span>
+    <div class="slot"><em>1</em><img src="../../../assets/img/icon/item/potion/red_medium.png"><s>20</s></div><div class="slot"><em>2</em><img src="../../../assets/img/icon/item/potion/blue_medium.png"><s>17</s></div>
+  </div>
+  <div class="exp"><span>EXP 42.00%</span><i></i></div>
+</template>
+
+<!-- 1. 전체 화면 -->
+<section class="screen" id="s1">
+  <img class="me" src="img/char.png"><div class="nm">테스터</div>
+  <div class="track">
+    <div class="main"><h4>마나폰 해킹 작전</h4><p>마나폰 격파 0 / 1</p><p>해킹당한 마나폰에 접속</p></div>
+    <div><h4>꿀벌 파업</h4><p>꿀 6 / 10</p></div>
+  </div>
+</section>
+
+<!-- 2. 캐릭터 · 스탯 -->
+<section class="screen" id="s2">
+  <div class="win" style="left:467px;top:180px;width:666px;height:473px">
+    <div class="tag">캐릭터<small>C</small></div><div class="x">✕</div>
+    <div class="body" style="display:grid;grid-template-columns:200px 216px 164px;gap:22px;padding-top:46px">
+      <div>
+        <div style="height:210px;background:var(--paper-hi);border:1px solid var(--line);border-radius:8px;display:grid;place-items:end center;padding-bottom:18px;position:relative">
+          <img src="img/char.png" style="width:134px;image-rendering:pixelated">
+          <span class="stamp" style="position:absolute;right:10px;top:12px">검술과</span>
+        </div>
+        <div style="font:700 24px T;margin:14px 0 2px">테스터</div>
+        <div style="color:var(--ink2)">Lv 13 · 검사</div>
+        <div style="display:flex;justify-content:space-between;margin-top:14px;font-size:12px"><span>EXP</span><span>42.00%</span></div>
+        <div class="xp"><i style="width:42%"></i></div>
+        <div class="rows" style="margin-top:12px"><div><span>칭호</span><b>없음</b></div><div><span>처치</span><b>1,284</b></div></div>
+      </div>
+      <div>
+        <h5>능력치 <b>남은 3</b></h5>
+        <div class="rows tight"><div><span>근력 ★</span><span><b>31</b><i class="plus">+</i></span></div><div><span>민첩</span><span><b>8</b><i class="plus">+</i></span></div><div><span>지능</span><span><b>5</b><i class="plus">+</i></span></div></div>
+        <h5 style="margin-top:18px">부스탯 <b>남은 2</b></h5>
+        <div class="rows tight"><div><span>기민함</span><span>1 / 10<i class="plus">+</i></span></div><div><span>원소 공명</span><span>0 / 10<i class="plus">+</i></span></div><div><span>정밀함</span><span>3 / 10<i class="plus">+</i></span></div><div><span>예리함</span><span>0 / 10<i class="plus">+</i></span></div><div><span>마력 순환</span><span>0 / 10<i class="plus">+</i></span></div><div><span>투지</span><span>0 / 10<i class="plus">+</i></span></div><div><span>활력</span><span>0 / 10<i class="plus">+</i></span></div></div>
+      </div>
+      <div class="sub">
+        <h5>전투</h5>
+        <div class="rows"><div><span>공격력</span><span class="val"><b>91.0</b><em>64.0 + 27</em></span></div><div><span>방어력</span><span class="val"><b>20</b><em>0 + 20</em></span></div><div><span>최대 HP</span><span class="val"><b>400</b><em>375 + 25</em></span></div><div><span>최대 MP</span><span class="val"><b>150</b></span></div><div><span>이동속도</span><span class="val"><b>266</b></span></div><div><span>MP 회복</span><span class="val"><b>1.5/초</b></span></div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 3. 인벤토리 -->
+<section class="screen" id="s3">
+  <div class="win" style="left:1080px;top:180px;width:340px">
+    <div class="tag">인벤토리<small>I</small></div><div class="x">✕</div>
+    <div class="body" style="padding:12px 16px 16px">
+      <div class="tabs"><span class="on">전체</span><span>장비</span><span>소비</span><span>기타</span><span>도구</span></div>
+      <div id="bag-grid" style="display:grid;grid-template-columns:repeat(4,62px);gap:8px;justify-content:center"></div>
+      <div style="display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--ink);margin-top:14px;padding-top:10px">
+        <b style="font:700 15px T">● 3,240 G</b><span style="color:var(--ink2);font-size:12px">9 / 60</span><span class="btn" style="height:30px;padding:0 10px">정렬</span>
+      </div>
+    </div>
+  </div>
+  <div class="tip" style="left:838px;top:236px">
+    <h6>마법 골렘의 손</h6><small>Rare · 장갑</small>
+    공격력 +3<br>방어력 +6
+    <div style="border-top:1px solid rgba(251,246,234,.25);margin-top:8px;padding-top:8px">마법 골렘 세트 1 / 2<small>2개: 공격력 +5 · 보스 피해 +10%</small></div>
+  </div>
+</section>
+
+<!-- 4. 장비 -->
+<section class="screen" id="s4">
+  <div class="win" style="left:575px;top:200px;width:490px">
+    <div class="tag">장비<small>U</small></div><div class="x">✕</div>
+    <div class="body" style="padding:12px 20px 20px">
+      <div class="tabs"><span class="on">장비</span><span>치장</span></div>
+      <div style="display:grid;grid-template-columns:210px 1fr;gap:18px">
+        <div id="body-slots" style="display:grid;grid-template-columns:repeat(3,62px);gap:12px;justify-content:center;align-content:start;padding-top:2px"></div>
+        <div style="height:286px;display:flex;flex-direction:column">
+          <h5>세트 효과</h5>
+          <div style="flex:1;overflow:hidden;position:relative;padding-right:10px">
+            <div class="set"><div><b>슬라임 세트</b><span>2 / 2</span></div><p>2개 · 방어력 +5</p></div>
+            <div class="set off"><div><b>마법 골렘 세트</b><span>1 / 2</span></div><p>2개 · 공격력 +5 · 보스 피해 +10%</p></div>
+            <i style="position:absolute;right:0;top:2px;width:4px;height:60%;border-radius:2px;background:var(--sage-lt)"></i>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 5. 스킬 -->
+<section class="screen" id="s5">
+  <div class="win" style="left:380px;top:150px;width:840px;height:560px">
+    <div class="tag">스킬<small>K</small></div><div class="x">✕</div>
+    <div class="body" style="display:grid;grid-template-columns:500px 1fr;gap:24px;height:100%">
+      <div>
+        <h5>검술과 <b>SP 2</b></h5>
+        <div id="tree" style="position:relative;height:462px"></div>
+      </div>
+      <div style="background:var(--paper-hi);border:1px solid var(--line);border-radius:8px;padding:18px;margin-top:28px;display:flex;flex-direction:column">
+        <div style="font:700 22px T">월참</div>
+        <div style="color:var(--ink2);margin:2px 0 14px">Lv 3 / 5 · 불 · 물 · 빛</div>
+        <div style="display:flex;gap:18px;padding:9px 2px;border-block:1px solid var(--line)"><span>MP <b>9</b></span><span>재사용 <b>2.5초</b></span><span style="margin-left:auto">다음 Lv <b style="color:var(--sage)">+10%</b></span></div>
+        <p style="line-height:1.75;margin-top:12px;min-height:76px">반달 모양으로 크게 벤다.<br>↑ + 월참: 올려베며 띄운다.<br>쓰는 동안 슈퍼아머.</p>
+        <h5 style="margin-top:8px">원소</h5>
+        <div style="display:flex;gap:6px"><span class="btn go" style="height:30px">불</span><span class="btn" style="height:30px">물</span><span class="btn" style="height:30px">빛</span></div>
+        <h5 style="margin-top:22px">키 등록</h5>
+        <div id="keys" style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px"></div>
+        <span class="btn go" style="margin-top:auto">강화 · SP 1</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 6. 퀘스트 -->
+<section class="screen" id="s6">
+  <div class="win" style="left:450px;top:150px;width:700px;height:560px">
+    <div class="tag">퀘스트</div><div class="x">✕</div>
+    <div class="body" style="padding:12px 20px 20px;height:100%">
+      <div class="tabs"><span class="on">진행 중 3</span><span>수락 대기 2</span><span>완료</span></div>
+      <div style="display:grid;grid-template-columns:230px 1fr;gap:16px;height:478px">
+        <div>
+          <h5>까마귀의 둥지</h5>
+          <div style="background:var(--sage-lt);border-radius:8px;padding:10px 12px;border-left:4px solid var(--seal)"><b>마나폰 해킹 작전</b><div style="font-size:12px;color:var(--ink2)">메인 · 폐쇄 갱도 중층</div></div>
+          <h5 style="margin-top:18px">영주님의 생일잔치</h5>
+          <div style="padding:10px 12px;border-bottom:1px solid var(--line)"><b>날아간 악보</b><div style="font-size:12px;color:var(--ink2)">서브</div></div>
+          <h5 style="margin-top:18px">그 밖</h5>
+          <div style="padding:10px 12px;border-bottom:1px solid var(--line)"><b>꿀벌 파업</b><div style="font-size:12px;color:var(--ink2)">서브 · 들꽃 양봉장</div></div>
+        </div>
+        <div style="background:var(--paper-hi);border:1px solid var(--line);border-radius:8px;padding:22px 26px;display:flex;flex-direction:column">
+          <div style="display:flex;justify-content:space-between;align-items:center"><div style="font:700 24px T">마나폰 해킹 작전</div><span class="stamp">메인</span></div>
+          <div style="display:flex;align-items:center;gap:14px;margin:16px 0;padding:14px 0;border-block:1px solid var(--line)">
+            <img src="../../../assets/img/portrait/liam.png" style="width:72px;height:72px;object-fit:cover;object-position:top;border-radius:8px;background:var(--paper2)">
+            <p style="line-height:1.7">중층 발판 위의 마나폰을 쓰러뜨리고, 해킹당한 마나폰에 접속하자.</p>
+          </div>
+          <h5>목표</h5>
+          <div class="rows"><div><span>□ 마나폰 격파</span><b>0 / 1</b></div><div style="color:var(--ink2)"><span>□ 해킹당한 마나폰에 접속</span></div></div>
+          <h5 style="margin-top:24px">보상</h5>
+          <div style="display:flex;gap:10px"><span class="btn">EXP 500</span></div>
+          <div style="margin-top:auto;display:flex;justify-content:flex-end;gap:8px"><span class="btn go">고정 해제</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 7. 보스 (새 창) -->
+<section class="screen" id="s7">
+  <div class="win" style="left:300px;top:210px;width:1000px;height:455px">
+    <div class="tag">보스</div><div class="x">✕</div>
+    <div class="body" style="display:grid;grid-template-columns:280px 1fr;gap:20px;height:100%">
+      <div id="boss-list" style="display:grid;gap:10px;align-content:start;padding-top:2px"></div>
+      <div style="display:flex;flex-direction:column;min-width:0;padding-top:30px">
+        <div style="height:270px;border-radius:8px;position:relative;overflow:hidden;background:url('../../../assets/img/bg/sluice_reservoir.png') 62% 62% / 150%">
+          <div style="position:absolute;inset:0;background:linear-gradient(90deg,rgba(24,22,34,.85),rgba(24,22,34,0) 70%)"></div>
+          <img src="../../../assets/img/portrait/corvus_after.png" style="position:absolute;right:40px;top:12px;height:330px">
+          <div style="position:absolute;left:24px;bottom:20px;color:var(--cream)"><div style="font:700 30px T">「(진) 코르버스」</div><div style="opacity:.8">권장 Lv 18 · 수문 관리소 지하 배수 저수조</div></div>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:14px 0">
+          <span class="btn">스토리</span><span class="btn go">노멀</span><span class="btn">하드(열화판)</span><span class="btn">하드</span>
+        </div>
+        <div style="margin-top:auto;display:flex;justify-content:flex-end"><span class="btn go" style="width:200px;height:44px;font-size:17px">입장</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+const $ = s => document.querySelector(s);
+const I = '../../../assets/img/icon/', E = '../../../assets/UI/equipment_icons/';
+// HUD: 창이 열린 화면은 배경을 살짝 어둡게 해서 창이 먼저 읽히게
+document.querySelectorAll('.screen').forEach((s, i) => {
+  const hud = $('#hud').content.cloneNode(true);
+  if (i) { s.classList.add('dim'); s.querySelectorAll('.win,.tip').forEach(w => w.style.zIndex = 5); }
+  s.prepend(hud);
+});
+// 가방
+const bag = [
+  { img: I + 'item/potion/red_medium.png', n: 20 }, { img: I + 'item/potion/blue_medium.png', n: 17 }, { img: E + 'weapon.png', cls: 'on rare' }, { img: I + 'equipment/armor/slime_armor.png', cls: 'on' },
+  { img: I + 'equipment/ring/slime_ring.png', cls: 'on' }, { img: E + 'gloves.png', cls: 'on rare sel' }, { img: I + 'item/material/a_001_slime_fluid.png', n: 14 }, { img: I + 'item/material/honey.png', n: 6 },
+  { img: I + 'item/scroll/skill_reset.png', n: 1 },
+];
+for (let i = 0; i < 20; i++) {
+  const b = bag[i];
+  $('#bag-grid').insertAdjacentHTML('beforeend', b ? `<div class="cell ${b.cls || ''}"><img src="${b.img}">${b.n ? `<s>${b.n}</s>` : ''}</div>` : '<div class="cell"></div>');
+}
+// 장비 칸 (지금 게임과 같은 자리)
+const eq = [null, ['hat'], null, ['ring', I + 'equipment/ring/slime_ring.png'], ['neck'], ['weapon', E + 'weapon.png', 'rare'], ['ring'], ['top', I + 'equipment/armor/slime_armor.png'], ['gloves', E + 'gloves.png', 'rare'], null, ['bottom'], ['shoes']];
+for (const c of eq) $('#body-slots').insertAdjacentHTML('beforeend', !c ? '<div></div>' : `<div class="cell ${c[2] || ''}">${c[1] ? `<img src="${c[1]}">` : `<img class="ph" src="${E + c[0]}.png">`}</div>`);
+// 스킬 트리: 줄 = 열리는 레벨, 칸 = 기본 · 2라인 · 3라인 · 패시브
+const lv = ['Lv 1', 'Lv 3', 'Lv 6', 'Lv 10'], col = [112, 212, 312, 428], row = r => 54 + r * 108;
+let t = ['기본', '2라인', '3라인', '패시브'].map((n, i) => `<div style="position:absolute;left:${col[i] - 40}px;width:80px;top:0;text-align:center;font-size:12px;color:var(--ink2)">${n}</div>`).join('');
+t += `<div style="position:absolute;left:${col[3] - 44}px;top:20px;width:88px;bottom:0;background:var(--paper2);border-radius:10px;opacity:.6"></div>`;
+t += `<div style="position:absolute;left:${col[0] - 1}px;top:${row(0)}px;height:${row(3) - row(0)}px;width:3px;background:var(--sage)"></div>`;
+lv.forEach((n, r) => t += `<div style="position:absolute;left:0;top:${row(r) - 11}px;width:48px;height:22px;border-radius:11px;text-align:center;line-height:22px;font-size:12px;background:${r < 4 ? 'var(--sage)' : 'var(--paper2)'};color:#fff">${n}</div>`);
+const sk = [['일섬', 0, 0, '5/5'], ['월참', 1, 0, '3/5', 1], ['회류참', 1, 1, '1/5'], ['검의 길', 1, 3, '2/5'], ['질풍참', 2, 0, '2/5'], ['혈섬', 2, 1, '1/5'], ['천붕', 3, 0, '1/5'], ['흘려베기', 3, 2, '0/5', 0, 1], ['슈퍼아머', 3, 3, '0/5', 0, 1]];
+for (const [n, r, c, v, sel, off] of sk) t += `<div style="position:absolute;left:${col[c] - 33}px;top:${row(r) - 33}px;width:66px;height:66px;border-radius:${c === 3 ? '50%' : '10px'};background:${off ? 'var(--paper)' : 'var(--paper-hi)'};border:${sel ? '3px solid var(--seal)' : off ? '1px dashed var(--ink2)' : '2px solid var(--ink)'};display:grid;place-items:center;font:700 13px T;color:${off ? 'var(--ink2)' : 'var(--ink)'}">${n}<span style="position:absolute;bottom:-10px;font:700 11px P;background:var(--ink);color:#fff;border-radius:8px;padding:0 7px">${v}</span></div>`;
+$('#tree').innerHTML = t;
+for (const [k, n] of [['Z', '기본 공격'], ['A', '월참'], ['S', '질풍참'], ['D', '천붕'], ['Q', '회류참'], ['W', '혈섬'], ['E', '']]) $('#keys').insertAdjacentHTML('beforeend', `<div style="height:44px;border:1px solid ${n === '월참' ? 'var(--seal)' : 'var(--line)'};border-radius:7px;background:var(--paper);text-align:center;font-size:11px;line-height:1.5;padding-top:4px"><b>${k}</b><br>${n}</div>`);
+// 보스 목록: 한 번 잡은 난이도는 도장으로
+const bosses = [['마법 골렘', '권장 Lv 7', 'img/boss_golem.png', 'center', ['토벌 · 하드']], ['폭풍부리 그레이븐', '권장 Lv 15', '../../../assets/img/bg/canyon_outpost.png', '68% 30%', ['토벌 · 노멀']], ['「(진) 코르버스」', '권장 Lv 18', '../../../assets/img/portrait/corvus_after.png', 'center 8%', []]];
+bosses.forEach(([n, l, img, pos, st], i) => $('#boss-list').insertAdjacentHTML('beforeend', `<div style="position:relative;display:flex;gap:12px;align-items:center;padding:12px;border-radius:8px;border:${i === 2 ? '2px solid var(--ink)' : '1px solid var(--line)'};background:${i === 2 ? 'var(--sage-lt)' : 'var(--paper-hi)'};height:96px"><div style="width:70px;height:70px;flex:none;border-radius:6px;background:#39364a url('${img}') ${pos} / cover"></div><div><b style="font:700 15px T">${n}</b><div style="font-size:12px;color:var(--ink2)">${l}</div></div>${st.map(s => `<span class="stamp" style="position:absolute;right:8px;bottom:6px;font-size:11px">${s}</span>`).join('')}</div>`));
+</script>
+</body>
+</html>
