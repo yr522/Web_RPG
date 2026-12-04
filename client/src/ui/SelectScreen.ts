@@ -43,6 +43,8 @@ export async function showSelectScreen(): Promise<{ store: LocalStore; save: Sav
       const side = el('div', 'cs-side');
       const btns = el('div', 'cs-btns');
       let asking = false;
+      // 두 번 누르기: 첫 클릭에 슬롯을 다시 그려서 dblclick 이 안 걸리므로 직접 잼
+      let last = { i: -1, at: 0 };
       const done = (v: { start: number } | { create: number }) => { root.remove(); resolve(v); };
       const start = el('button', 'cs-start', '시작', () => { if (sel >= 0 && saves[sel]) done({ start: sel }); }) as HTMLButtonElement;
       const del = el('button', 'cs-del', '삭제', async () => {
@@ -79,9 +81,13 @@ export async function showSelectScreen(): Promise<{ store: LocalStore; save: Sav
             slots.appendChild(b);
             return;
           }
-          const b = el('button', `cs-slot${i === sel ? ' sel' : ''}`, '', () => { if (sel !== i) { sel = i; asking = false; render(); } });
+          const b = el('button', `cs-slot${i === sel ? ' sel' : ''}`, '', () => {
+            const now = performance.now();
+            if (last.i === i && now - last.at < 400) { done({ start: i }); return; }
+            last = { i, at: now };
+            if (sel !== i) { sel = i; asking = false; render(); }
+          });
           b.dataset.cls = s.cls;
-          b.addEventListener('dblclick', () => done({ start: i }));
           b.append(dot(s, 'cs-head', true), el('div', 'cs-slot-text', `<b>${esc(s.name)}</b><span>Lv ${s.level} ${CLASSES[s.cls].name}</span><span>${esc(MAPS[s.map]?.name ?? '')}</span>`));
           slots.appendChild(b);
         });

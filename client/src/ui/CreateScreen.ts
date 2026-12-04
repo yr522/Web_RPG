@@ -132,8 +132,8 @@ export function showCreateScreen(): Promise<SaveData | null> {
       const src = BANNERS[cls][gender];
       if (banner.getAttribute('src') !== src) banner.src = src;
       banner.classList.toggle('boxed', BOXED_BANNERS.includes(src));
-      story.innerHTML = esc(STORY[cls]);
-      story.scrollTop = 0;
+      const text = esc(STORY[cls]);
+      if (story.innerHTML !== text) { story.innerHTML = text; story.scrollTop = 0; }
       classBtns.forEach((b, i) => b.classList.toggle('sel', CLASS_ORDER[i] === cls));
       genderBtns.forEach((b, i) => b.classList.toggle('sel', GENDERS[i] === gender));
       for (const st of STATS) statVals.get(st.id)!.textContent = String(START_STAT + add[st.id]);
