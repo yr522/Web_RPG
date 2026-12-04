@@ -310,7 +310,7 @@ export const QUESTS: QuestDef[] = [
     // 마나폰(이름표 c1_phone)을 쓰러뜨리면 그 자리에 해킹당한 마나폰 → 말을 걸면 원격 통신 컷신
     id: 'c1q8', name: '마나폰 해킹 작전', main: true, desc: '중층 발판 위의 마나폰을 쓰러뜨리고, 해킹당한 마나폰에 접속하자.', giver: 'liam', where: 'mine_mid',
     goals: [{ kind: 'kill', n: 1, tag: 'c1_phone', text: '마나폰 격파' }, { kind: 'talk', npc: 'hacked_phone' }], reward: { exp: 500 },
-    readyScene: { map: 'mine_mid', x: 700, cutscene: 'c1_hacked' }, next: 'c1q9',
+    readyScene: { map: 'mine_mid', x: 680, cutscene: 'c1_hacked' }, next: 'c1q9',
   },
   {
     id: 'c1q9', name: '광산의 진상 보고', main: true, desc: '영지 마을의 파말에게 광산에서 알아낸 사실을 보고하자.', giver: 'pamal', where: 'town',

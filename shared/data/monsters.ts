@@ -79,7 +79,7 @@ export const MONSTERS: Record<MonsterId, MonsterDef> = {
   // 들짐승 (영지 가도, 2026-11-21): 황소 + 하이에나. 임시 그림, 수치 임시. 걸어서 쫓아오다 돌진
   beast: {
     // 2026-11-25: 목표 Lv 11~12 → 체력 480 → 720, 피해 18 → 24, 경험치 32 → 48
-    name: '들짐승', level: 9, hp: 186, exp: 48, touch: 27, gold: [20, 30], w: 64, h: 42, ai: 'charger', speed: [45, 60], chase: 1.6,
+    name: '들짐승', level: 9, hp: 186, exp: 48, touch: 27, gold: [20, 30], w: 80, h: 54, ai: 'charger', speed: [45, 60], chase: 1.6,
     // 짐승털 (2026-12-04, 「모리의 서당개 프로젝트」 재료, 확률 임시)
     drops: [{ item: 'rawhide', chance: 0.2 }, { item: 'beast_fur', chance: 0.5 }],
   },
@@ -106,16 +106,16 @@ export const MONSTERS: Record<MonsterId, MonsterDef> = {
     drops: [...['golem_sword', 'golem_staff', 'golem_bow'].map(item => ({ item, chance: 0.2 / 3, group: 'golem_weapon' })), { item: 'golem_gloves', chance: 0.2 }] },
   // ---- 메인스토리 1장 「까마귀의 둥지」 상부 (2026-11-30). 그림 없음 → 코드로 그린 임시 그림, 수치 임시 ----
   // 안개 늪지대: 독개구리 · 늪지 덩굴 (Lv 9~10)
-  swamp_frog: { name: '독개구리', level: 9, hp: 186, exp: 55, touch: 27, gold: [22, 32], w: 48, h: 34, ai: 'slime', speed: [40, 60], chase: 1.6,
+  swamp_frog: { name: '독개구리', level: 9, hp: 186, exp: 55, touch: 27, gold: [22, 32], w: 60, h: 44, ai: 'slime', speed: [40, 60], chase: 1.6,
     drops: [{ item: 'frog_slime', chance: 0.3 }] },
   // 거의 제자리 (느리게 꿈틀)
-  swamp_vine: { name: '늪지 덩굴', level: 10, hp: 208, exp: 62, touch: 31, gold: [24, 34], w: 40, h: 60, ai: 'walker', speed: [8, 14], chase: 1.2,
+  swamp_vine: { name: '늪지 덩굴', level: 10, hp: 208, exp: 62, touch: 31, gold: [24, 34], w: 52, h: 74, ai: 'walker', speed: [8, 14], chase: 1.2,
     drops: [{ item: 'vine_stem', chance: 0.3 }] },
   // 광산 뒷갱도 초입: 광산 두더지 (Lv 11)
-  mine_mole: { name: '광산 두더지', level: 11, hp: 233, exp: 70, touch: 34, gold: [26, 38], w: 46, h: 34, ai: 'charger', speed: [45, 60], chase: 1.6,
+  mine_mole: { name: '광산 두더지', level: 11, hp: 233, exp: 70, touch: 34, gold: [26, 38], w: 60, h: 46, ai: 'charger', speed: [45, 60], chase: 1.6,
     drops: [{ item: 'mole_claw', chance: 0.3 }] },
   // 광산 뒷갱도 중층 폐기 구역: 돌게 (Lv 12). 평범한 돌 80% 또는 무색 원석 20% (둘 중 하나는 꼭)
-  stone_crab: { name: '돌게', level: 12, hp: 261, exp: 80, touch: 38, gold: [30, 42], w: 56, h: 40, ai: 'walker', speed: [35, 50], chase: 1.5,
+  stone_crab: { name: '돌게', level: 12, hp: 261, exp: 80, touch: 38, gold: [30, 42], w: 70, h: 50, ai: 'walker', speed: [35, 50], chase: 1.5,
     drops: [{ item: 'plain_stone', chance: 0.8, group: 'crab' }, { item: 'colorless_ore', chance: 0.2, group: 'crab' }] },
   // 광산 뒷갱도 중층 발판: 마나폰 (특별 패턴 없음, 체력만 높은 일반 몬스터)
   manaphone: { name: '마나폰', level: 12, hp: 10525, exp: 600, touch: 38, gold: [150, 220], w: 40, h: 52, ai: 'walker', speed: [25, 35], chase: 1.2 },
@@ -138,10 +138,10 @@ export const MONSTERS: Record<MonsterId, MonsterDef> = {
   magi_seal: { name: '푸른 구체', level: 18, hp: 500, exp: 0, touch: 0, gold: [0, 0], w: 76, h: 118, ai: 'seal', speed: [0, 0], chase: 0, look: 'dummy' },
   // ---- 들꽃 양봉장 (서브퀘스트 「꿀벌 파업」, 2026-12-01). 그림 없음 → 코드로 그린 임시 그림, 수치 임시 ----
   // 열받은 꿀벌: 첫 비행형 사냥터 몹. 꿀 슬라임 서식지 옆이라 꿀 슬라임과 같은 Lv 8
-  angry_bee: { name: '열받은 꿀벌', level: 8, hp: 166, exp: 18, touch: 24, gold: [12, 18], w: 34, h: 28, ai: 'flyer', speed: [60, 80], chase: 1.5,
+  angry_bee: { name: '열받은 꿀벌', level: 8, hp: 166, exp: 18, touch: 24, gold: [12, 18], w: 48, h: 40, ai: 'flyer', speed: [60, 80], chase: 1.5,
     drops: [{ item: 'honey', chance: 0.3 }] },
   // 성실한 꿀벌: 열받은 꿀벌 자리에 낮은 확률로 대신 나옴 (maps.ts 의 rare). 채집 대상, 때리면 열받은 꿀벌이 됨
-  worker_bee: { name: '성실한 꿀벌', level: 8, hp: 166, exp: 0, touch: 0, gold: [0, 0], w: 34, h: 28, ai: 'flyer', speed: [20, 30], chase: 1,
+  worker_bee: { name: '성실한 꿀벌', level: 8, hp: 166, exp: 0, touch: 0, gold: [0, 0], w: 48, h: 40, ai: 'flyer', speed: [20, 30], chase: 1,
     gather: { item: 'honeycomb', becomes: 'angry_bee' } },
   // 훈련장 허수아비 (그림 임시). HP 는 표시용이 아니라 맞은 피해를 세는 그릇 (매 틱 다시 채움)
   dummy: { name: '허수아비', hp: 1e9, exp: 0, touch: 0, gold: [0, 0], w: 34, h: 64, ai: 'dummy', speed: [0, 0], chase: 0 },

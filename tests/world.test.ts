@@ -1314,6 +1314,7 @@ describe('들꽃 양봉장 (성실한 꿀벌)', () => {
     let bee: Enemy | undefined;
     for (let i = 0; i < 40 && !bee; i++) { respawnAll(w, p); bee = w.enemies.find(e => !e.dead && e.mob === 'worker_bee'); }
     expect(bee).toBeTruthy();
+    w.enemies.splice(0, w.enemies.length, bee!); // 같은 무리 꿀벌은 빼고
     // 플레이어를 꿀벌 바로 아래로
     p.x = bee!.x + bee!.w / 2 - p.w / 2; p.y = GROUND_Y - p.h;
     bee!.y = GROUND_Y - bee!.h - 20; bee!.hoverY = bee!.y;
@@ -1330,6 +1331,7 @@ describe('들꽃 양봉장 (성실한 꿀벌)', () => {
     const { w, p } = farm(0);
     let bee: Enemy | undefined;
     for (let i = 0; i < 40 && !bee; i++) { respawnAll(w, p); bee = w.enemies.find(e => !e.dead && e.mob === 'worker_bee'); }
+    w.enemies.splice(0, w.enemies.length, bee!); // 같은 무리 꿀벌은 빼고
     p.x = bee!.x; p.y = bee!.y;
     const hp = p.hp;
     run(w, 0.1);
