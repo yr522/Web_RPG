@@ -65,9 +65,14 @@ export interface PlayerState extends Body {
   combo: number;
   /** 회류참 직후 천붕을 쓸 수 있는 시간 */
   cbWindow: number;
-  /** 검사 연타 호출: 다음에 나갈 순번(WARRIOR_CALL) · 이어지는 남은 시간 */
+  /** 검사 연타 호출: 다음에 나갈 순번(WARRIOR_CALL · EMBER_CALL) · 이어지는 남은 시간 · 어느 쪽 초식인지 */
   callStep: number;
   callT: number;
+  callSet: 'base' | 'ember';
+  /** 불씨지기 초식: 마지막으로 쓴 초식의 순서(2식 = 1) · 시전 번호 · 그 시전이 마지막으로 맞힌 시간 */
+  emberCast: { order: number; seq: number; hitT: number } | null;
+  /** 불의 검 남은 시간 */
+  fireSwordT: number;
   /** 맞은 뒤 무적 시간 */
   invT: number;
   /** 땅에서 ↓ 를 누르고 앉아 있음 (이동 멈춤) */
@@ -218,6 +223,8 @@ export interface Enemy extends Body {
   once?: boolean;
   /** 출혈 (혈섬): 남은 시간, 다음 피해까지, 한 번 피해 */
   bleed?: { t: number; tick: number; dmg: number; owner: PlayerState; elem: Element | null } | null;
+  /** 화상 (불의 검): 시전자마다 하나. t = 남은 시간, tick = 다음 피해까지, sm = 스킬 레벨 배율 */
+  burns?: { owner: PlayerState; t: number; tick: number; sm: number }[];
   /** 마력 씨앗: 심은 사람, 심은 뒤 그 사람이 준 피해 합 */
   seed?: { owner: PlayerState; dmg: number; elem: Element | null } | null;
   /** 묶임 (땅 덫): 남은 시간 동안 못 움직임 */
@@ -271,14 +278,23 @@ export interface Attack {
   exec?: { pct: number; cap: number };
   /** 맞은 몬스터를 이 시간(초)만큼 묶음 (보스 제외) */
   root?: number;
+  /** 불씨지기 초식 시전 번호 (적중 기록용) */
+  seq?: number;
+  /** 원소를 묻히지 않는 타격 (원소 기록·반응 없음) */
+  noAttach?: boolean;
+  /** 때린 사람 바깥쪽으로 밀어냄 */
+  radial?: boolean;
 }
+
+/** 화륜: 설치한 자리 (x, y = 가운데), n = 지금까지 때린 횟수 */
+export interface Wheel { id: EntityId; owner: PlayerState; x: number; y: number; t: number; n: number; chain: boolean; seq?: number }
 
 /** 날아가는 공격 (마력탄, 화살) */
 export interface Projectile extends Attack {
   /** 맞으면 터지며 r 안의 적을 n 마리 더 때림 */
   splash?: { r: number; n: number };
   id: EntityId;
-  kind: 'orb' | 'arrow' | 'chain' | 'big';
+  kind: 'orb' | 'arrow' | 'chain' | 'big' | 'wave';
   x: number; y: number;
   ang: number;
   speed: number;
@@ -286,6 +302,10 @@ export interface Projectile extends Attack {
   traveled: number;
   /** 판정 크기 (정사각형 한 변) */
   size: number;
+  /** 판정 높이가 폭과 다를 때 (화염검기) */
+  tall?: number;
+  /** 관통해도 이 수까지만 */
+  max?: number;
   /** 화살 길이 (그리기용) */
   len?: number;
   pierce?: boolean;
@@ -312,6 +332,10 @@ export interface Hitbox extends Attack {
   max?: number;
   /** 고정 위치 판정 (원소 기둥, 화살비 등). 있으면 dx·dy 무시 */
   abs?: Rect;
+  /** 원 판정: abs 가운데에서 반지름 r 안 */
+  r?: number;
+  /** 여러 상자 중 하나라도 닿으면 (십자). abs 는 전체를 감싸는 상자 */
+  parts?: Rect[];
   /** 플레이어 중심 기준 위치 (center 면 가운데 정렬) */
   dx: number; dy: number; w: number; h: number;
   center?: boolean;

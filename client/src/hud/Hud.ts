@@ -2,6 +2,7 @@
 // 게임 상태를 읽어서 보여주기만 하고, 버튼 입력은 Input 으로 넘긴다.
 import { growthOpen } from '@shared/rules/growth';
 import { canSubUp } from '@shared/rules/substats';
+import { emberZ, learned as hasSkill } from '@shared/rules/progress';
 import { CLASSES, DOWN_TIME, SKILLS, SLOT_KEYS, unlockLevel, expNeed, type SlotKey } from '@shared/data/classes';
 import { ELEMENTS, NO_ELEMENT } from '@shared/data/elements';
 import { PHASES, timeInfo } from '@shared/sim/clock';
@@ -334,14 +335,14 @@ export class Hud {
   }
 
   private slotView(s: Session, k: SlotKey): SlotView {
-    const save = s.save, id = save.skillKeys[k];
+    const save = s.save, id = k === 'Z' && emberZ(save) && save.skillKeys[k] ? 'ember_slash' : save.skillKeys[k];
     if (!id) return { slot: k, name: '', sub: '', color: '', locked: false, empty: true, cd: 0 };
     const i = CLASSES[save.cls].skills.indexOf(id);
     // Z: 채집 도구를 끼면 채집, 맞는 무기가 없으면 주먹질. 다른 칸은 무기가 없으면 못 씀 (잠김)
     if (k === 'Z' && heldTool(save)) return { slot: k, name: SKILLS.gather.name, sub: '', color: NO_ELEMENT.color, locked: false, empty: false, cd: 0 };
     if (k === 'Z' && !hasWeapon(save)) return { slot: k, name: SKILLS.punch.name, sub: '무속성', color: NO_ELEMENT.color, locked: false, empty: false, cd: 0 };
     if (k !== 'Z' && !hasWeapon(save)) { const sk = SKILLS[id]; return { slot: k, name: sk.short ?? sk.name, sub: '', color: '', locked: true, empty: false, cd: 0 }; }
-    const learned = id in save.learned;
+    const learned = hasSkill(save, id);
     if (!learned && i === 0) return { slot: k, name: SKILLS.basic.name, sub: '무속성', color: NO_ELEMENT.color, locked: false, empty: false, cd: 0 };
     const sk = SKILLS[id];
     const name = sk.short ?? sk.name;

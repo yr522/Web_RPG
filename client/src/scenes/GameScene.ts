@@ -2,6 +2,7 @@
 import Phaser from 'phaser';
 import { GROUND_Y, MAP_BGM } from '@shared/data/maps';
 import { CLASSES, DOYAK, GIDUNG, HINT, SOYONG_VISUAL_R } from '@shared/data/classes';
+import { EMBER_WHEEL } from '@shared/data/job';
 import type { Session } from '../session/LocalSession';
 import type { Input } from '../input/Input';
 import type { Hud } from '../hud/Hud';
@@ -1334,6 +1335,12 @@ export class GameScene extends Phaser.Scene implements Stage {
         const bx = e.x + e.w / 2 - 16, by = e.y - 22;
         g.fillStyle(0xd04050).fillCircle(bx, by + 2, 4).fillTriangle(bx - 4, by + 1, bx + 4, by + 1, bx, by - 6);
       }
+      // 화상: 작은 불꽃
+      if (e.burns?.length && !e.dead) {
+        const bx = e.x + e.w / 2 - 28, by = e.y - 20, h = 7 + Math.sin(this.time.now / 70) * 2;
+        g.fillStyle(hex(ELEMENTS.fire.color)).fillCircle(bx, by + 2, 4).fillTriangle(bx - 4, by + 1, bx + 4, by + 1, bx, by - h);
+        g.fillStyle(0xffd84a).fillCircle(bx, by + 3, 2);
+      }
       // 묶임: 발밑 고리
       if (e.root && e.root > 0 && !e.dead) {
         g.lineStyle(3, hex(ELEMENTS.earth.color), 0.9).strokeEllipse(e.x + e.w / 2, e.y + e.h - 3, e.w + 14, 12);
@@ -1585,6 +1592,28 @@ export class GameScene extends Phaser.Scene implements Stage {
       for (let i = 0; i < 4; i++) { const x0 = tr.x - hw + i * (tr.w / 4); u.fillTriangle(x0, tr.y - 5, x0 + tr.w / 8, tr.y - 13, x0 + tr.w / 4, tr.y - 5); }
     }
 
+    // 화륜: 설치한 자리에 도는 불 고리 (임시). 끝나기 직전에 옅어짐
+    for (const o of world.wheels) {
+      const al = Math.min(1, (EMBER_WHEEL.life - o.t) / 0.3), r = EMBER_WHEEL.r * Math.min(1, 0.4 + o.t * 5), rot = o.t * 7;
+      const col = hex(ELEMENTS.fire.color);
+      u.fillStyle(col, 0.1 * al).fillCircle(o.x, o.y, r);
+      u.lineStyle(3, col, 0.5 * al).strokeCircle(o.x, o.y, r);
+      for (let i = 0; i < 4; i++) {
+        const a = rot + i * Math.PI / 2;
+        g.lineStyle(7, col, 0.85 * al).beginPath().arc(o.x, o.y, r - 6, a, a + 0.8).strokePath();
+        g.lineStyle(2, 0xffe0a0, al).beginPath().arc(o.x, o.y, r - 6, a + 0.3, a + 0.8).strokePath();
+      }
+    }
+    // 불의 검: 몸 앞에 일렁이는 불씨 (임시)
+    for (const p of world.players.values()) {
+      if (p.fireSwordT <= 0 || p.downT > 0) continue;
+      const bx = p.x + p.w / 2 + p.face * 20, by = p.y + p.h / 2;
+      for (let i = 0; i < 3; i++) {
+        const k = (this.time.now / 420 + i / 3) % 1;
+        g.fillStyle(i % 2 ? 0xffd84a : hex(ELEMENTS.fire.color), 1 - k).fillCircle(bx + p.face * i * 6, by - k * 22, 3.5 - k * 2);
+      }
+    }
+
     // 흘려베기 받아내기 자세: 몸 앞 방패 그림 (guard_shield, 받아내는 동안 반복)
     this.syncGuardShields();
     this.syncHaebangCircles();
@@ -1602,6 +1631,17 @@ export class GameScene extends Phaser.Scene implements Stage {
       if (o.kind === 'orb' && (o.skill === 'madan' || o.skill === 'basic')) {
         this.drawManaOrb(o, o.elem ? hex(ELEMENTS[o.elem].color) : null);
         seenArrows.add(o.id);
+        continue;
+      }
+      // 화염검기: 앞으로 볼록한 초승달 (임시)
+      if (o.kind === 'wave') {
+        const half = (o.tall ?? o.size) / 2, d = o.face < 0 ? -1 : 1;
+        const arc = (bulge: number) => Array.from({ length: 11 }, (_, i) => {
+          const a = -Math.PI / 2 + Math.PI * i / 10;
+          return { x: o.x + d * (Math.cos(a) * bulge - 12), y: o.y + Math.sin(a) * half };
+        });
+        g.fillStyle(c, 0.85).fillPoints([...arc(34), ...arc(12).reverse()], true);
+        g.lineStyle(3, 0xffe0a0, 0.95).strokePoints(arc(32), false);
         continue;
       }
       if (o.kind === 'orb') {
@@ -2466,6 +2506,14 @@ export class GameScene extends Phaser.Scene implements Stage {
         g.lineStyle(5, hex(f.color), al).strokeCircle(f.x, f.y, f.r0 + (f.r1 - f.r0) * p);
       } else if (f.kind === 'ghost') {
         g.fillStyle(hex(f.color), 0.45 * al).fillRect(f.x, f.y + 8, f.w, f.h - 8);
+      } else if (f.kind === 'cross') {
+        // 일륜십자섬: 가로·세로 두 줄기 잔상 (가늘어지며 사라짐)
+        const thin = 1 - p * 0.6;
+        for (const s of [f.wide, f.tall]) {
+          const flat = s.w >= s.h, w = flat ? s.w : s.w * thin, h = flat ? s.h * thin : s.h;
+          g.fillStyle(hex(f.color), 0.35 * al).fillEllipse(f.x, f.y, w, h);
+          g.fillStyle(0xffffff, 0.85 * al).fillEllipse(f.x, f.y, flat ? w : w * 0.25, flat ? h * 0.2 : h);
+        }
       } else if (f.kind === 'pillar') {
         // 원소 기둥: 아래에서 솟아오름
         const hh = f.h * Math.min(1, o.t / 0.1), pa = p < 0.6 ? 0.9 : (1 - p) / 0.4 * 0.9;

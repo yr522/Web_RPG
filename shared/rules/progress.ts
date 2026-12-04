@@ -3,6 +3,8 @@
 import { ADVANCE } from '../data/advance';
 import { CLASSES, SKILLS, SLOT_KEYS, MAX_SKILL_LEVEL, classActiveIds, classSkillIds, unlockLevel, expNeed, MAX_LEVEL, type SlotKey, type StatId } from '../data/classes';
 import type { Element } from '../data/elements';
+import { EMBER, isJobSkill } from '../data/job';
+import { completeEmber, isEmber, undoEmber } from './job';
 import { COIN_SHOP, NPC_SHOPS, EQUIP_SLOTS, ITEMS, SHOP_ITEMS, itemDef, type EquipSlot, type ItemDef, type ItemId } from '../data/items';
 import { BAG_FULL, hasWeapon, heldTool, addItem, canAdd, countItem, depositItem, equipTo, lookTo, unlook, moveItem, removeItem, sellItem, sortBag, toggleEquip, unequip, withdrawItem } from './inventory';
 import { setTitle } from './achievements';
@@ -85,7 +87,7 @@ export type MenuAction =
   | { type: 'smithRepair'; uid: number }
   | { type: 'smithReroll'; uid: number }
   | { type: 'smithOptUp'; uid: number; slot: number }
-  | { type: 'debug'; what: 'nextPhase' | 'levelUp' | 'gold' | 'resetStory' | 'devRing' | 'skipBirthdayStart' | 'skipBirthdayDone' | 'skipChapter1' | 'growthPts' | 'advLine' };
+  | { type: 'debug'; what: 'nextPhase' | 'levelUp' | 'gold' | 'resetStory' | 'devRing' | 'skipBirthdayStart' | 'skipBirthdayDone' | 'skipChapter1' | 'growthPts' | 'advLine' | 'jobEmber' };
 
 /** 보스전 중이라 막혔을 때 시스템 로그에 남기는 말 */
 export const BOSS_LOCKED_MSG = '보스전 중에는 변경할 수 없어';
@@ -111,7 +113,12 @@ export interface ActionResult {
 const fail = (msg: string): ActionResult => ({ ok: false, msg });
 const Z_FIXED = 'Z는 기본 공격 자리야';
 
-export const learned = (s: SaveData, id: string) => id in s.learned;
+/** 배운 스킬인지. 전직 스킬은 전직 상태일 때만, 불씨의 의지는 전직하면 바로 */
+export const learned = (s: SaveData, id: string) => (isJobSkill(id) ? isEmber(s) && (id === EMBER.granted || id in s.learned) : id in s.learned);
+/** 내가 배울 수 있는 계열의 스킬 전부 (직업 + 전직) */
+export const ownSkillIds = (s: SaveData) => [...classSkillIds(s.cls), ...(isEmber(s) ? EMBER.skills : [])];
+/** 불씨베기를 배워서 Z 기본 공격이 바뀌었는지 */
+export const emberZ = (s: SaveData) => learned(s, 'ember_slash');
 export const skillLevel = (s: SaveData, id: string) => s.skillLevels[id] ?? 1;
 
 /**
@@ -124,12 +131,14 @@ export function keySkill(s: SaveData, key: SlotKey): string | null {
   // Z(기본 공격): 채집 도구를 끼면 채집, 맞는 무기가 없으면 주먹질
   if (key === 'Z' && heldTool(s)) return 'gather';
   if (key === 'Z' && !hasWeapon(s)) return 'punch';
+  if (key === 'Z' && emberZ(s)) return 'ember_slash';
   if (learned(s, id)) return id;
   return id === CLASSES[s.cls].skills[0] ? 'basic' : null;
 }
 
 /** 이 스킬(기본 공격 포함)이 등록된 키 */
 export function skillKeyOf(s: SaveData, skill: string): SlotKey | null {
+  if (skill === 'ember_slash') return 'Z';
   const id = skill === 'basic' ? CLASSES[s.cls].skills[0] : skill;
   return SLOT_KEYS.find(k => s.skillKeys[k] === id) ?? null;
 }
@@ -145,7 +154,7 @@ export function nextToLearn(s: SaveData) {
 /** 지금 배울 수 있는 스킬 (기본 스킬은 순서대로, 힌트 스킬·패시브는 레벨만 되면) */
 export function learnable(s: SaveData): string[] {
   const basics = CLASSES[s.cls].skills, ni = nextToLearn(s);
-  return classSkillIds(s.cls).filter(id => {
+  return ownSkillIds(s).filter(id => {
     if (learned(s, id) || s.level < unlockLevel(s.cls, id)) return false;
     const bi = basics.indexOf(id);
     return bi < 0 || bi === ni;
@@ -155,7 +164,7 @@ export function learnable(s: SaveData): string[] {
 /** 아직 레벨이 안 돼서 못 배우는 스킬 중 가장 먼저 열리는 것 */
 export function nextLocked(s: SaveData): string | null {
   let best: string | null = null;
-  for (const id of classSkillIds(s.cls)) {
+  for (const id of ownSkillIds(s)) {
     if (learned(s, id) || s.level >= unlockLevel(s.cls, id)) continue;
     if (!best || unlockLevel(s.cls, id) < unlockLevel(s.cls, best)) best = id;
   }
@@ -175,7 +184,7 @@ export function gainExp(s: SaveData, n: number): ActionResult {
   }
   if (s.level >= MAX_LEVEL) s.exp = 0;
   if (!ups) return { ok: true, msg: `+${n} EXP` };
-  const opened = classSkillIds(s.cls).filter(id => !learned(s, id) && unlockLevel(s.cls, id) === s.level);
+  const opened = ownSkillIds(s).filter(id => !learned(s, id) && unlockLevel(s.cls, id) === s.level);
   const unlock = opened.length ? ` · 새 스킬 해금: ${opened.map(id => SKILLS[id].name).join(', ')}` : '';
   return { ok: true, msg: `+${n} EXP`, banner: `레벨 업 Lv ${s.level}${unlock}`, statsChanged: true, fullHeal: true };
 }
@@ -200,10 +209,15 @@ export function professorMark(s: SaveData, nowMs: number): '!' | '?' | null {
   return professorHasNews(s, nowMs) ? '!' : null;
 }
 
+/** 레벨을 올릴 수 있는 스킬인지 (고정 패시브, 불씨베기로 대체된 일섬은 안 됨) */
+export const canLevel = (s: SaveData, id: string) => !SKILLS[id].fixed && !(emberZ(s) && id === CLASSES[s.cls].skills[0]);
+/** 수업·SP 로 레벨을 올릴 수 있는 배운 스킬 */
+export const trainable = (s: SaveData) => ownSkillIds(s).filter(id => learned(s, id) && canLevel(s, id));
+
 /** 지금 수업을 들을 수 있으면 null, 아니면 이유 */
 export function canAttend(s: SaveData, nowMs: number): string | null {
   const ti = timeInfo(nowMs);
-  const list = classSkillIds(s.cls).filter(id => learned(s, id));
+  const list = trainable(s);
   if (ti.phase !== 0) return 'notMorning';
   if (s.attendedCycle === ti.cycle) return 'done';
   if (!list.length) return 'noSkill';
@@ -257,7 +271,7 @@ export function applyAction(s: SaveData, a: MenuAction, nowMs: number, rng: () =
     case 'questPin': return togglePin(s, a.id);
     case 'learn': {
       const cls = CLASSES[s.cls], i = cls.skills.indexOf(a.skill);
-      if (!classSkillIds(s.cls).includes(a.skill)) return fail('우리 학과 스킬이 아니야');
+      if (!ownSkillIds(s).includes(a.skill)) return fail('우리 학과 스킬이 아니야');
       if (learned(s, a.skill)) return fail('이미 배운 스킬이야');
       if (i >= 0 && i !== nextToLearn(s)) return fail('스킬은 순서대로 배워야 해');
       const need = unlockLevel(s.cls, a.skill);
@@ -276,7 +290,7 @@ export function applyAction(s: SaveData, a: MenuAction, nowMs: number, rng: () =
     case 'attend': {
       const why = canAttend(s, nowMs);
       if (why) return fail('지금은 수업을 들을 수 없어');
-      if (!learned(s, a.skill)) return fail('배운 스킬이 아니야');
+      if (!learned(s, a.skill) || !canLevel(s, a.skill)) return fail('배운 스킬이 아니야');
       const lv = skillLevel(s, a.skill);
       if (lv >= MAX_SKILL_LEVEL) return fail('이미 마스터한 스킬이야');
       s.skillLevels[a.skill] = lv + 1;
@@ -285,7 +299,7 @@ export function applyAction(s: SaveData, a: MenuAction, nowMs: number, rng: () =
     }
     case 'skillUp': {
       if (s.skillPts <= 0) return fail('스킬 포인트가 없어');
-      if (!learned(s, a.skill)) return fail('배운 스킬이 아니야');
+      if (!learned(s, a.skill) || !canLevel(s, a.skill)) return fail('배운 스킬이 아니야');
       const lv = skillLevel(s, a.skill);
       if (lv >= MAX_SKILL_LEVEL) return fail('이미 마스터한 스킬이야');
       s.skillPts--;
@@ -293,8 +307,9 @@ export function applyAction(s: SaveData, a: MenuAction, nowMs: number, rng: () =
       return { ok: true, statsChanged: SKILLS[a.skill].passive };
     }
     case 'bindSkill': {
-      if (!SLOT_KEYS.includes(a.key) || !classActiveIds(s.cls).includes(a.skill)) return fail('등록할 수 없어');
-      if (a.key === 'Z' || a.skill === CLASSES[s.cls].skills[0]) return fail(Z_FIXED);
+      const mine = classActiveIds(s.cls).includes(a.skill) || (isEmber(s) && isJobSkill(a.skill) && !SKILLS[a.skill].passive);
+      if (!SLOT_KEYS.includes(a.key) || !mine) return fail('등록할 수 없어');
+      if (a.key === 'Z' || a.skill === CLASSES[s.cls].skills[0] || a.skill === 'ember_slash') return fail(Z_FIXED);
       if (!learned(s, a.skill)) return fail('배운 스킬만 등록할 수 있어');
       for (const k of SLOT_KEYS) if (s.skillKeys[k] === a.skill) delete s.skillKeys[k];
       s.skillKeys[a.key] = a.skill;
@@ -340,10 +355,13 @@ export function applyAction(s: SaveData, a: MenuAction, nowMs: number, rng: () =
     }
     case 'useReset': {
       if (!removeItem(s, 'reset')) return fail('초기화 주문서가 없어');
-      // 수업으로 올린 레벨(Lv1 넘는 만큼)은 스킬 포인트로 돌려받음
-      for (const lv of Object.values(s.skillLevels)) s.skillPts += Math.max(0, lv - 1);
-      s.skillLevels = {};
-      s.learned = {};
+      // 수업으로 올린 레벨(Lv1 넘는 만큼)은 스킬 포인트로 돌려받음. 전직 스킬(배운 것·레벨)은 그대로
+      for (const [id, lv] of Object.entries(s.skillLevels)) {
+        if (isJobSkill(id)) continue;
+        s.skillPts += Math.max(0, lv - 1);
+        delete s.skillLevels[id];
+      }
+      for (const id of Object.keys(s.learned)) if (!isJobSkill(id)) delete s.learned[id];
       return { ok: true, statsChanged: true, banner: '스킬트리 초기화. 교수님께 다시 배우자' };
     }
     case 'equip': {
@@ -433,6 +451,10 @@ export function applyAction(s: SaveData, a: MenuAction, nowMs: number, rng: () =
       if (a.what === 'devRing') return addItem(s, 'dev_ring') ? { ok: true, msg: '개발자의 반지' } : fail(BAG_FULL);
       if (a.what === 'gold') { s.gold += 1000; return { ok: true, msg: '+1000 G' }; }
       if (a.what === 'advLine') { s.flags[ADVANCE.flag] = (s.flags[ADVANCE.flag] ?? 0) % 3 + 1; return { ok: true, msg: `전직 갈래 ${s.flags[ADVANCE.flag]}` }; }
+      if (a.what === 'jobEmber') {
+        if (isEmber(s)) { undoEmber(s); return { ok: true, msg: '불씨지기 해제', statsChanged: true }; }
+        return completeEmber(s) ? { ok: true, msg: '불씨지기 전직', statsChanged: true } : fail('검사만 가능');
+      }
       if (a.what === 'growthPts') { s.growth.pts += 1000; return { ok: true, msg: '노력치 +1000' }; }
       // 최대 레벨을 넘어서도 올라감 (테스트용, 스탯 포인트 정상 지급)
       if (s.level >= MAX_LEVEL) { s.level++; s.exp = 0; s.statPts += 3; return { ok: true, banner: `레벨 업 Lv ${s.level}`, statsChanged: true, fullHeal: true }; }

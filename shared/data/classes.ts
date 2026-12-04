@@ -1,5 +1,6 @@
 // 직업 3종 (기획서 2장, 14장 수치)
 import { ALL_ELEMENTS, type Element } from './elements';
+import { EMBER } from './job';
 
 export type ClassId = 'warrior' | 'mage' | 'archer';
 export type StatId = 'str' | 'dex' | 'int';
@@ -35,6 +36,8 @@ export interface SkillDef {
   elements: Element[];
   /** 패시브 (키에 등록 안 됨, 원소 없음) */
   passive?: boolean;
+  /** 스킬 레벨이 없음 (수업·SP 로 못 올림) */
+  fixed?: boolean;
 }
 
 export const SKILLS: Record<string, SkillDef> = {
@@ -73,6 +76,15 @@ export const SKILLS: Record<string, SkillDef> = {
   maxmp: { name: '최대 MP 증가', short: '최대 MP', cd: 0, mp: 0, elements: [], passive: true },
   jeongryeong: { name: '정령의 숨결', short: '정령', cd: 0, mp: 0, elements: [], passive: true },
   crit: { name: '치명타 확률 증가', short: '치명타', cd: 0, mp: 0, elements: [], passive: true },
+  // 1차 전직 「불씨지기」 (data/job.ts)
+  ember_slash: { name: '불씨베기', cd: 0, mp: 0, elements: ['fire'] },
+  ember_wave: { name: '화염검기', cd: 3.2, mp: 5, elements: ['fire'] },
+  ember_flash: { name: '섬광참', cd: 3, mp: 3, elements: ['light'] },
+  ember_wheel: { name: '화륜', cd: 3.2, mp: 4, elements: ['fire'] },
+  ember_draw: { name: '광휘발도', cd: 2.8, mp: 3, elements: ['light'] },
+  ember_cross: { name: '일륜십자섬', short: '십자섬', cd: 16, mp: 12, elements: ['light'] },
+  ember_will: { name: '불씨의 의지', cd: 0, mp: 0, elements: [], passive: true, fixed: true },
+  ember_mirror: { name: '명경지수', cd: 0, mp: 0, elements: [], passive: true, fixed: true },
 };
 
 /**
@@ -97,6 +109,7 @@ export const classSkillIds = (cls: ClassId) => skillTree(cls).map(c => c.id);
 export const classActiveIds = (cls: ClassId) => classSkillIds(cls).filter(id => !SKILLS[id].passive);
 /** 이 스킬을 배울 수 있는 레벨 */
 export function unlockLevel(cls: ClassId, id: string) {
+  if (cls === 'warrior' && EMBER.unlock[id]) return EMBER.unlock[id];
   const c = skillTree(cls).find(o => o.id === id);
   return c ? UNLOCK_LEVELS[c.row] : Infinity;
 }

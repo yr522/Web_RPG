@@ -14,6 +14,7 @@ export interface ProjSpec {
   coef: number; elem: Element | null; kb: number;
   pierce?: boolean; order?: number; chain?: boolean;
   skill: string;
+  tall?: number; max?: number; seq?: number;
   exec?: { pct: number; cap: number };
   /** 이 몬스터만 맞음 */
   only?: string;
@@ -30,6 +31,8 @@ export interface SkillWorld {
   addProj(p: PlayerState, s: ProjSpec): Projectile;
   addVortex(p: PlayerState, v: Vortex): void;
   addTornado(t: Tornado): void;
+  /** 화륜 설치 (몸 가운데, 시전자당 1개) */
+  addWheel(p: PlayerState, chain: boolean, seq?: number): void;
   /** x 에서 y 아래로 처음 만나는 땅·발판 윗면 높이 (없으면 맵 바닥) */
   surfaceBelow(x: number, y: number): number;
   /** 중심에서 반지름 안 몬스터 모두에게 무속성 피해 한 번 */

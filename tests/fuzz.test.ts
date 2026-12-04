@@ -6,6 +6,8 @@ import { MAPS, type MapId } from '../shared/data/maps';
 import { CLASSES, SLOT_KEYS, type ClassId } from '../shared/data/classes';
 import { BOSSES } from '../shared/data/bosses';
 import { newSave } from '../shared/sim/save';
+import { EMBER } from '../shared/data/job';
+import { completeEmber } from '../shared/rules/job';
 import { emptyCommand, type Command } from '../shared/sim/types';
 import { mulberry32 } from '../shared/sim/rng';
 
@@ -19,10 +21,20 @@ function strongSave(cls: ClassId) {
   return s;
 }
 
-function mash(map: MapId, cls: ClassId, sec: number, seed: number) {
+/** 불씨지기 전직 검사: 전직 스킬을 다 배우고 키에 올림 */
+function emberSave() {
+  const s = strongSave('warrior');
+  s.level = 25;
+  completeEmber(s);
+  for (const id of EMBER.skills) s.learned[id] = null;
+  s.skillKeys = { Z: 'ilseom', A: 'ember_wave', S: 'ember_flash', D: 'ember_wheel', Q: 'ember_draw', W: 'ember_cross', E: 'wolcham' };
+  return s;
+}
+
+function mash(map: MapId, cls: ClassId, sec: number, seed: number, ember = false) {
   const diff = BOSSES.some(b => b.room === map) ? 'hard' : undefined;
   const w = new World(map, seed, diff);
-  const p = w.addPlayer('p', strongSave(cls), 300);
+  const p = w.addPlayer('p', ember ? emberSave() : strongSave(cls), 300);
   const rng = mulberry32(seed);
   for (let i = 0; i < sec / TICK; i++) {
     const cmd: Command = emptyCommand();
@@ -55,6 +67,17 @@ describe('모든 맵 막 누르기', () => {
       expect(bad).toEqual([]);
     }, 60_000);
   }
+});
+
+describe('모든 맵 막 누르기 (불씨지기)', () => {
+  it('에러·맵 밖 없음', () => {
+    const bad: string[] = [];
+    for (const map of Object.keys(MAPS) as MapId[]) {
+      const r = mash(map, 'warrior', 8, 11, true);
+      if (r) bad.push(`${map}: ${r}`);
+    }
+    expect(bad).toEqual([]);
+  }, 60_000);
 });
 
 describe('소용돌이', () => {

@@ -1,6 +1,6 @@
 // NPC 대화창: 교수님(스킬 배우기 · 수업 · 퀘스트), 매점 모리(물약·주문서 구매), 대화 NPC(대사 + 선택지).
 // 버튼은 session.act() 로 행동을 요청만 하고, 결과를 다시 그린다.
-import { CLASSES, SKILLS, SLOT_KEYS, MAX_SKILL_LEVEL, classSkillIds, unlockLevel } from '@shared/data/classes';
+import { CLASSES, SKILLS, SLOT_KEYS, MAX_SKILL_LEVEL, unlockLevel } from '@shared/data/classes';
 import { ELEMENTS, type Element } from '@shared/data/elements';
 import { COIN_SHOP, GRADES, ITEMS, NPC_SHOPS, SHOP_ITEMS, itemGrade, sellPrice } from '@shared/data/items';
 import { GATHER } from '@shared/data/gather';
@@ -10,13 +10,14 @@ import { questTitle } from '@shared/data/quests';
 import { settings, setSettings } from '../settings';
 import { CRAFT, RECIPES, REPAIR_INGOT, SMITH_SHOP, enhanceIngot, recipeDef } from '@shared/data/craft';
 import { craftStatus } from '@shared/rules/craft';
+import { isJobSkill } from '@shared/data/job';
 import { profQuests, questProgressText, questState } from '@shared/rules/quests';
 import { CLASSMATE, TALK_NPCS, resolveWho, type DialogueStep } from '@shared/data/npcs';
 import type { ClassId } from '@shared/data/classes';
 import { checkCond, pickTalk } from '@shared/rules/story';
 import { DIFFICULTIES, bossDef, bossDifficulties } from '@shared/data/bosses';
 import { PHASES, PHASE_MS, timeInfo } from '@shared/sim/clock';
-import { canAttend, learnable, learned, nextLocked, skillKeyOf, skillLevel, type ActionResult, type MenuAction } from '@shared/rules/progress';
+import { canAttend, learnable, nextLocked, skillKeyOf, skillLevel, trainable, type ActionResult, type MenuAction } from '@shared/rules/progress';
 import type { Session } from '../session/LocalSession';
 import type { Hud } from '../hud/Hud';
 import { DialogHost, el, esc } from './Dialog';
@@ -223,6 +224,7 @@ export class NpcDialog {
     opts.appendChild(el('button', 'opt', '💰 골드 +1000', () => this.act({ type: 'debug', what: 'gold' })));
     opts.appendChild(el('button', 'opt', '💍 개발자의 반지', () => this.act({ type: 'debug', what: 'devRing' })));
     opts.appendChild(el('button', 'opt', '🎓 전직 갈래 바꾸기 (1→2→3)', () => this.act({ type: 'debug', what: 'advLine' })));
+    if (this.session.save.cls === 'warrior') opts.appendChild(el('button', 'opt', '🔥 불씨지기 전직 켜기/끄기', () => this.act({ type: 'debug', what: 'jobEmber' })));
     opts.appendChild(el('button', 'opt', '🔥 노력치 +1000', () => this.act({ type: 'debug', what: 'growthPts' })));
     opts.appendChild(el('button', 'opt', '⏭️ 생일 준비 시작까지 건너뛰기', () => this.act({ type: 'debug', what: 'skipBirthdayStart' })));
     opts.appendChild(el('button', 'opt', '⏭️ 생일 준비 완료까지 건너뛰기', () => this.act({ type: 'debug', what: 'skipBirthdayDone' })));
@@ -511,7 +513,9 @@ export class NpcDialog {
         b.appendChild(el('p', 'line', `"이번에 배울 건 <b>${sk.name}</b>이야.${key ? ` <span class="note">(${key} 키)</span>` : ''}`));
         if (sk.elements.length) {
           if (this.pickElem && !sk.elements.includes(this.pickElem)) this.pickElem = null;
-          b.appendChild(el('p', 'note', '어떤 원소로 배울지 골라줘. 한 번 고르면 스킬트리 초기화 주문서로만 바꿀 수 있어."'));
+          // 원소가 정해진 스킬(전직 스킬)은 고를 것이 없음
+          if (isJobSkill(id)) this.pickElem = sk.elements[0];
+          else b.appendChild(el('p', 'note', '어떤 원소로 배울지 골라줘. 한 번 고르면 스킬트리 초기화 주문서로만 바꿀 수 있어."'));
           const row = el('div', 'chips');
           for (const e of sk.elements) {
             const c = el('button', 'chip' + (this.pickElem === e ? ' sel' : ''), `${ELEMENTS[e].icon} ${ELEMENTS[e].name}`, () => { this.pickElem = e; this.refresh!(); });
@@ -541,7 +545,7 @@ export class NpcDialog {
       else {
         b.appendChild(el('p', 'line', `"🌅 아침 수업 시간이야! 어떤 스킬을 연습할래?" <span class="note">남은 시간 ${mmss(ti.remain)} · +1 레벨, 레벨당 데미지 +10%</span>`));
         const opts = el('div', 'opts');
-        for (const id of classSkillIds(s.cls).filter(x => learned(s, x))) {
+        for (const id of trainable(s)) {
           const lv = skillLevel(s, id);
           const btn = el('button', 'opt', lv >= MAX_SKILL_LEVEL ? `${SKILLS[id].name} 마스터` : `${SKILLS[id].name} Lv${lv} → ${lv + 1}`, () => this.act({ type: 'attend', skill: id })) as HTMLButtonElement;
           btn.disabled = lv >= MAX_SKILL_LEVEL;
