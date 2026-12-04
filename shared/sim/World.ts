@@ -2,7 +2,7 @@
 // 지금은 브라우저(LocalSession)가 돌리고, 나중에는 서버가 같은 코드를 돌린다.
 import { BOSS_WAKE_DELAY } from '../data/bosses';
 import { GROUND_Y, MAPS, type MapDef, type MapId } from '../data/maps';
-import { GIDUNG, SKILLS, WARRIOR_CHAIN, DOWN_TIME, COMBO, HINT, PASSIVE, unlockLevel, CLASSES, DEFENSE, MOVE_SKILL } from '../data/classes';
+import { BASIC_TARGETS, GIDUNG, SKILLS, WARRIOR_CHAIN, DOWN_TIME, COMBO, HINT, PASSIVE, unlockLevel, CLASSES, DEFENSE, MOVE_SKILL } from '../data/classes';
 import { ELEMENTS, REACTIONS, STRONG_AGAINST, reactionKey, type Element } from '../data/elements';
 import { FIREWORK, POTION, POTIONS, dropChance, itemDef, potionIds, type PotionKind } from '../data/items';
 import { BAG_FULL, addItem, countItem, equipBonus, hasWeapon, heldTool, putBagEntry, removeItem, type BagEntry } from '../rules/inventory';
@@ -495,16 +495,22 @@ export class World implements SkillWorld {
   }
   addHB(p: PlayerState, h: HitboxSpec) {
     this.hitboxes.push({
-      dx: 0, dy: 0, w: 0, h: 0, ...h,
+      dx: 0, dy: 0, w: 0, h: 0, ...h, max: this.basicLimit(p, h.skill)?.max,
       owner: p, face: h.face ?? p.face, order: h.order ?? 0, chain: h.chain ?? false, t: 0, hit: new Set(), sm: this.skillMult(p, h.skill),
     });
   }
+  private basicLimit(p: PlayerState, skill: string | undefined) {
+    const L = BASIC_TARGETS[p.data.cls];
+    return L && skill && L.skills.includes(skill) ? L : undefined;
+  }
   addProj(p: PlayerState, s: ProjSpec): Projectile {
+    const L = this.basicLimit(p, s.skill);
     const o: Projectile = {
       id: `j${this.nextId++}`, kind: s.kind, x: s.x, y: s.y, ang: Math.atan2(s.vy, s.vx), speed: Math.hypot(s.vx, s.vy),
       range: s.range, traveled: 0, size: s.size, len: s.len, pierce: s.pierce, hit: new Set(), dead: false,
       owner: p, face: Math.sign(s.vx) || p.face, coef: s.coef, elem: s.elem, order: s.order ?? 0, chain: s.chain ?? false, kb: s.kb,
       sm: this.skillMult(p, s.skill), skill: s.skill, exec: s.exec, only: s.only,
+      splash: L?.splash ? { r: L.splash, n: L.max - 1 } : undefined,
     };
     this.projectiles.push(o);
     return o;
@@ -574,7 +580,10 @@ export class World implements SkillWorld {
     for (const h of this.hitboxes) {
       h.t += dt;
       const r = this.hitboxRect(h);
-      for (const e of this.enemies) {
+      // 마릿수 제한이 있으면 가까운 적부터
+      const list = h.max === undefined ? this.enemies : [...this.enemies].sort((a, b) => Math.hypot(cx(a) - cx(h.owner), cy(a) - cy(h.owner)) - Math.hypot(cx(b) - cx(h.owner), cy(b) - cy(h.owner)));
+      for (const e of list) {
+        if (h.max !== undefined && h.hit.size >= h.max) break;
         if (e.dead || h.hit.has(e.id) || !overlaps(r, e)) continue;
         h.hit.add(e.id);
         this.hitEnemy(e, h);
@@ -596,6 +605,7 @@ export class World implements SkillWorld {
         if (e.dead || o.hit.has(e.id) || (o.only && e.id !== o.only) || !overlaps(r, e)) continue;
         o.hit.add(e.id);
         this.hitEnemy(e, o);
+        if (o.splash) this.splashHit(o);
         if (!o.pierce) {
           o.dead = true;
           const col = o.elem ? ELEMENTS[o.elem].color : '#dddddd';
@@ -609,6 +619,14 @@ export class World implements SkillWorld {
     }
     for (const p of this.players.values()) if (p.chainArrow?.dead) p.chainArrow = null;
     this.projectiles = this.projectiles.filter(o => !o.dead);
+  }
+
+  /** 터진 자리에서 가까운 적을 더 때림 */
+  private splashHit(o: Projectile) {
+    const { r, n } = o.splash!;
+    const dist = (e: Enemy) => Math.hypot(o.x - Math.max(e.x, Math.min(e.x + e.w, o.x)), o.y - Math.max(e.y, Math.min(e.y + e.h, o.y)));
+    const near = this.enemies.filter(e => !e.dead && !o.hit.has(e.id) && dist(e) <= r).sort((a, b) => dist(a) - dist(b)).slice(0, n);
+    for (const e of near) { o.hit.add(e.id); this.hitEnemy(e, o); }
   }
 
   /** 궤도탄: 몸 주위를 돌다가 가까운 적을 찾으면 쫓아감. false = 이번 틱은 날아가지 않음 */

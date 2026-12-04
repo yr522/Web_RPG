@@ -210,7 +210,7 @@ const STOLEN: [string, number, number | undefined, string][] = [
 /** 1장 광산 뒷갱도 중층: 마나폰이 나타나는 빈 발판 (가운데, 발 높이) */
 const MID_PHONE = { x: 860, y: 340 };
 /** 붉은 바람 협곡: 폭 (1080 높이 2화면 = 3840 그림 기준 1.5배쯤), 오른쪽 끝 감시초소 포탈 자리 */
-const CANYON = { width: 2400, gate: 2320, sluice: 2150 };
+const CANYON = { width: 2000, gate: 1920, sluice: 1750 };
 /** Q16 하는 중 */
 const Q16: Cond = { quest: 'c1q16', state: 'active' };
 /** 까마귀단 아지트 생활구역: 폭, 외곽 입구에서 들어오는 자리 (오른쪽 끝) */
@@ -726,8 +726,8 @@ export const MAPS: Record<MapId, MapDef> = {
     bg: { img: 'canyon', groundY: 819 },
     // 3층 (땅 · 360 · 250). 2026-12-04 사냥 손맛 견본
     platforms: [
-      { x: 380, y: 360, w: 320 }, { x: 760, y: 250, w: 360 }, { x: 1180, y: 360, w: 320 },
-      { x: 1520, y: 250, w: 300 }, { x: 1860, y: 360, w: 300 },
+      { x: 200, y: 360, w: 300 }, { x: 560, y: 250, w: 340 }, { x: 940, y: 360, w: 320 },
+      { x: 1260, y: 250, w: 280 }, { x: 1560, y: 360, w: 280 },
     ],
     platColor: [0x6a2a22, 0xd8744a],
     portals: [
@@ -740,7 +740,7 @@ export const MAPS: Record<MapId, MapDef> = {
     signs: [],
     // 3마리씩 6무리: 땅 3 · 1층 발판 2 · 2층 발판 1
     spawns: ([
-      [600, GROUND_Y], [1300, GROUND_Y], [1900, GROUND_Y], [470, 360], [1270, 360], [870, 250],
+      [300, GROUND_Y], [920, GROUND_Y], [1500, GROUND_Y], [260, 360], [1030, 360], [660, 250],
     ] as const).flatMap(([x, floor]) => [0, 70, 140].map(dx => ({ x: x + dx, mob: 'canyon_crow' as const, y: floor - 90 }))),
     allyNpcs: [{ npc: 'nox', when: { quest: 'c1q15', state: 'active' } }],
     enterScene: [{ when: { all: [{ quest: 'c1q15', state: 'active' }, { flag: 'c1_cy', lt: 1 }] }, cutscene: 'c1_canyon' }],

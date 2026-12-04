@@ -272,6 +272,8 @@ export interface Attack {
 
 /** 날아가는 공격 (마력탄, 화살) */
 export interface Projectile extends Attack {
+  /** 맞으면 터지며 r 안의 적을 n 마리 더 때림 */
+  splash?: { r: number; n: number };
   id: EntityId;
   kind: 'orb' | 'arrow' | 'chain' | 'big';
   x: number; y: number;
@@ -303,6 +305,8 @@ export interface Vortex { x: number; y: number; r: number; t: number; life: numb
 export interface Tornado { owner: PlayerState; x: number; by: number; dir: number; t: number; life: number; tick: number; elem: Element | null; color: string }
 
 export interface Hitbox extends Attack {
+  /** 최대 몇 마리까지 (없으면 제한 없음) */
+  max?: number;
   /** 고정 위치 판정 (원소 기둥, 화살비 등). 있으면 dx·dy 무시 */
   abs?: Rect;
   /** 플레이어 중심 기준 위치 (center 면 가운데 정렬) */
