@@ -132,7 +132,7 @@ function potionItems() {
 const ITEM_LIST = {
   // 포션 5단계 (소형 → 초대형). 회복량·가격은 POTIONS 표에서
   ...potionItems(),
-  reset: { name: '스킬트리 초기화 주문서', kind: 'use', icon: '📜', price: 1000, desc: '배운 스킬을 모두 초기화. 교수님께 원소를 다시 골라 배울 수 있어. 스킬 레벨은 유지돼.', bulk: [1] },
+  reset: { name: '스킬트리 초기화 주문서', kind: 'use', icon: '📜', img: 'item/scroll/skill_reset', price: 1000, desc: '배운 스킬을 모두 초기화. 교수님께 원소를 다시 골라 배울 수 있어. 스킬 레벨은 유지돼.', bulk: [1] },
   test_letter: { name: '테스트 편지', kind: 'etc', icon: '✉️', desc: '이야기 테스트용 편지' },
   workshop_key: { name: '공방 퀘스트 템', kind: 'etc', icon: '⚙️', img: 'item/quest/workshop_key', desc: '임시' },
   slime_gel: { name: '슬라임 점액', kind: 'etc', icon: '🟢', img: 'item/material/a_001_slime_fluid', desc: '슬라임에게서 얻은 끈적한 점액', sell: 1 },
@@ -153,7 +153,7 @@ const ITEM_LIST = {
   // ---- 영주님의 생일잔치 2 (2026-11-21) ----
   elem_orb: { name: '원소 구슬', kind: 'etc', icon: '🔮', img: 'item/material/elemental_ball', desc: '', sell: 3 },
   rawhide: { name: '생가죽', kind: 'etc', icon: '🟤', img: 'item/material/rawhide', desc: '', sell: 4 },
-  invitation: { name: '생일 초대장', kind: 'etc', icon: '💌', desc: '' },
+  invitation: { name: '생일 초대장', kind: 'etc', icon: '💌', img: 'item/quest/invitation', desc: '' },
   music_sheet: { name: '악보', kind: 'etc', icon: '🎼', desc: '' },
   // ---- 메인스토리 1장 상부 (2026-11-30, 아이콘 그림 없음 → 이모지, 이름·판매가 임시) ----
   // 영지 가도에 떨어진 마을 사람들의 도난품 (Q2, 주워서 파말에게)
@@ -183,10 +183,17 @@ const ITEM_LIST = {
   // 튜토리얼 벌청소 (학교 홀·마법 학교에 떨어진 것을 주움, 2026-11-25)
   trash: { name: '쓰레기', kind: 'etc', icon: '🗑️', desc: '' },
   // 우클릭으로 사용: 서 있는 자리에 설치 → 3초 뒤 발사 (FIREWORK)
-  firework: { name: '폭죽', kind: 'use', icon: '🎆', desc: '', price: 100, sell: 20 },
+  firework: { name: '폭죽', kind: 'use', icon: '🎆', img: 'item/special/firecracker', desc: '', price: 100, sell: 20 },
   honey: { name: '꿀', kind: 'etc', icon: '🍯', img: 'item/material/honey', desc: '꿀 슬라임에게서 얻은 달콤한 꿀', sell: 2 },
   // 들꽃 양봉장 (2026-12-01, 값 임시): 성실한 꿀벌 채집 → 양봉업자가 맛있는 꿀로 (나중에 요리 재료)
   honeycomb: { name: '벌집 조각', kind: 'etc', icon: '🐝', desc: '', sell: 5 },
+  // 서브퀘스트 「모리의 서당개 프로젝트」 (2026-12-04, 그림 없음 → 이모지·코드 색 임시)
+  beast_fur: { name: '짐승털', kind: 'etc', icon: '🐾', desc: '', sell: 2 },
+  fiber: { name: '섬유', kind: 'etc', icon: '🧵', img: 'item/finds/fiber', desc: '', sell: 1 },
+  uniform_top: { name: '마법학교 교복 상의', kind: 'equip', icon: '👔', desc: '치장 (상의)', look: 'top', lookColor: '#33415e' },
+  uniform_pants: { name: '마법학교 교복 바지', kind: 'equip', icon: '👖', desc: '치장 (하의)', look: 'bottom', lookColor: '#2a2f40' },
+  uniform_skirt: { name: '마법학교 교복 치마', kind: 'equip', icon: '👗', desc: '치장 (하의)', look: 'bottom', lookColor: '#2a2f40' },
+  messy_wig: { name: '엉망진창 가발', kind: 'equip', icon: '🦔', desc: '치장 (모자)', look: 'hat', lookColor: '#6b4526' },
   tasty_honey: { name: '맛있는 꿀', kind: 'etc', icon: '🍯', desc: '', sell: 15 },
   scrap_rusty: { name: '녹슨 고철', kind: 'etc', icon: '🔩', img: 'item/material/bad_slate', desc: '경비기계에서 떨어진 녹슨 쇳조각', sell: 5 },
   scrap_good: { name: '쓸만한 고철', kind: 'etc', icon: '⚙️', img: 'item/material/good_slate', desc: '경비기계에서 떨어진 아직 쓸 만한 쇳조각', sell: 30 },
@@ -211,7 +218,7 @@ const ITEM_LIST = {
   // 도구: 무기 칸에 낌 → Z 가 [채집]. 세발토끼 채집가가 팖 (TOOL_SHOP)
   sickle: { name: '낫', kind: 'tool', desc: '풀을 캐는 도구', icon: '🌾', part: 'weapon', tool: 'herb', dur: 30, price: 200, sell: 50 },
   pickaxe: { name: '곡괭이', kind: 'tool', desc: '광석을 캐는 도구', icon: '⛏️', part: 'weapon', tool: 'ore', dur: 30, price: 200, sell: 50 },
-  blue_herb: { name: '푸른나비초', kind: 'etc', icon: '🌿', desc: '', sell: 2 },
+  blue_herb: { name: '푸른나비초', kind: 'etc', icon: '🌿', img: 'item/finds/blue_flower', desc: '', sell: 2 },
   tin: { name: '주석', kind: 'etc', icon: '🪨', desc: '', sell: 3 },
   // 처음 무기 (캐릭터 만들 때 직업에 맞게 하나 끼워 줌, START_WEAPON)
   plain_sword: { name: '평범한 검', kind: 'equip', desc: bonusText({ atk: 3 }), icon: '🗡️', part: 'weapon', bonus: { atk: 3 }, cls: ['warrior'], sell: 5 },

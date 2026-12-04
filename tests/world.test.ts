@@ -426,13 +426,15 @@ describe('영주님의 생일잔치', () => {
     expect(both).toBe(0);
     expect(any).toBeGreaterThan(60);
   });
-  it('마법공학의 유산을 다 끝내야 마샤·대 장장이가 퀘스트를 줌', async () => {
+  it('[도움이 필요한 주민들]을 받아야 마샤·대 장장이가 퀘스트를 줌', async () => {
     const { npcMark } = await import('../shared/rules/story');
     const s = newSave('t', 'mage', 'M');
     s.level = 5;
     expect(npcMark(s, 'masha')).toBeNull();
     expect(npcMark(s, 'smith')).toBeNull();
     s.quests.mg13 = { active: false, counts: [], done: 1 } as never;
+    expect(npcMark(s, 'masha')).toBeNull();
+    s.quests.bd_help = { active: true, counts: [] };
     expect(npcMark(s, 'masha')).toBe('!');
     expect(npcMark(s, 'smith')).toBe('!');
   });

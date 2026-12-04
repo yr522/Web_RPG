@@ -12,7 +12,7 @@ type Box = 'personal' | 'shared';
 
 export class StorageWindow extends PanelWindow<Box> {
   constructor(private session: Session, private hud: Hud) {
-    super('storage', 'storage', [{ id: 'personal', label: '개인 창고' }, { id: 'shared', label: '공용 창고' }], 'personal');
+    super('창고', 'storage', [{ id: 'personal', label: '개인 창고' }, { id: 'shared', label: '공용 창고' }], 'personal');
   }
 
   private box(): Bag { return this.tab === 'personal' ? this.session.save.storage : this.session.sharedBox(); }
@@ -28,7 +28,7 @@ export class StorageWindow extends PanelWindow<Box> {
       c.appendChild(itemIcon(e.id));
       if (e.n > 1) c.appendChild(el('span', 'inv-n', String(e.n)));
       decorateGear(c, e);
-      if (equipped) { c.classList.add('on'); c.appendChild(el('span', 'inv-on', 'on')); }
+      if (equipped) { c.classList.add('on'); c.appendChild(el('span', 'inv-on', '착용')); }
       c.title = itemDef(e.id)?.name ?? e.id;
       c.addEventListener('click', onClick);
     }

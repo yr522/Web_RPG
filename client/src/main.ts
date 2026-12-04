@@ -16,6 +16,7 @@ import { InventoryWindow } from './ui/InventoryWindow';
 import { EquipWindow } from './ui/EquipWindow';
 import { CraftWindow } from './ui/CraftWindow';
 import { QuestWindow } from './ui/QuestWindow';
+import { BossWindow } from './ui/BossWindow';
 import { SkillWindow } from './ui/SkillWindow';
 import { showSelectScreen } from './ui/SelectScreen';
 import { pickTalk } from '@shared/rules/story';
@@ -108,6 +109,8 @@ async function boot() {
   const skillWindow = new SkillWindow(session, hud);
   hud.onUpdate.push(() => skillWindow.update());
   hud.onUpdate.push(() => questWindow.update());
+  const bossWindow = new BossWindow(session);
+  hud.onUpdate.push(() => bossWindow.update());
   const charWindow = new CharWindow(session, hud);
   const codexWindow = new CodexWindow(session);
   const achieveWindow = new AchieveWindow(session, hud);
@@ -122,6 +125,7 @@ async function boot() {
   const growthWindow = new GrowthWindow(session, hud);
   npcDialog.onGrowth = () => growthWindow.toggle();
   // 학교 앞 브람 야바위: 이기면 VICTORY, 지면 LOSE + HP 깎이고 튕겨 나감
+  npcDialog.onBeauty = () => beautyWindow.open();
   npcDialog.onShellGame = () => void playShellGame(dialogs).then(win => {
     showGameResult(win);
     if (!win) session.world.penalty(session.me(), SHELL_LOSE_DMG);
@@ -138,28 +142,39 @@ async function boot() {
     if (m === lastMap) return;
     const swapped = MAPS[lastMap]?.becomes?.to === m;
     lastMap = m;
-    if (swapped) return;
+    // 컷신의 장면 전환은 창을 닫지 않음 (이어지는 컷신 대화가 닫히면 효과가 빠짐)
+    if (swapped || session.cinematic) return;
     dialogs.close(); storageWindow.close(); beautyWindow.close();
   });
   hud.onRevive = () => session.revive();
   hud.onQuestPin = id => { const r = session.act({ type: 'questPin', id }); if (!r.ok && r.msg) hud.toast(r.msg); };
   // 교수님: 이야기 대사(보고 등)가 있으면 그 대화, 아니면 교수님 메뉴
   const profTalk = () => (pickTalk(session.save, 'prof', session.nowMs())?.talk ?? -1) >= 0;
-  const openNpc = (id: string) => (id === 'storage' ? storageWindow.open() : id === 'surgeon' ? beautyWindow.open() : id === 'shop' ? ((pickTalk(session.save, 'shop', session.nowMs())?.talk ?? -1) >= 0 ? npcDialog.openTalk('shop') : npcDialog.openShop()) : id === 'smith' ? ((pickTalk(session.save, 'smith', session.nowMs())?.talk ?? -1) >= 0 ? npcDialog.openTalk('smith') : npcDialog.openSmith()) : id === 'prof' ? (profTalk() ? npcDialog.openTalk('prof') : npcDialog.openProfessor()) : npcDialog.openTalk(id));
+  const openNpc = (id: string) => (id === 'storage' ? storageWindow.open() : id === 'shop' ? ((pickTalk(session.save, 'shop', session.nowMs())?.talk ?? -1) >= 0 ? npcDialog.openTalk('shop') : npcDialog.openShop()) : id === 'smith' ? ((pickTalk(session.save, 'smith', session.nowMs())?.talk ?? -1) >= 0 ? npcDialog.openTalk('smith') : npcDialog.openSmith()) : id === 'prof' ? (profTalk() ? npcDialog.openTalk('prof') : npcDialog.openProfessor()) : npcDialog.openTalk(id));
   if (import.meta.env.DEV) Object.assign(window, { __npc: openNpc });
 
   const toggleFullscreen = () => {
     if (document.fullscreenElement) void document.exitFullscreen();
     else void document.documentElement.requestFullscreen?.().catch(() => {});
   };
+  // 컷신 시작: 열려 있는 창을 다 닫고, 대화창은 끝까지 넘겨야만 닫히게
+  const cinematic = (on: boolean) => {
+    if (on) {
+      dialogs.close();
+      for (const w of [charWindow, equipWindow, invWindow, craftWindow, questWindow, skillWindow, storageWindow, beautyWindow, codexWindow, achieveWindow, noticeWindow, mountWindow, mapWindow, growthWindow]) w.close();
+    }
+    dialogs.sticky = on;
+    document.body.classList.toggle('in-cut', on);
+  };
   hud.onMenu = id => {
     if (id === 'full') toggleFullscreen();
+    else if (session.cinematic) return;
     else if (id === 'char') charWindow.toggle();
     else if (id === 'inv') invWindow.toggle();
     else if (id === 'equip') equipWindow.toggle();
     else if (id === 'quest') questWindow.toggle();
     else if (id === 'skill') skillWindow.toggle();
-    else if (id === 'boss') npcDialog.openBoss();
+    else if (id === 'boss') bossWindow.toggle();
     else if (id === 'map') mapWindow.toggle();
     else if (id === 'notice') noticeWindow.toggle();
     else if (id === 'home') { if (!session.returnHome()) hud.toast('이미 학교에 있어'); }
@@ -167,13 +182,14 @@ async function boot() {
     else npcDialog.openMenu(() => { void store.save(session.save).then(() => location.reload()); });
   };
   input.onHotkey = code => {
+    if (session.cinematic) return;
     if (code === 'KeyC') hud.onMenu('char');
     if (code === 'KeyI') hud.onMenu('inv');
     if (code === 'KeyU') hud.onMenu('equip');
     if (code === 'KeyJ') craftWindow.toggle();
     if (code === 'KeyK') hud.onMenu('skill');
     if (code === 'KeyM') hud.onMenu('map');
-    if (code === 'Escape') { if (charWindow.isOpen) charWindow.close(); else if (equipWindow.isOpen) equipWindow.close(); else if (invWindow.isOpen) invWindow.close(); else if (craftWindow.isOpen) craftWindow.close(); else if (questWindow.isOpen) questWindow.close(); else if (skillWindow.isOpen) skillWindow.close(); else if (storageWindow.isOpen) storageWindow.close(); else if (beautyWindow.isOpen) beautyWindow.close(); else if (codexWindow.isOpen) codexWindow.close(); else if (achieveWindow.isOpen) achieveWindow.close(); else if (noticeWindow.isOpen) noticeWindow.close(); else if (mountWindow.isOpen) mountWindow.close(); else if (mapWindow.isOpen) mapWindow.close(); else hud.onMenu('menu'); }
+    if (code === 'Escape') { if (charWindow.isOpen) charWindow.close(); else if (equipWindow.isOpen) equipWindow.close(); else if (invWindow.isOpen) invWindow.close(); else if (craftWindow.isOpen) craftWindow.close(); else if (questWindow.isOpen) questWindow.close(); else if (skillWindow.isOpen) skillWindow.close(); else if (bossWindow.isOpen) bossWindow.close(); else if (storageWindow.isOpen) storageWindow.close(); else if (beautyWindow.isOpen) beautyWindow.close(); else if (codexWindow.isOpen) codexWindow.close(); else if (achieveWindow.isOpen) achieveWindow.close(); else if (noticeWindow.isOpen) noticeWindow.close(); else if (mountWindow.isOpen) mountWindow.close(); else if (mapWindow.isOpen) mapWindow.close(); else hud.onMenu('menu'); }
   };
 
   const layout = canvasLayout();
@@ -189,7 +205,7 @@ async function boot() {
     banner: false,
   });
   if (import.meta.env.DEV) Object.assign(window, { __game: game, __session: session, __openNpc: openNpc });
-  game.scene.add('game', GameScene, true, { loading, session, input, hud, isTouch, openNpc, talk: (npc: string) => npcDialog.openTalk(npc), notice: (text: string) => npcDialog.notice(text), minigame: () => playShellGame(dialogs), confirm: (text: string, yes: () => void) => npcDialog.confirm(text, yes), choosePortal: (opts: { label: string; go: () => void }[]) => npcDialog.choose(opts), chooseBoss: (boss: string, text?: string) => npcDialog.openDifficulty(boss, text) });
+  game.scene.add('game', GameScene, true, { loading, session, input, hud, isTouch, openNpc, talk: (npc: string) => npcDialog.openTalk(npc), cinematic, notice: (text: string) => npcDialog.notice(text), minigame: () => playShellGame(dialogs), confirm: (text: string, yes: () => void) => npcDialog.confirm(text, yes), choosePortal: (opts: { label: string; go: () => void }[]) => npcDialog.choose(opts), chooseBoss: (boss: string, text?: string) => npcDialog.openDifficulty(boss, text) });
   // 대사 안의 컷신 → 게임 화면에서 재생
   npcDialog.onCutscene = id => (game.scene.getScene('game') as GameScene).playCutscene(id);
   if (import.meta.env.DEV) Object.assign(window, { __cutscene: (id: string) => (game.scene.getScene('game') as GameScene).playCutscene(id) });

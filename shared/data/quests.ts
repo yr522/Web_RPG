@@ -28,6 +28,8 @@ export type QuestGoal = (
   | { kind: 'gather'; item: string; n: number }
   /** 플래그 여러 개 켜기 (대사의 { do: { flag, set: 1 } }, 켜진 수로 셈. 초대장 전달 등) */
   | { kind: 'flags'; flags: string[]; label: string }
+  /** 다른 퀘스트 끝내기. optional 이면 안 해도 보고할 수 있음 (조건 줄에만 보임) */
+  | { kind: 'quest'; quest: string; optional?: boolean }
 ) & {
   /** 퀘스트 창·화면 왼쪽에 보일 조건 글 (없으면 목표에서 만듦: "경비기계A 처치 3/5" 등) */
   text?: string;
@@ -64,16 +66,18 @@ export interface QuestDef {
   auto?: boolean;
   /** 보고하면 바로 받는 다음 퀘스트 (자동 수락) */
   next?: string;
-  /** 끝났을 때 "퀘스트 완료!" 대신 띄울 큰 글씨 */
+  /** 끝났을 때 "퀘스트 완료" 대신 띄울 큰 글씨 */
   doneBanner?: string;
   /** 하는 동안 밤으로 고정 */
   nightLock?: boolean;
+  /** 하는 동안 아침으로 고정, 이 플래그가 서면 풀림 (2026-12-04) */
+  morningLock?: string;
   /** 이 직업이면 (이야기 NPC 가 동행하지 않아서) 다 하면 바로 끝나고 next 를 바로 받음 */
   solo?: { cls: 'warrior' | 'mage' | 'archer'; next?: string };
   /** 완료 조건을 채우는 순간 이 맵으로 옮기고 컷신 (직업마다 다른 컷신이면 cutsceneFor) */
   readyScene?: { map: MapId; x: number; cutscene: string; cutsceneFor?: Partial<Record<'warrior' | 'mage' | 'archer', string>> };
   /** 하는 동안 따라다니는 NPC (연출, 무적. 플레이어 직업이 그 NPC 와 같으면 안 나옴) */
-  companion?: { npc: string; notCls?: 'warrior' | 'mage' | 'archer' };
+  companion?: { npc: string; notCls?: 'warrior' | 'mage' | 'archer'; /** 이 플래그가 서면 안 따라옴 */ until?: string };
   /** 길 안내 목적지 (없으면 목표에서 짐작: 말 걸기 → 그 NPC 맵, 가기 → 그 맵, 처치 → 그 몬스터 맵) */
   where?: MapId;
 }
@@ -209,6 +213,37 @@ export const QUESTS: QuestDef[] = [
     goals: [{ kind: 'gather', item: 'honeycomb', n: 3 }], reward: { exp: 300, gold: 600, items: [{ id: 'tasty_honey', n: 3 }] },
   },
 
+  // ---- 서브퀘스트 「모리의 서당개 프로젝트」 (2026-12-04 유저 기획, document/서브퀘스트 구상 ①). 1장 후일담(c1q17b) 뒤 매점 모리. 보상 임시 ----
+  {
+    id: 'mori1', name: '모리의 서당개 프로젝트', giver: 'shop', where: 'school',
+    desc: '그날 이후 마법을 더 배우고 싶어졌다는 모리. 모리의 이야기를 들어 주자.',
+    goals: [{ kind: 'talk', npc: 'shop' }], reward: { exp: 500, gold: 300 },
+  },
+  {
+    id: 'mori2', name: '전문가의 불법적인 조언', giver: 'nox', where: 'school',
+    desc: '녹스가 알려 준 변장 준비물(가발과 교복)을 모리에게 전하자.',
+    goals: [{ kind: 'talk', npc: 'shop' }], reward: { exp: 500, gold: 300 },
+  },
+  {
+    id: 'mori3', name: '도강 준비 (1)', giver: 'shop', where: 'dorm',
+    desc: '기숙사 방 장롱에서 여벌 교복을 찾아 모리에게 가져다주자.',
+    goals: [{ kind: 'flags', flags: ['mori_uniform'], label: '기숙사 장롱에서 여벌 교복 찾기' }], reward: { exp: 500, gold: 500 },
+  },
+  {
+    id: 'mori4', name: '도강 준비 (2)', giver: 'shop',
+    desc: '모리가 가발을 만들 재료를 부탁했다.',
+    goals: [{ kind: 'collect', item: 'beast_fur', n: 10 }, { kind: 'collect', item: 'fiber', n: 5 }, { kind: 'collect', item: 'slime_gel', n: 5 }],
+    reward: { exp: 500, gold: 800 },
+  },
+  {
+    id: 'mori5', name: '도강 작전', giver: 'shop',
+    desc: '변장한 모리와 함께 내 학과 강의실에 들어가 빈자리에 앉자.',
+    goals: [{ kind: 'flags', flags: ['mori_class'], label: '강의실 빈자리에 앉기' }],
+    morningLock: 'mori_class',
+    companion: { npc: 'mori_d', until: 'mori_class' },
+    reward: { exp: 1000, gold: 1500, items: [{ id: 'messy_wig', n: 1 }] },
+  },
+
   // 2026-11-25: 생일잔치 목표 Lv 10~12. 사냥(꿀·고철) 경험치는 사람마다 달라서 레벨은 보상 EXP 로 맞춤 (확인: npm run curve)
   // 2026-11-21 유저 기획: 초대장 배달 · 날아간 악보 · 폭죽은 처음이지?(필수 아님, 반복). 보상 임시
   {
@@ -217,6 +252,17 @@ export const QUESTS: QuestDef[] = [
     start: { items: [{ id: 'invitation', n: 5 }] },
     goals: [{ kind: 'flags', flags: BD3_TARGETS.map(t => `bd3_${t}`), label: '초대장 전달 (대 장장이·마샤·합창단 꼬마·모리·폭죽 장인)' }],
     reward: { exp: 200, gold: 1000 }, where: 'town',
+  },
+  // 2026-12-04 유저: 초대장 배달 다음. 받으면 마을 주민 퀘스트 4개가 열리고, 폭죽 빼고 3개를 끝낸 뒤 보고에서 [예] → 습격 컷신
+  {
+    id: 'bd_help', name: '도움이 필요한 주민들', giver: 'sebastian', desc: '', where: 'town',
+    goals: [
+      { kind: 'quest', quest: 'bd1', text: '마샤를 돕기' },
+      { kind: 'quest', quest: 'bd2', text: '대 장장이를 돕기' },
+      { kind: 'quest', quest: 'bd4', text: '합창단 꼬마 돕기' },
+      { kind: 'quest', quest: 'bd_fw', optional: true, text: '(선택) 폭죽 장인 돕기' },
+    ],
+    reward: {},
   },
   {
     id: 'bd4', name: '날아간 악보', giver: 'choir_kid',
@@ -230,7 +276,7 @@ export const QUESTS: QuestDef[] = [
   },
 
   // ---- 메인스토리 1장 「까마귀의 둥지」 상부 (2026-11-30, 유저 시나리오 document/scenario/메인스토리 1장 전반부 …). 목표 Lv 9 → 12 ----
-  // 생일 준비(bd1~bd4)를 다 끝내고 마을에 가면 까마귀단 습격 컷신(c1_raid) → 세바스찬이 Q1
+  // 세바스찬의 [도움이 필요한 주민들] 보고에서 [예] → 까마귀단 습격 컷신(c1_raid) → 세바스찬이 Q1
   {
     id: 'c1q1', name: '도난당한 물건의 행방 (1)', main: true, desc: '로스 경비대 리더 파말에게 피해 상황을 보고하자.', giver: 'sebastian', where: 'town',
     goals: [{ kind: 'talk', npc: 'pamal' }], reward: { exp: 300 },

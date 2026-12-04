@@ -36,6 +36,9 @@ export function devSkip(s: SaveData, to: SkipTarget): ActionResult {
   // 튜토리얼·마법공학의 유산(전 직업 갈래)은 다 끝냄, 생일 준비는 옵션대로 (bd_fw 는 선택이라 그대로), 1장이면 c1 퀘스트 전부
   for (const q of QUESTS) if (/^(tu|mg)/.test(q.id) || ids.includes(q.id) || (c1 && q.id.startsWith('c1'))) done(q.id);
   for (const q of QUESTS) if (c1 && q.id.startsWith('c1') && s.quests[q.id]) s.quests[q.id]!.active = false;
+  // [도움이 필요한 주민들]: 생일 준비 완료 = 세바스찬에게 보고만 남김 ([예] → 습격 컷신), 1장 끝 = 끝냄
+  if (to === 'birthdayDone') s.quests.bd_help = { active: true, counts: [], at: ++s.questSeq };
+  if (c1) done('bd_help');
   s.questPins = s.questPins.filter(id => s.quests[id]?.active);
   for (const f of ['tu_cer', 'tu_dorm', 'tu_joint', 'mg_stolen']) s.flags[f] = 1;
   if (to !== 'birthdayStart') for (const t of BD3_TARGETS) s.flags[`bd3_${t}`] = 1;

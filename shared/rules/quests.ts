@@ -35,6 +35,7 @@ export function goalProgress(s: SaveData, q: QuestDef, i: number): { cur: number
     case 'equip': return { cur: equipped(s, g.item) ? 1 : 0, need: 1 };
     case 'gather': return { cur: Math.min(c, g.n), need: g.n };
     case 'flags': return { cur: g.flags.filter(f => (s.flags[f] ?? 0) > 0).length, need: g.flags.length };
+    case 'quest': return { cur: s.quests[g.quest]?.done ? 1 : 0, need: 1 };
   }
 }
 
@@ -60,7 +61,7 @@ export function questProgressText(s: SaveData, q: QuestDef) {
 /** 말 걸기를 뺀 목표를 다 했는지 */
 function goalsDone(s: SaveData, q: QuestDef) {
   return q.goals.every((g, i) => {
-    if (g.kind === 'talk') return true;
+    if (g.kind === 'talk' || (g.kind === 'quest' && g.optional)) return true;
     const p = goalProgress(s, q, i);
     return p.cur >= p.need;
   });
@@ -70,8 +71,8 @@ function goalsDone(s: SaveData, q: QuestDef) {
 export function questReadyText(q: QuestDef, s: SaveData) {
   const to = reportTo(q, s);
   // 혼자 하는 퀘스트(내 머리 위 [✔] 로 보고)
-  if (to === 'self') return '퀘스트 완료!';
-  return `퀘스트 완료! ${to === 'prof' ? '교수님' : TALK_NPCS[to]?.name ?? to}께 가자`;
+  if (to === 'self') return '퀘스트 완료';
+  return `퀘스트 완료 ${to === 'prof' ? '교수님' : TALK_NPCS[to]?.name ?? to}께 가자`;
 }
 
 /** 보고할 NPC: 말 걸기 목표가 있으면 그 NPC, 없으면 준 사람 */
@@ -135,7 +136,7 @@ export function reportQuest(s: SaveData, id: string): ActionResult {
   let nextMsg: string | undefined;
   const next = q.next ?? (q.solo?.cls === s.cls ? q.solo.next : undefined);
   if (next) nextMsg = acceptQuest(s, next).msg;
-  return { ...res, ok: true, logs, banner: res.banner ?? q.doneBanner ?? `퀘스트 완료!${parts.length ? ` ${parts.join(' · ')}` : ''}`, msg: nextMsg ?? res.msg };
+  return { ...res, ok: true, logs, banner: res.banner ?? q.doneBanner ?? `퀘스트 완료${parts.length ? ` ${parts.join(' · ')}` : ''}`, msg: nextMsg ?? res.msg };
 }
 
 /** 시스템 로그의 아이템 획득 줄 (World 의 logItem 과 같은 모양) */
@@ -157,10 +158,19 @@ export function autoReport(s: SaveData): ActionResult[] {
 
 /** 밤 고정 퀘스트를 하는 중인지 */
 export const nightLocked = (s: SaveData) => activeQuests(s).some(q => q.nightLock);
+/** 시간대 고정: 2 = 밤, 0 = 아침, null = 안 고정 */
+export function lockedPhase(s: SaveData): 0 | 2 | null {
+  if (activeQuests(s).some(q => q.morningLock && !s.flags[q.morningLock])) return 0;
+  return nightLocked(s) ? 2 : null;
+}
 
-/** 지금 따라다니는 NPC (없으면 null) */
-export function companionNpc(s: SaveData): string | null {
-  for (const q of activeQuests(s)) if (q.companion && q.companion.notCls !== s.cls) return classNpc(q.companion.npc, s.cls);
+/** 지금 따라다니는 NPC (없으면 null). map = 지금 맵: 그 맵에 같은 NPC 가 서 있으면 안 따라옴 */
+export function companionNpc(s: SaveData, map?: MapId): string | null {
+  for (const q of activeQuests(s)) {
+    const c = q.companion;
+    if (!c || c.notCls === s.cls || (c.until && s.flags[c.until]) || (map && mapNpcs(s, map).some(n => n.id === c.npc))) continue;
+    return classNpc(c.npc, s.cls);
+  }
   return null;
 }
 
@@ -251,7 +261,7 @@ export function questTarget(s: SaveData, q: QuestDef): { map: MapId; x?: number 
         if (id) return { map: id };
         continue;
       }
-      case 'level': case 'equip': case 'flags': continue;
+      case 'level': case 'equip': case 'flags': case 'quest': continue;
     }
   }
   return null;
@@ -295,6 +305,7 @@ function goalLine(s: SaveData, q: QuestDef, i: number, state: QuestState): GoalL
     case 'equip': return { text: `${g.item ? itemDef(g.item)?.name ?? g.item : '장비'} 장착`, done };
     case 'gather': return { text: `${itemDef(g.item)?.name ?? g.item} ${num}`, done };
     case 'flags': return { text: `${g.label} ${num}`, done };
+    case 'quest': return { text: questDef(g.quest)?.name ?? g.quest, done };
   }
 }
 

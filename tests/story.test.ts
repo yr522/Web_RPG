@@ -191,7 +191,7 @@ describe('영주님의 생일잔치: 초대장·악보·폭죽', () => {
   });
   it('악보: 가도에서 5장 주우면 완료 (버려도 주운 수로 셈), 주운 것은 다시 안 보임', () => {
     const s = ready();
-    s.flags.bd3_choir_kid = 1;
+    s.quests.bd_help = { active: true, counts: [] };
     talk(s, 'choir_kid');
     expect(questState(s, 'bd4')).toBe('active');
     const w = new World('road', 1);
@@ -209,7 +209,7 @@ describe('영주님의 생일잔치: 초대장·악보·폭죽', () => {
   });
   it('폭죽 장인: 원소 구슬 10개 → 폭죽 (한 번만), 그 뒤로는 돈으로 삼', () => {
     const s = ready();
-    s.flags.bd3_firework_master = 1;
+    s.quests.bd_help = { active: true, counts: [] };
     talk(s, 'firework_master');
     addItem(s, 'elem_orb', 10);
     talk(s, 'firework_master');
@@ -265,11 +265,27 @@ describe('메인스토리 1장 상부: 습격 → Q1 ~ Q5', () => {
   for (const cls of ['warrior', 'mage', 'archer'] as ClassId[]) {
     it(cls, () => {
       const s = newSave('t', cls, 'M');
-      for (const id of ['mg13', 'bd1', 'bd2', 'bd3', 'bd4']) s.quests[id] = { active: false, counts: [], done: true };
+      for (const id of ['mg13', 'bd3']) s.quests[id] = { active: false, counts: [], done: true };
       s.level = 9;
-      // 마을에 들어가면 습격 컷신 (한 번만): 졸개들은 사라지고 파말·영주님이 남음
-      expect(visible(s, 'town', 'crow1')).toBe(true);
-      enterScenes(s, 'town');
+      // 초대장 다음: 세바스찬 [도움이 필요한 주민들] → 주민 퀘스트가 열리고, 폭죽 빼고 3개를 끝내면 보고할 수 있음
+      talk(s, 'sebastian');
+      expect(questState(s, 'bd_help')).toBe('active');
+      for (const id of ['bd1', 'bd2', 'bd4']) {
+        expect(questState(s, 'bd_help')).toBe('active');
+        s.quests[id] = { active: false, counts: [], done: true };
+      }
+      expect(questState(s, 'bd_help')).toBe('ready');
+      // 다 끝내도 마을에는 까마귀단이 안 생김 ([예] 를 골라야 장면 맵에서 시작)
+      expect(visible(s, 'town', 'crow1')).toBe(false);
+      expect(visible(s, 'town_raid', 'crow1')).toBe(false);
+      expect(npcMark(s, 'sebastian')).toBe('?');
+      // 습격 장면 동안에는 장면 맵의 나가기 포탈이 안 보임
+      s.quests.bd_help = { active: false, counts: [], done: true };
+      expect(mapPortals(s, 'town_raid')).toHaveLength(0);
+      s.quests.bd_help = { active: true, counts: [] };
+      // [예](첫 선택지) → 퀘스트 완료 + 습격 컷신
+      talk(s, 'sebastian');
+      expect(questState(s, 'bd_help')).toBe('done');
       expect(s.flags.c1_raid).toBe(1);
       expect(visible(s, 'town', 'crow1')).toBe(false);
       expect(visible(s, 'town', 'pamal')).toBe(true);
@@ -498,6 +514,65 @@ describe('공방 지하: mg10 만 끝나고 mg11 을 못 받은 저장 (2026-11-
       play(s, pickTalk(s, friend)!.steps);
       expect(questState(s, 'mg11')).toBe('active');
       expect(mapNpcs(s, 'under_cleared').some(n => n.id === friend)).toBe(true);
+    });
+  }
+});
+
+describe('서브퀘스트 모리의 서당개 프로젝트', () => {
+  for (const g of ['M', 'F'] as const) {
+    it(`처음부터 끝까지 (${g})`, async () => {
+      const { lockedPhase } = await import('../shared/rules/quests');
+      const { GATHER_NODES } = await import('../shared/data/gather');
+      const s = newSave('t', 'mage', g);
+      s.quests.c1q17b = { active: false, done: true, counts: [] } as unknown as SaveData['quests'][string];
+      const talk = (npc: string, now = PHASE_NOW[1]) => {
+        const pk = pickTalk(s, npc, now);
+        expect(pk && pk.talk >= 0, npc).toBe(true);
+        play(s, pk!.steps);
+      };
+      // 매점: [퀘스트] / 상점 열기
+      const first = pickTalk(s, 'shop', PHASE_NOW[1])!.steps[0];
+      expect('choices' in first && first.choices[1].reply[0]).toEqual({ open: 'moriShop' });
+      talk('shop');
+      expect(questState(s, 'mori1')).toBe('ready');
+      talk('shop');
+      expect(mapNpcs(s, 'school_hall').some(n => n.id === 'nox')).toBe(true);
+      talk('nox');
+      talk('shop');
+      expect(questState(s, 'mori3')).toBe('active');
+      talk('wardrobe');
+      const bottom = g === 'M' ? 'uniform_pants' : 'uniform_skirt';
+      expect(countItem(s, 'uniform_top')).toBe(1);
+      expect(countItem(s, bottom)).toBe(1);
+      expect(pickTalk(s, 'wardrobe')!.talk).toBe(-1);
+      talk('shop');
+      expect(countItem(s, 'uniform_top')).toBe(0);
+      expect(questState(s, 'mori4')).toBe('active');
+      addItem(s, 'beast_fur', 10); addItem(s, 'fiber', 5); addItem(s, 'slime_gel', 5);
+      talk('shop');
+      expect(questState(s, 'mori4')).toBe('done');
+      expect(GATHER_NODES.blue_herb.extra?.item).toBe('fiber');
+      // 아침이 아니면 안 줌
+      talk('shop', PHASE_NOW[2]);
+      expect(questState(s, 'mori5')).toBe('none');
+      talk('shop', PHASE_NOW[0]);
+      expect(questState(s, 'mori5')).toBe('active');
+      expect(lockedPhase(s)).toBe(0);
+      expect(companionNpc(s, 'school')).toBe('mori_d');
+      expect(companionNpc(s, 'classroom_magic')).toBe(null);
+      expect(mapNpcs(s, 'school').some(n => n.id === 'shop')).toBe(false);
+      expect(mapNpcs(s, 'classroom_magic').map(n => n.id)).toEqual(['prof', 'class_seat', 'mori_d']);
+      expect(mapNpcs(s, 'classroom_sword').some(n => n.id === 'class_seat')).toBe(false);
+      expect(companionNpc(s, 'classroom_sword')).toBe('mori_d');
+      talk('class_seat');
+      expect(questState(s, 'mori5')).toBe('ready');
+      expect(lockedPhase(s)).toBe(null);
+      expect(companionNpc(s, 'school')).toBe(null);
+      talk('shop');
+      expect(questState(s, 'mori5')).toBe('done');
+      expect(countItem(s, 'messy_wig')).toBe(1);
+      expect(countItem(s, 'uniform_top')).toBe(1);
+      expect(countItem(s, bottom)).toBe(1);
     });
   }
 });

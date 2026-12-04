@@ -14,7 +14,7 @@ import { profQuests, questProgressText, questState } from '@shared/rules/quests'
 import { CLASSMATE, TALK_NPCS, resolveWho, type DialogueStep } from '@shared/data/npcs';
 import type { ClassId } from '@shared/data/classes';
 import { checkCond, pickTalk } from '@shared/rules/story';
-import { BOSSES, DIFFICULTIES, DIFFICULTY_ORDER, bossDef } from '@shared/data/bosses';
+import { DIFFICULTIES, bossDef, bossDifficulties } from '@shared/data/bosses';
 import { PHASES, PHASE_MS, timeInfo } from '@shared/sim/clock';
 import { canAttend, learnable, learned, nextLocked, skillKeyOf, skillLevel, type ActionResult, type MenuAction } from '@shared/rules/progress';
 import type { Session } from '../session/LocalSession';
@@ -49,21 +49,33 @@ import corvusBeforePortrait from '../../../assets/img/portrait/corvus_before.png
 import corvusAfterPortrait from '../../../assets/img/portrait/corvus_after.png';
 import racingGirlPortrait from '../../../assets/img/portrait/racingGirl.png';
 import garonPortrait from '../../../assets/img/portrait/garon.png';
+import surgeonPortrait from '../../../assets/img/portrait/surgeon.png';
+import teacherSword from '../../../assets/img/portrait/teacher_sword.png';
+import leonPortrait from '../../../assets/img/portrait/leon.png';
+import kylaPortrait from '../../../assets/img/portrait/kyla.png';
+import howellPortrait from '../../../assets/img/portrait/howell.png';
+import lucianPortrait from '../../../assets/img/portrait/lucian.png';
+import piperPortrait from '../../../assets/img/portrait/piper.png';
+import beekeeperPortrait from '../../../assets/img/portrait/beekeeper.png';
+import wandererPortrait from '../../../assets/img/portrait/wanderer.png';
+import bookMerchantPortrait from '../../../assets/img/portrait/book_merchant.png';
 import standSwordsman from '../../../assets/img/standing/swordsman/swordsman_male_neutral.png';
 import standMagician from '../../../assets/img/standing/magician/magician_female_neutral.png';
 import standArcher from '../../../assets/img/standing/archer/archer_male_neutral.png';
 
-/** 교수님 포트레이트 (assets/img/portrait). 검술과는 그림이 아직 없어서 빈 칸 */
-const PROF_PORTRAIT: Record<string, string | null> = { warrior: null, mage: teacherMagic, archer: teacherBow };
+/** 교수님 포트레이트 (assets/img/portrait) */
+const PROF_PORTRAIT: Record<string, string | null> = { warrior: teacherSword, mage: teacherMagic, archer: teacherBow };
 const PROF_ICON: Record<string, string> = { warrior: '⚔️', mage: '🔮', archer: '🏹' };
 
 /** NPC 포트레이트 (교수님 빼고, 대화 NPC id → 그림) */
 /** 직업별 스탠딩 (assets/img/standing, 기본 성별): 동급생·플레이어 대사 */
 const STANDING: Record<ClassId, string> = { warrior: standSwordsman, mage: standMagician, archer: standArcher };
 const NPC_PORTRAIT: Record<string, string> = {
-  // 동급생 = 그 직업 스탠딩, 강당의 교수님들 (검술과는 그림 없음)
+  // 동급생 = 그 직업 스탠딩, 강당의 교수님들
   [CLASSMATE.warrior]: standSwordsman, [CLASSMATE.mage]: standMagician, [CLASSMATE.archer]: standArcher,
-  prof_magic: teacherMagic, prof_bow: teacherBow,
+  prof_sword: teacherSword, prof_magic: teacherMagic, prof_bow: teacherBow,
+  leon: leonPortrait, kyla: kylaPortrait, howell: howellPortrait, lucian: lucianPortrait, firework_master: piperPortrait,
+  beekeeper: beekeeperPortrait, wanderer: wandererPortrait, surgeon: surgeonPortrait, book_merchant: bookMerchantPortrait,
   shop: moriPortrait, smith: smithPortrait, smith_daughter: smithDaughterPortrait, masha: mashaPortrait, choir_kid: choirKidPortrait, gatherer: gathererPortrait, sebastian: sebastianPortrait,
   // 메인스토리 1장 (2026-11-30). 모리(습격 컷신용)는 매점 모리 그림
   lord: fumbletonPortrait, pamal: pamalPortrait, nox: noxPortrait, liam: liamPortrait, mori: moriPortrait,
@@ -71,6 +83,9 @@ const NPC_PORTRAIT: Record<string, string> = {
   // 1장 중부 아지트 (2026-12-01): 단원들은 까마귀단 공용 그림
   crow_guard: crowMalePortrait, crow_folded: crowFemalePortrait, crow_grumble: crowMalePortrait, crow_old: crowMalePortrait, crow_young: crowMalePortrait, crow_supplier: crowMalePortrait, veil: veilPortrait,
   bram: bramPortrait, bram_game: bramPortrait, corvus: corvusBeforePortrait, corvus_dark: corvusAfterPortrait, true_corvus_v: corvusAfterPortrait, racing_girl: racingGirlPortrait };
+
+/** 퀘스트 창 등에서 쓰는 NPC 그림 (없으면 null) */
+export const npcPortrait = (id: string, cls: ClassId): string | null => (id === 'prof' ? PROF_PORTRAIT[cls] : NPC_PORTRAIT[id]) ?? null;
 
 /** 교수님 메뉴에 나오는 퀘스트 */
 
@@ -111,7 +126,7 @@ export class NpcDialog {
     panel.appendChild(el('div', 'npc-name', esc(name)));
     const body = el('div', 'npc-body');
     panel.appendChild(body);
-    panel.appendChild(el('button', 'npc-x', '✕', () => this.host.close()));
+    panel.appendChild(el('button', 'npc-x', '✕', () => this.host.dismiss()));
     box.appendChild(panel);
     this.body = body;
     return box;
@@ -137,7 +152,7 @@ export class NpcDialog {
     opts.appendChild(el('button', 'opt', '아니오', () => this.host.close()));
     body.appendChild(opts);
     panel.appendChild(body);
-    panel.appendChild(el('button', 'npc-x', '✕', () => this.host.close()));
+    panel.appendChild(el('button', 'npc-x', '✕', () => this.host.dismiss()));
     box.appendChild(panel);
     this.host.open(box);
   }
@@ -163,7 +178,7 @@ export class NpcDialog {
     for (const o of opts) list.appendChild(el('button', 'opt', esc(o.label), () => { this.host.close(); o.go(); }));
     body.appendChild(list);
     panel.appendChild(body);
-    panel.appendChild(el('button', 'npc-x', '✕', () => this.host.close()));
+    panel.appendChild(el('button', 'npc-x', '✕', () => this.host.dismiss()));
     box.appendChild(panel);
     this.host.open(box);
   }
@@ -176,8 +191,7 @@ export class NpcDialog {
     const panel = el('div', 'npc-panel'), body = el('div', 'npc-body');
     if (text) body.appendChild(el('p', 'line', esc(text)));
     const opts = el('div', 'opts');
-    for (const d of DIFFICULTY_ORDER) {
-      if (DIFFICULTIES[d].only && !DIFFICULTIES[d].only!.includes(bossId)) continue;
+    for (const d of bossDifficulties(bossId)) {
       const btn = el('button', 'opt', DIFFICULTIES[d].name, () => { this.host.close(); this.session.enterBoss(bossId, d); }) as HTMLButtonElement;
       const need = b.open[d];
       btn.disabled = !!need && !checkCond(this.session.save, need);
@@ -185,7 +199,7 @@ export class NpcDialog {
     }
     body.appendChild(opts);
     panel.appendChild(body);
-    panel.appendChild(el('button', 'npc-x', '✕', () => this.host.close()));
+    panel.appendChild(el('button', 'npc-x', '✕', () => this.host.dismiss()));
     box.appendChild(panel);
     this.host.open(box);
   }
@@ -199,6 +213,8 @@ export class NpcDialog {
   onGrowth = () => {};
   /** 대사의 { open: 'shellGame' } → 야바위 (학교 앞 브람) */
   onShellGame = () => {};
+  /** 성형사 [성형하기]: 성형 창은 main 이 들고 있음 */
+  onBeauty = () => {};
 
   /** Esc 메뉴 */
   openMenu(onCharSelect: () => void) {
@@ -217,7 +233,7 @@ export class NpcDialog {
     opts.appendChild(el('button', 'opt', '캐릭터 선택', () => { this.host.close(); onCharSelect(); }));
     body.appendChild(opts);
     panel.appendChild(body);
-    panel.appendChild(el('button', 'npc-x', '✕', () => this.host.close()));
+    panel.appendChild(el('button', 'npc-x', '✕', () => this.host.dismiss()));
     box.appendChild(panel);
     this.host.open(box);
   }
@@ -241,7 +257,7 @@ export class NpcDialog {
     opts.appendChild(el('button', 'opt', '📖 이야기 테스트 초기화', () => this.act({ type: 'debug', what: 'resetStory' })));
     body.appendChild(opts);
     panel.appendChild(body);
-    panel.appendChild(el('button', 'npc-x', '✕', () => this.host.close()));
+    panel.appendChild(el('button', 'npc-x', '✕', () => this.host.dismiss()));
     box.appendChild(panel);
     this.host.open(box);
   }
@@ -263,25 +279,7 @@ export class NpcDialog {
     body.appendChild(mute);
     show();
     panel.appendChild(body);
-    panel.appendChild(el('button', 'npc-x', '✕', () => this.host.close()));
-    box.appendChild(panel);
-    this.host.open(box);
-  }
-
-  /** 보스 메뉴: 열린 보스만 누를 수 있음 */
-  openBoss() {
-    const box = el('div', 'npc-dlg');
-    const panel = el('div', 'npc-panel'), body = el('div', 'npc-body');
-    panel.appendChild(el('div', 'npc-name', '보스'));
-    const opts = el('div', 'opts');
-    for (const b of BOSSES) {
-      const btn = el('button', 'opt', esc(b.name), () => { this.host.close(); this.session.warpBoss(b.id); }) as HTMLButtonElement;
-      btn.disabled = !checkCond(this.session.save, b.unlock);
-      opts.appendChild(btn);
-    }
-    body.appendChild(opts);
-    panel.appendChild(body);
-    panel.appendChild(el('button', 'npc-x', '✕', () => this.host.close()));
+    panel.appendChild(el('button', 'npc-x', '✕', () => this.host.dismiss()));
     box.appendChild(panel);
     this.host.open(box);
   }
@@ -459,7 +457,7 @@ export class NpcDialog {
         // 컷신: 대화창을 닫고 재생
         if ('cutscene' in step) { cutscene = step.cutscene; this.host.close(); return; }
         // 다른 창 열기 (주화 상점 등)
-        if ('open' in step) { this.host.close(); if (step.open === 'coinShop') this.openCoinShop(); else if (step.open === 'npcShop') this.openNpcShop(id); else if (step.open === 'mountShop') this.openMountShop(id); else if (step.open === 'shellGame') this.onShellGame(); return; }
+        if ('open' in step) { this.host.close(); if (step.open === 'coinShop') this.openCoinShop(); else if (step.open === 'npcShop') this.openNpcShop(id); else if (step.open === 'mountShop') this.openMountShop(id); else if (step.open === 'shellGame') this.onShellGame(); else if (step.open === 'moriShop') this.openShop(); else if (step.open === 'beauty') this.onBeauty(); return; }
         // 그 직업으로 할 때만 나오는 대사
         if (step.cls && !step.cls.includes(cls)) continue;
         if (step.gender && step.gender !== this.session.save.gender) continue;

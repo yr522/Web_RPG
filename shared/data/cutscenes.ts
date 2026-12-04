@@ -201,11 +201,16 @@ const TUT: Record<string, CutStep[]> = {
 /** 습격 때 까마귀단 졸개 넷 */
 const CROWS = ['npc:crow1', 'npc:crow2', 'npc:crow3', 'npc:crow4'] as const;
 const C1: Record<string, CutStep[]> = {
-  // 잔치 당일: 생일 준비(bd1~bd4)를 다 끝내고 마을에 들어오면 (town enterScene)
+  // 잔치 당일: 세바스찬의 [도움이 필요한 주민들] 보고에서 [예]. 장면 맵 town_raid 에서 하고 마을로 돌아옴
   c1_raid: [
     { do: { flag: 'c1_rs', set: 0 } },
     { lock: true },
     { ui: false },
+    { fade: 'out', time: 0.5 },
+    { go: { map: 'town_raid', x: 840 } },
+    { face: { who: 'player', dir: 1 } },
+    { cam: { x: 270, zoom: 1.3, time: 0 } },
+    { fade: 'in', time: 0.6 },
     // 마을 입구: 모리가 떠돌이 책 상인에게서 입문서를 삼
     { cam: { x: 270, zoom: 1.3, time: 0.8 } },
     { talk: 'c1_scene' },
@@ -230,6 +235,7 @@ const C1: Record<string, CutStep[]> = {
     { walk: { who: CROWS[2], to: 'npc:lord', speed: 260 }, wait: false },
     { walk: { who: CROWS[3], to: 'npc:sebastian', speed: 260 }, wait: 1.2 },
     { fade: 'out', time: 0.8 },
+    { go: { map: 'town', x: 840 } },
     { do: { flag: 'c1_raid', set: 1 } },
     { wait: 0.4 },
     { cam: 'follow', time: 0.1 },
@@ -682,7 +688,31 @@ const C1: Record<string, CutStep[]> = {
   ],
 };
 
+/** 서브퀘스트 「모리의 서당개 프로젝트」 도강 작전 (2026-12-04, 대사·연출 임시). 강의실 빈자리 x 620, 모리 520 */
+const MORI: Record<string, CutStep[]> = {
+  mori_class: [
+    { lock: true },
+    { ui: false },
+    { walk: { who: 'player', to: 600 } },
+    { face: { who: 'player', dir: 1 } },
+    { face: { who: 'npc:mori_d', dir: 1 } },
+    { cam: { x: 760, zoom: 1.2, time: 0.8 } },
+    { say: { who: 'npc:prof', text: '자, 오늘은 마력의 흐름부터 짚어 보겠다.', life: 2.2 }, wait: 2.4 },
+    { say: { who: 'npc:mori_d', text: '(초롱초롱)', life: 1.6 }, wait: 1.8 },
+    { say: { who: 'npc:prof', text: '음? 거기 머리가 독특한 학생.', life: 2 }, wait: 2.2 },
+    { say: { who: 'npc:mori_d', text: '네, 넵?!', life: 1.4 }, wait: 1.6 },
+    { say: { who: 'npc:prof', text: '자세가 아주 모범적이군. 다들 본받도록.', life: 2.2 }, wait: 2.4 },
+    { say: { who: 'npc:mori_d', text: '가, 감사합니다!', life: 1.6 }, wait: 1.8 },
+    { fade: 'out', time: 0.8 },
+    { do: { flag: 'mori_class', set: 1 } },
+    { go: { map: 'school', x: 1060 } },
+    { cam: 'follow', time: 0 },
+    { fade: 'in', time: 0.8 },
+  ],
+};
+
 export const CUTSCENES: Record<string, CutStep[]> = {
+  ...MORI,
   ...TUT,
   ...C1,
   mg_steal: steal('npc:mage_friend'),

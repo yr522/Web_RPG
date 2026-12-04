@@ -9,7 +9,7 @@ export class NoticeWindow extends PanelWindow {
   private picked = '';
   private loaded = false;
 
-  constructor() { super('notice', 'notice', [], ''); }
+  constructor() { super('공지', 'notice', [], ''); }
 
   open() { super.open(); void this.load(); }
 
