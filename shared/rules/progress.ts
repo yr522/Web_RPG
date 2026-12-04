@@ -4,7 +4,7 @@ import { ADVANCE } from '../data/advance';
 import { CLASSES, SKILLS, SLOT_KEYS, MAX_SKILL_LEVEL, classActiveIds, classSkillIds, unlockLevel, expNeed, MAX_LEVEL, type SlotKey, type StatId } from '../data/classes';
 import type { Element } from '../data/elements';
 import { EMBER, isJobSkill } from '../data/job';
-import { completeEmber, isEmber, undoEmber } from './job';
+import { completeEmber, isEmber, refundIlseom, undoEmber } from './job';
 import { COIN_SHOP, NPC_SHOPS, EQUIP_SLOTS, ITEMS, SHOP_ITEMS, itemDef, type EquipSlot, type ItemDef, type ItemId } from '../data/items';
 import { BAG_FULL, hasWeapon, heldTool, addItem, canAdd, countItem, depositItem, equipTo, lookTo, unlook, moveItem, removeItem, sellItem, sortBag, toggleEquip, unequip, withdrawItem } from './inventory';
 import { setTitle } from './achievements';
@@ -280,6 +280,7 @@ export function applyAction(s: SaveData, a: MenuAction, nowMs: number, rng: () =
       if (sk.elements.length ? !a.element || !sk.elements.includes(a.element) : a.element !== null) return fail('원소를 골라줘');
       s.learned[a.skill] = a.element;
       s.skillLevels[a.skill] ??= 1;
+      if (a.skill === 'ember_slash') refundIlseom(s);
       // 힌트 스킬: 비어 있는 첫 키에 등록 (기본 스킬은 처음부터 Z A S D 에 있음)
       if (i < 0 && !sk.passive && !skillKeyOf(s, a.skill)) {
         const k = SLOT_KEYS.find(k => !s.skillKeys[k]);

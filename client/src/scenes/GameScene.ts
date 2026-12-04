@@ -73,6 +73,7 @@ const COIN_URLS = { bronze: coinBronze, iron: coinIron, silver: coinSilver, gold
 /** 맵 밖으로 더 그리는 땅 폭 (화면이 맵보다 넓을 때용) */
 const EDGE = 400;
 import { VIEW_H, VIEW_MAX_W, canvasRect } from '../ui/stage';
+import { Whispers } from '../ui/Whispers';
 export { VIEW_H };
 /** 세로로 긴 맵에서 카메라가 안 따라가는 범위: 발이 화면 위에서 이 비율 사이에 있으면 그대로 (벗어나면 따라감) */
 const CAM_BAND = { top: 0.42, bottom: 0.8 };
@@ -230,7 +231,8 @@ export class GameScene extends Phaser.Scene implements Stage {
   private fade = 1;
   /** 컷신 화면 어둡기 (fade 단계): 지금 값, 목표, 초당 변화 */
   private cutFade = { v: 0, to: 0, speed: 1 };
-  private cutTint: 'sunset' | 'night' | null = null;
+  private cutTint: 'sunset' | 'night' | 'gloom' | null = null;
+  private whispers = new Whispers();
   private cutFxs: CutFx[] = [];
   private cutG!: Phaser.GameObjects.Graphics;
   private skyG!: Phaser.GameObjects.Graphics;
@@ -467,7 +469,8 @@ export class GameScene extends Phaser.Scene implements Stage {
         // 위에 떠 있는 창(캐릭터 창 등)을 누른 건 무시
         if (this.deps.input.blocked || !this.onCanvas(pt)) return;
         const me = this.deps.session.me();
-        if (Math.abs(me.x + me.w / 2 - x) < 280) this.deps.openNpc(n.id);
+        // 높은 곳의 명상 자리는 올라가야 함
+        if (Math.abs(me.x + me.w / 2 - x) < 280 && (TALK_NPCS[n.id]?.prop !== 'rock' || Math.abs(me.y + me.h - y) < 40)) this.deps.openNpc(n.id);
         else this.deps.hud.toast('더 가까이 가자');
       });
       this.mapLayer.add(zone);
@@ -497,6 +500,13 @@ export class GameScene extends Phaser.Scene implements Stage {
         g.fillStyle(0x6a5a48).fillRect(x - 20, y - 14, 40, 12);
         g.lineStyle(5, 0x8a8a92).lineBetween(x, y - 12, x + k * 18, y - 52);
         g.fillStyle(0xc0503a).fillCircle(x + k * 18, y - 54, 7);
+        this.mapLayer.add(this.text(talk.name, 12, '#fff').setOrigin(0.5, 0).setPosition(x, y + 6));
+        continue;
+      }
+      if (talk?.prop === 'rock') {
+        // 너럭바위 (임시 그림): 앉는 자리
+        g.fillStyle(0x3a2a28).fillEllipse(x, y - 5, 84, 18);
+        g.fillStyle(0x8a6a60).fillEllipse(x, y - 8, 74, 12);
         this.mapLayer.add(this.text(talk.name, 12, '#fff').setOrigin(0.5, 0).setPosition(x, y + 6));
         continue;
       }
@@ -759,7 +769,8 @@ export class GameScene extends Phaser.Scene implements Stage {
     this.drawPickups();
     this.drawFireworks();
     const portal = session.world.portalNear(me);
-    const npc = mapNpcs(session.save, session.world.mapId).find(n => Math.abs(n.x - (me.x + me.w / 2)) < 60);
+    // 발판 위 NPC (y) 는 같은 높이에 있을 때만
+    const npc = mapNpcs(session.save, session.world.mapId).find(n => Math.abs(n.x - (me.x + me.w / 2)) < 60 && (n.y === undefined || Math.abs(n.y - (me.y + me.h)) < 60));
     const pick = session.world.pickupNear(me);
     const bee = pick || npc ? null : session.world.workerNear(me);
     if (pick && !npc) this.showBubble(pick.x, (pick.y ?? GROUND_Y) - 70, '↑');
@@ -767,7 +778,8 @@ export class GameScene extends Phaser.Scene implements Stage {
     else if (portal) this.showBubble(portal.x, (portal.y ?? GROUND_Y) - 118, '↑ 이동');
     // 대화 NPC 는 머리 위 말풍선이 떠 있는 동안 안내 말풍선을 겹쳐 띄우지 않음
     else if (npc && this.bubbles.get(`npc:${npc.id}`)?.visible) this.bubble.setVisible(false);
-    else if (npc) this.showBubble(npc.x, GROUND_Y - 126, `↑ / ${this.deps.isTouch ? '터치' : '클릭'}: ${npc.id === 'shop' ? '상점' : npc.id === 'smith' ? '대장간' : '대화'}`);
+    else if (npc && TALK_NPCS[npc.id]?.prop === 'rock') this.showBubble(npc.x, (npc.y ?? GROUND_Y) - 80, '↑');
+    else if (npc) this.showBubble(npc.x, (npc.y ?? GROUND_Y) - 126, `↑ / ${this.deps.isTouch ? '터치' : '클릭'}: ${npc.id === 'shop' ? '상점' : npc.id === 'smith' ? '대장간' : '대화'}`);
     else this.bubble.setVisible(false);
     if (this.bubble.visible && (input.blocked || this.cut.running)) this.bubble.setVisible(false);
 
@@ -790,6 +802,7 @@ export class GameScene extends Phaser.Scene implements Stage {
     if (pal.phase === 2 && !session.world.map.indoor) this.overlay.fillStyle(0x0a0a32, 0.18).fillRect(0, 0, this.viewW, VIEW_H);
     if (this.cutTint === 'sunset') this.overlay.fillStyle(0xff8a3a, 0.2).fillRect(0, 0, this.viewW, VIEW_H);
     if (this.cutTint === 'night') this.overlay.fillStyle(0x0a1030, 0.5).fillRect(0, 0, this.viewW, VIEW_H);
+    if (this.cutTint === 'gloom' || session.world.map.gloom) this.drawGloom();
     const cf = this.cutFade;
     if (cf.v !== cf.to) cf.v = cf.to > cf.v ? Math.min(cf.to, cf.v + cf.speed * dt) : Math.max(cf.to, cf.v - cf.speed * dt);
     const dark = Math.max(this.fade, cf.v);
@@ -890,7 +903,8 @@ export class GameScene extends Phaser.Scene implements Stage {
   fadeTo(v: number, time: number) { this.cutFade.to = v; this.cutFade.speed = time > 0 ? Math.abs(v - this.cutFade.v) / time : 99; }
   notice(text: string) { return this.deps.notice(text); }
   minigame(kind: 'shell') { return this.deps.minigame(kind); }
-  setTint(t: 'sunset' | 'night' | null) { this.cutTint = t; }
+  setTint(t: 'sunset' | 'night' | 'gloom' | null) { this.cutTint = t; }
+  whisper(on: boolean) { if (on) this.whispers.start(this.deps.session.save.name); else this.whispers.stop(); }
   /** 하늘 불꽃 색 차례 (불 → 물 → 바람) */
   private skyN = 0;
   cutFx(kind: FxKind, x: number, toX: number | null, y: number | null) {
@@ -1094,7 +1108,8 @@ export class GameScene extends Phaser.Scene implements Stage {
   private drawGuide(meX: number, meFeet: number) {
     const g = this.guideG;
     g.clear();
-    if (this.cut.running || !this.uiOn || this.deps.session.me().downT > 0) return;
+    // 결계 안에서는 갈 곳이 없음
+    if (this.cut.running || !this.uiOn || this.deps.session.me().downT > 0 || this.deps.session.world.map.sealed) return;
     const { session } = this.deps, save = session.save, here = session.world.mapId;
     let tx: number | null = null;
     for (const q of QUESTS) {
@@ -1120,6 +1135,17 @@ export class GameScene extends Phaser.Scene implements Stage {
     const x = meX + dir * 26 + bob, y = meFeet - AVATAR_HEAD - 2;
     g.fillStyle(GUIDE.color).lineStyle(2, 0x3a2a00).beginPath()
       .moveTo(x + dir * 9, y).lineTo(x - dir * 5, y - 8).lineTo(x - dir * 5, y + 8).closePath().fillPath().strokePath();
+  }
+
+  /** 음침한 필드: 어두운 보랏빛 + 아래쪽을 천천히 흐르는 안개 (임시 연출) */
+  private drawGloom() {
+    this.overlay.fillStyle(0x140a24, 0.42).fillRect(0, 0, this.viewW, VIEW_H);
+    const t = this.time.now / 1000, span = this.viewW + 400;
+    for (let i = 0; i < 9; i++) {
+      const x = ((i * 217 + t * (14 + (i % 3) * 9)) % span) - 200;
+      const y = VIEW_H * (0.55 + (i % 4) * 0.11) + Math.sin(t * 0.6 + i) * 10;
+      this.overlay.fillStyle(0x8a7aa8, 0.07).fillEllipse(x, y, 360 + (i % 3) * 80, 70 + (i % 2) * 30);
+    }
   }
 
   /** 변장 검사 (맵 dress): 벗고 있으면 kickT 초 뒤 가장 가까운 NPC 가 외치고 쫓아냄 */
@@ -2147,6 +2173,15 @@ export class GameScene extends Phaser.Scene implements Stage {
       if (f === 1) { r(12, 1, 10, 8, ol); r(13, 2, 8, 6, wing); } else { r(12, 14, 12, 6, ol); r(13, 15, 10, 4, wing); }
       r(22, 10, 7, 4, ol); r(23, 11, 5, 2, body);
       r(13, 18, 2, 4, beak); r(18, 18, 2, 4, beak);
+    });
+    // [???] (검사 1막): 검은 망령. 윤곽이 흐릿한 몸 + 흰 눈, 아래는 흩어짐
+    make('shade', 28, 40, (r, f) => {
+      const edge = '#3a2250', body = '#120a1c', eye = f === 2 ? '#ff4050' : '#e8e0ff';
+      const w = f === 1 ? 1 : 0;
+      r(8, 2, 12, 4, edge); r(5, 6, 18, 20, edge); r(9, 4, 10, 3, body); r(7, 7, 14, 18, body);
+      r(8, 11, 4, 3, eye); r(16, 11, 4, 3, eye); r(11, 18, 6, 2, edge);
+      r(2 - w, 16, 4, 8, edge); r(22 + w, 14, 4, 8, edge);
+      for (let i = 0; i < 4; i++) r(6 + i * 5 + (i % 2 ? w : -w), 25, 3, 7 + ((i + f) % 3) * 3, i % 2 ? edge : body);
     });
     // 폭풍부리 그레이븐 (1장 중간 보스): 큰 변이 까마귀, 검은 기운. 2 = 날개 편 자세 (예고·하늘)
     make('graven', 60, 50, (r, f) => {

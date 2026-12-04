@@ -37,6 +37,13 @@ html, body {
 #game canvas { display: block; }
 
 /* ===== HUD 공통 ===== */
+/* 탈진 환청 글 (검사 1막): HUD(5)·창보다 아래 */
+.whispers { position: fixed; inset: 0; z-index: 4; pointer-events: none; overflow: hidden; }
+.whispers span { position: absolute; transform: translateX(-50%); white-space: nowrap; opacity: 0; filter: blur(.7px); animation: whisper ease-in-out forwards; text-shadow: 0 0 8px #000, 0 0 3px #000; }
+.whispers .demon { color: #c9a0ff; letter-spacing: .12em; }
+.whispers .family { color: #f6ead2; }
+@keyframes whisper { 0% { opacity: 0; } 35% { opacity: .62; } 65% { opacity: .5; } 100% { opacity: 0; } }
+
 #hud { position: fixed; left: var(--gx); top: var(--gy); width: var(--gw); height: var(--gh); pointer-events: none; z-index: 5; font-size: max(13px, 18 * var(--u)); }
 /* 모바일: HUD·창 자리 = 보이는 창 전체 (JS 가 잰 값이 아니라 브라우저 단위로 바로) */
 html.mobile { --gx: 0px; --gy: 0px; --gw: 100vw; --gh: 100vh; }

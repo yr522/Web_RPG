@@ -240,9 +240,16 @@ export class LocalSession implements Session {
     return ok;
   }
 
+  /** 결계 안이면 안내를 띄우고 true (귀환·보스 이동 막기) */
+  private sealed() {
+    const text = this.world.map.sealed;
+    if (text) this.pushLogs({ ok: false, logs: [{ text }] });
+    return !!text;
+  }
+
   /** 학교로 돌아가기 */
   returnHome(): boolean {
-    if (this.cinematic || this.world.mapId === 'school') return false;
+    if (this.cinematic || this.sealed() || this.world.mapId === 'school') return false;
     const { hp, mp } = this.me();
     this.enter('school', 600, { hp, mp });
     this.pending.push({ type: 'mapEnter', playerId: this.playerId, map: 'school' });
@@ -251,7 +258,7 @@ export class LocalSession implements Session {
 
   warpBoss(id: string): boolean {
     const b = bossDef(id);
-    if (this.cinematic || !b || !checkCond(this.save, b.unlock)) return false;
+    if (this.cinematic || this.sealed() || !b || !checkCond(this.save, b.unlock)) return false;
     this.takePortal(b.gate.map, b.gate.x);
     return true;
   }
@@ -259,7 +266,7 @@ export class LocalSession implements Session {
   enterBoss(id: string, difficulty: Difficulty): boolean {
     const b = bossDef(id);
     const need = b?.open[difficulty];
-    if (this.cinematic || !b || (need && !checkCond(this.save, need))) return false;
+    if (this.cinematic || this.sealed() || !b || (need && !checkCond(this.save, need))) return false;
     const { hp, mp } = this.me();
     this.enter(b.room, b.roomX, { hp, mp }, undefined, difficulty);
     this.pending.push({ type: 'mapEnter', playerId: this.playerId, map: b.room });

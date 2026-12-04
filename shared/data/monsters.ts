@@ -4,7 +4,7 @@
 export type MonsterId = 'training_doll' | 'training_doll_x' | 'slime' | 'slime_elem' | 'honey_slime' | 'beast' | 'guard_a' | 'guard_b' | 'guard_c' | 'guard_d' | 'golem' | 'guard_boss' | 'dummy'
   | 'swamp_frog' | 'swamp_vine' | 'mine_mole' | 'stone_crab' | 'manaphone'
   | 'corvus_x' | 'canyon_crow' | 'graven' | 'crow_elite' | 'true_corvus' | 'magi_crow' | 'magi_seal'
-  | 'angry_bee' | 'worker_bee';
+  | 'angry_bee' | 'worker_bee' | 'shade';
 
 /**
  * 움직임 종류
@@ -22,6 +22,8 @@ export type MonsterAi = 'slime' | 'snail' | 'walker' | 'charger' | 'flyer' | 'go
 
 export interface MonsterDef {
   name: string;
+  /** 날아다니는 몬스터가 알아채는 거리 (없으면 FLYER_AI.sight) */
+  sight?: number;
   /** 이 몬스터를 잡는 목표 레벨 (수치 맞춤용, 화면에 안 띄움. 확인: npm run curve) */
   level?: number;
   hp: number;
@@ -136,6 +138,8 @@ export const MONSTERS: Record<MonsterId, MonsterDef> = {
   // (진) 코르버스 하드 2페이즈 (CORVUS_HARD): 마기 까마귀(부딪히면 침식 +1, 체력은 검사 평타 4번쯤, 2026-12-02 800 → 400) · 결계 구체(검사 평타 5번쯤, 안 움직임·피해 없음)
   magi_crow: { name: '마기 까마귀', level: 18, hp: 400, exp: 0, touch: 14, gold: [0, 0], w: 40, h: 34, ai: 'flyer', speed: [120, 140], chase: 1.3, look: 'canyon_crow' },
   magi_seal: { name: '푸른 구체', level: 18, hp: 500, exp: 0, touch: 0, gold: [0, 0], w: 76, h: 118, ai: 'seal', speed: [0, 0], chase: 0, look: 'dummy' },
+  // 검사 1막 결계전의 검은 망령 (2026-12-05, 임시 수치·그림). 10마리씩 몰려오므로 같은 레벨 몹보다 약하게, 어디 있든 쫓아옴
+  shade: { name: '[???]', level: 20, hp: 460, exp: 150, touch: 60, gold: [20, 30], w: 40, h: 56, ai: 'flyer', speed: [45, 70], chase: 1.3, sight: 4000 },
   // ---- 들꽃 양봉장 (서브퀘스트 「꿀벌 파업」, 2026-12-01). 그림 없음 → 코드로 그린 임시 그림, 수치 임시 ----
   // 열받은 꿀벌: 첫 비행형 사냥터 몹. 꿀 슬라임 서식지 옆이라 꿀 슬라임과 같은 Lv 8
   angry_bee: { name: '열받은 꿀벌', level: 8, hp: 166, exp: 18, touch: 24, gold: [12, 18], w: 48, h: 40, ai: 'flyer', speed: [60, 80], chase: 1.5,

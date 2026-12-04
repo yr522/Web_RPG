@@ -9,7 +9,7 @@ import { BAG_FULL, addItem, countItem, equipBonus, hasWeapon, heldTool, putBagEn
 import { GATHER, GATHER_NODES } from '../data/gather';
 import { rollOptions } from '../rules/gear';
 import { questDef, type QuestDef } from '../data/quests';
-import { autoReport, isAuto, newlyReady, questReadyText, questState, questsOnGather, questsOnKill, questsOnVisit, readyQuestIds } from '../rules/quests';
+import { autoReport, isAuto, newlyReady, questReadyText, questState, questsOnGather, questsOnKill, questsOnVisit, resetKillCounts, readyQuestIds } from '../rules/quests';
 import { checkCond, mapNpcs, mapPickups, mapPortals } from '../rules/story';
 import { DIFFICULTIES, BOSS_DIFF, BOSS_SUMMONS, bossRefLevel, type Difficulty } from '../data/bosses';
 import { atkScale, hpScale, levelPenalty } from '../data/curve';
@@ -158,6 +158,8 @@ export class World implements SkillWorld {
       const others = (Object.keys(CLASSMATE) as ClassId[]).filter(c => c !== data.cls);
       this.allies = others.map((cls, i) => ({ id: `a${i}`, cls, npc: CLASSMATE[cls], x: x - ALLY_AI.follow * (i + 1), face: 1, cd: 0.5 + i * 0.4, swing: 0, walking: false }));
     }
+    // 결계전: 들어올 때마다 (쓰러짐·다시 접속 포함) 웨이브가 처음부터라 처치 수도 처음부터
+    if (this.map.sealed) resetKillCounts(data, this.map.waves!.flat().map(sp => sp.mob));
     // 가기 퀘스트: 이 맵에 들어오면 완료
     for (const q of questsOnVisit(data, this.mapId)) this.questReady(p, q);
     return p;
@@ -824,8 +826,7 @@ export class World implements SkillWorld {
     if (e.elite?.includes('iron')) base *= ELITE.affixes.iron.taken;
     // (진) 코르버스: 오라 밖에서 때리면 피해 감소 · 2페이즈 마기 실드가 조금씩 깎임 (탈진 중엔 크게)
     if (e.mob === 'true_corvus') {
-      const lv = e.aura ?? 0;
-      if (lv > 0 && !this.inCorvusAura(e, p)) base *= 1 - (this.storyCorvus ? CORVUS_STORY.auraOut : corvusAuraOut(e.phase, lv, this.normalCorvus));
+      base *= this.auraTaken(e, p);
       if ((e.shield ?? 0) > 0) {
         const S = this.storyCorvus ? CORVUS_STORY.shield : this.hardCorvus ? (this.difficulty === 'hard_lite' ? CORVUS_HARD.shield.lite : CORVUS_HARD.shield) : { hit: TRUE_CORVUS.shieldHit, hitTired: TRUE_CORVUS.shieldHitTired };
         e.shield = Math.max(0, (e.shield ?? 0) - (e.pat === 'tired' ? S.hitTired : S.hit));
@@ -1006,6 +1007,13 @@ export class World implements SkillWorld {
     else (e.burns ??= []).push({ owner: p, t: F.burnTime + 0.01, tick: F.tick, sm });
   }
 
+  /** 보스 오라 밖에서 주는 피해 배수 (직접 타격·화상 같이. 오라가 없는 몬스터는 1) */
+  private auraTaken(e: Enemy, p: PlayerState) {
+    const lv = e.mob === 'true_corvus' ? e.aura ?? 0 : 0;
+    if (lv <= 0 || this.inCorvusAura(e, p)) return 1;
+    return 1 - (this.storyCorvus ? CORVUS_STORY.auraOut : corvusAuraOut(e.phase, lv, this.normalCorvus));
+  }
+
   /** 화상 피해: 불 피해. 원소 기록은 안 건드림 */
   private stepBurns(e: Enemy, dt: number) {
     for (const b of e.burns!) {
@@ -1013,7 +1021,7 @@ export class World implements SkillWorld {
       b.t -= dt; b.tick -= dt;
       if (b.tick > 1e-6) continue;
       b.tick += FIRE_SWORD.tick;
-      const base = p.stats.atk * FIRE_SWORD.coef * b.sm * (1 + (MONSTERS[e.mob].boss ? p.stats.boss : p.stats.mob)) * this.penaltyOn(p, e) * (e.elite?.includes('iron') ? ELITE.affixes.iron.taken : 1);
+      const base = p.stats.atk * FIRE_SWORD.coef * b.sm * (1 + (MONSTERS[e.mob].boss ? p.stats.boss : p.stats.mob)) * this.penaltyOn(p, e) * (e.elite?.includes('iron') ? ELITE.affixes.iron.taken : 1) * this.auraTaken(e, p);
       const d = Math.max(1, Math.round(base * elemMult('fire', e) * (1 + this.willBonus(p, 'fire'))));
       e.hp -= d;
       this.float(cx(e) - 10, e.y - 4, `${d}`, ELEMENTS.fire.color, 14, 0.6);
@@ -1238,6 +1246,8 @@ export class World implements SkillWorld {
       return;
     }
     this.cleared = true;
+    // 결계전은 퀘스트 장면이 이어받음
+    if (this.map.sealed) return;
     const rw = this.map.clearReward;
     for (const p of this.players.values()) {
       if (!rw) { this.events.push({ type: 'banner', playerId: p.id, text: '클리어. 다음 방이 열렸다', color: '#9ef0a0' }); continue; }
@@ -1451,7 +1461,7 @@ export class World implements SkillWorld {
     e.hoverY ??= e.spawnY;
     const dx = target ? cx(target) - cx(e) : 9999, dy = target ? cy(target) - cy(e) : 9999;
     const dist = Math.hypot(dx, dy), sp = e.speed * MONSTERS[e.mob].chase;
-    if (dist < FLYER_AI.sight) {
+    if (dist < (MONSTERS[e.mob].sight ?? FLYER_AI.sight)) {
       if (dist > 4) { e.vx = (dx / dist) * sp; e.vy = (dy / dist) * sp; }
       if (Math.abs(dx) > 4) e.dir = dx > 0 ? 1 : -1;
       e.hoverY = e.y;

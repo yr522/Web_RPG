@@ -3,7 +3,7 @@ import { curveAtkBonus, hpScale } from '../data/curve';
 import { CLASSES, INT_REGEN, PASSIVE, classActiveIds, CREATE_STAT_POINTS, DEFAULT_NAME, NAME_MAX, SLOT_KEYS, START_STAT, type ClassId, type SlotKey, type StatId } from '../data/classes';
 import type { Element } from '../data/elements';
 import { EMBER } from '../data/job';
-import { isEmber } from '../rules/job';
+import { isEmber, refundIlseom } from '../rules/job';
 import type { MapId } from '../data/maps';
 import { START_ITEMS, START_LOOKS, START_WEAPON, canWear, itemDef, lookFits, type EquipSlot } from '../data/items';
 import { questDef } from '../data/quests';
@@ -202,6 +202,8 @@ function cleanSave(s: SaveData) {
   // 다른 직업 스킬·없는 스킬이 키에 있으면 빼기
   const usable = [...classActiveIds(s.cls), ...(s.cls === 'warrior' ? EMBER.skills.filter(id => id !== 'ember_slash') : [])];
   for (const [k, id] of Object.entries(s.skillKeys) as [SlotKey, string][]) if (!usable.includes(id)) delete s.skillKeys[k];
+  // 이미 불씨베기를 배운 저장: 일섬 SP 돌려주기
+  refundIlseom(s);
   // Z 는 기본 공격 자리로 고정 (2026-11-22): 첫 직업 스킬은 Z 에만
   const first = CLASSES[s.cls].skills[0];
   for (const k of SLOT_KEYS) if (k !== 'Z' && s.skillKeys[k] === first) delete s.skillKeys[k];

@@ -211,6 +211,14 @@ export function questsOnKill(s: SaveData, mob: MonsterId, tag?: string): QuestDe
   });
 }
 
+/** 결계전에 다시 들어옴: 아직 다 못 한 퀘스트의 그 몬스터 처치 수를 처음부터 */
+export function resetKillCounts(s: SaveData, mobs: MonsterId[]) {
+  for (const q of activeQuests(s)) {
+    if (goalsDone(s, q)) continue;
+    q.goals.forEach((g, i) => { if (g.kind === 'kill' && g.mob && mobs.includes(g.mob)) s.quests[q.id].counts[i] = 0; });
+  }
+}
+
 /** 맵에서 물건을 주움 → 줍기 목표 숫자 */
 export function questsOnGather(s: SaveData, item: string): QuestDef[] {
   return newlyReady(s, () => {
