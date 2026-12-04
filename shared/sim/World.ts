@@ -1174,7 +1174,7 @@ export class World implements SkillWorld {
         e.vx *= slow;
         stepBody(e, dt, this.solids, this.bounds);
         if (slow !== 1 && e.vx !== 0) e.vx = vx;
-        this.keepOnPlatform(e);
+        this.keepOnPlatform(e, target);
       }
       // 맵 끝에 닿으면 돌아섬 (골렘 돌진 중은 제외: 돌진이 벽에서 끝나야 함)
       if (!(e.pat === 'charge' && e.leap === 'leap')) {
@@ -1188,7 +1188,7 @@ export class World implements SkillWorld {
    * 걷는 몬스터는 발판에서 스스로 내려오지 않는다: 발판 끝에서 멈추고, 돌아다니던 중이면 돌아선다.
    * 큰 점프·돌진(leap) 중이거나 맞아서 밀리는 중(stun)이면 벗어날 수 있음
    */
-  private keepOnPlatform(e: Enemy) {
+  private keepOnPlatform(e: Enemy, target: PlayerState | null) {
     if (e.stun > 0 || e.leap === 'leap') { e.perch = null; return; }
     if (e.onGround) e.perch = e.plat?.ground ? null : e.plat;
     const p = e.perch;
@@ -1198,7 +1198,8 @@ export class World implements SkillWorld {
     const mid = e.x + e.w / 2, kept = Math.max(p.x, Math.min(p.x + p.w, mid));
     if (kept === mid) return;
     e.x = kept - e.w / 2; e.vx = 0;
-    e.dir = mid < p.x ? 1 : -1;
+    // 돌아다니던 중이면 돌아섬. 쫓는 중이면 플레이어 쪽을 계속 봄
+    if (!target || Math.abs(cx(target) - cx(e)) >= MONSTER_AI.sight || Math.abs(cy(target) - cy(e)) >= 110) e.dir = mid < p.x ? 1 : -1;
   }
 
   /** 다음 특수 패턴(슬라임 큰 점프, 돌진)까지 시간 */
