@@ -1282,8 +1282,8 @@ export const TALK_NPCS: Record<string, TalkNpcDef> = {
   crow_old: { name: '까마귀단 늙은 단원', icon: '🐦‍⬛', tint: 0x6a6460, dialogue: [{ line: '……예전 두목은 저런 눈빛이 아니었는데. 몇 달 전 그 순례자 계집이 다녀간 뒤로……. 쉿, 못 들은 걸로 해.' }] },
   crow_young: { name: '까마귀단 젊은 단원', icon: '🐦‍⬛', tint: 0x40485a, dialogue: [{ line: '녹스 도련님이 데려온 신입이라고? 도련님이 사람 데려온 건 처음 보네.' }] },
   // 1장을 끝낸 뒤 빈 아지트: 단원들이 떠나고 까마귀만 (조달자 자리도 까마귀, 같은 상점)
-  hideout_crow: { name: '까마귀', icon: '🐦‍⬛', look: 'canyon_crow', dialogue: [{ line: '까악.' }] },
-  crow_shop: { name: '까마귀', icon: '🐦‍⬛', look: 'canyon_crow', dialogue: [{ line: '까악.' }, { open: 'npcShop' }] },
+  hideout_crow: { name: '까마귀', icon: '🐦‍⬛', look: 'canyon_crow', scale: 0.7, dialogue: [{ line: '까악.' }] },
+  crow_shop: { name: '까마귀', icon: '🐦‍⬛', look: 'canyon_crow', scale: 0.7, dialogue: [{ line: '까악.' }, { open: 'npcShop' }] },
   // ---- Q14 안쪽 창고 (컷신에만 말함) ----
   // 흑화 후 코르버스 (대사 화자만, 그림 corvus_after)
   corvus_dark: { name: '코르버스', icon: '🐦‍⬛', dialogue: [] },

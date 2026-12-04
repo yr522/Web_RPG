@@ -1124,7 +1124,7 @@ export class World implements SkillWorld {
         if (e.deadT > 5 && players.every(p => Math.abs(cx(p) - e.spawnX) > 320)) {
           this.rollRare(e);
           this.resetElite(e); if (!MONSTERS[e.mob].gather) this.rollElite(e);
-          e.dead = false; e.hp = e.maxHp; e.bleed = null; e.seed = null; e.root = 0; e.x = e.spawnX; e.y = e.spawnY - 40; e.vx = e.vy = 0; e.record = null; e.stun = 0; e.leap = 'none'; e.leapCd = this.patternCd(e.mob);
+          e.dead = false; e.hp = e.maxHp; e.bleed = null; e.seed = null; e.root = 0; e.x = e.spawnX; e.y = e.spawnY - 40; e.vx = e.vy = 0; e.record = null; e.stun = 0; e.leap = 'none'; e.leapCd = this.patternCd(e.mob); e.perch = null;
         }
         continue;
       }
@@ -1133,7 +1133,7 @@ export class World implements SkillWorld {
       if (MONSTERS[e.mob].ai === 'seal') { e.vx = 0; e.vy = 0; e.x = e.spawnX; e.y = e.spawnY; continue; }
       if (e.bleed) { this.stepBleed(e, dt); if (e.dead) continue; }
       // 소용돌이에 끌려가는 중: 스스로 움직이지 않음 (stepVortices 가 다음 틱에 다시 끌어당김)
-      if (e.pulled) { e.pulled = false; continue; }
+      if (e.pulled) { e.pulled = false; e.perch = null; continue; }
       // 묶임 (땅 덫): 제자리
       if (e.root && e.root > 0) {
         e.root = Math.max(0, e.root - dt); e.vx = 0; e.leap = 'none';
@@ -1174,6 +1174,7 @@ export class World implements SkillWorld {
         e.vx *= slow;
         stepBody(e, dt, this.solids, this.bounds);
         if (slow !== 1 && e.vx !== 0) e.vx = vx;
+        this.keepOnPlatform(e);
       }
       // 맵 끝에 닿으면 돌아섬 (골렘 돌진 중은 제외: 돌진이 벽에서 끝나야 함)
       if (!(e.pat === 'charge' && e.leap === 'leap')) {
@@ -1181,6 +1182,23 @@ export class World implements SkillWorld {
         if (e.x >= this.bounds.r - e.w) e.dir = -1;
       }
     }
+  }
+
+  /**
+   * 걷는 몬스터는 발판에서 스스로 내려오지 않는다: 발판 끝에서 멈추고, 돌아다니던 중이면 돌아선다.
+   * 큰 점프·돌진(leap) 중이거나 맞아서 밀리는 중(stun)이면 벗어날 수 있음
+   */
+  private keepOnPlatform(e: Enemy) {
+    if (e.stun > 0 || e.leap === 'leap') { e.perch = null; return; }
+    if (e.onGround) e.perch = e.plat?.ground ? null : e.plat;
+    const p = e.perch;
+    if (!p) return;
+    // 이미 발판 아래로 내려간 경우는 놓아줌
+    if (e.y + e.h > p.y + 1) { e.perch = null; return; }
+    const mid = e.x + e.w / 2, kept = Math.max(p.x, Math.min(p.x + p.w, mid));
+    if (kept === mid) return;
+    e.x = kept - e.w / 2; e.vx = 0;
+    e.dir = mid < p.x ? 1 : -1;
   }
 
   /** 다음 특수 패턴(슬라임 큰 점프, 돌진)까지 시간 */

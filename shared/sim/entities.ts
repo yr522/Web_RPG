@@ -137,6 +137,8 @@ export interface Enemy extends Body {
   leapCd: number;
   /** 이번 틱에 소용돌이에 끌려감 (스스로 움직이지 않음) */
   pulled: boolean;
+  /** 걷는 몬스터가 딛고 있는 발판 (특수 점프·돌진이 아니면 끝에서 멈춤) */
+  perch?: import('./physics').Solid | null;
   /** 보스 패턴 (골렘: 내려치기 / 돌진) */
   pat?: 'slam' | 'charge' | 'quake' | 'slash' | 'lunge' | 'boom' | 'peck' | 'dive' | 'feather' | 'gust' | 'pull' | 'legend' | 'tired' | 'transform' | 'vortex' | 'dagger' | 'recall' | 'hwave' | 'purge';
   /** 그레이븐: 지난 패턴, 패턴 안 단계·시간, 급강하 자리, 쏜 깃털 수 */

@@ -1336,3 +1336,30 @@ describe('들꽃 양봉장 (성실한 꿀벌)', () => {
     expect(bee!.mob).toBe('angry_bee');
   });
 });
+
+describe('걷는 몬스터와 발판', () => {
+  const onLedge = () => {
+    const { w, p } = fieldWithPlayer();
+    const plat = w.solids.find(s => !s.ground)!;
+    const e = w.enemies.find(m => m.mob === 'slime')!;
+    w.enemies.splice(0, w.enemies.length, e);
+    e.x = plat.x + plat.w / 2 - e.w / 2; e.y = plat.y - e.h; e.vx = e.vy = 0;
+    p.x = 0; p.y = GROUND_Y - p.h;
+    return { w, e, plat };
+  };
+  it('돌아다녀도 발판에서 안 떨어짐', () => {
+    const { w, e, plat } = onLedge();
+    for (let i = 0; i < 30 / TICK; i++) {
+      e.leapCd = 99;
+      w.step(new Map());
+      expect(e.y + e.h).toBeLessThanOrEqual(plat.y + 0.5);
+    }
+  });
+  it('맞아서 밀리면 떨어질 수 있음', () => {
+    const { w, e, plat } = onLedge();
+    run(w, 0.1);
+    e.stun = 1; e.vx = 900; e.vy = -200; e.onGround = false;
+    run(w, 1.5);
+    expect(e.y + e.h).toBeGreaterThan(plat.y + 1);
+  });
+});

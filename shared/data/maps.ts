@@ -54,6 +54,8 @@ export interface MapDef {
    * 그림 맨 위가 맵 맨 위(top, 없으면 0)에, 그 줄이 땅 높이에 오도록 그림 크기를 맞춘다. 맵 폭은 그림 폭에 맞춰 둔다.
    */
   bg?: { img: string; groundY: number };
+  /** 발판 색 [몸통, 윗줄] (없으면 갈색 + 풀) */
+  platColor?: [number, number];
   /**
    * 시간대별 배경 그림 [아침, 낮, 밤] (assets/img/bg/, .png 빼고). 시간대가 바뀌기 직전에 부드럽게 섞인다.
    * 그림 맨 아래가 화면 맨 아래에, 그림의 groundY 줄(픽셀, 바닥 타일 윗면)이 땅 높이에 오게 크기를 맞춘다.
@@ -722,7 +724,12 @@ export const MAPS: Record<MapId, MapDef> = {
   canyon: {
     name: '붉은 바람 협곡', width: CANYON.width, bgColor: 0x5a2c22, top: -150,
     bg: { img: 'canyon', groundY: 819 },
-    platforms: [{ x: 520, y: 360, w: 220 }, { x: 980, y: 300, w: 200 }, { x: 1460, y: 360, w: 220 }, { x: 1880, y: 300, w: 200 }],
+    // 3층 (땅 · 360 · 250). 2026-12-04 사냥 손맛 견본
+    platforms: [
+      { x: 380, y: 360, w: 320 }, { x: 760, y: 250, w: 360 }, { x: 1180, y: 360, w: 320 },
+      { x: 1520, y: 250, w: 300 }, { x: 1860, y: 360, w: 300 },
+    ],
+    platColor: [0x6a2a22, 0xd8744a],
     portals: [
       { x: 70, to: 'hideout_store', toX: 950, label: '까마귀단 아지트' },
       // 그레이븐 뒤: 저기 아래 수문 관리소 (던전)
@@ -731,7 +738,10 @@ export const MAPS: Record<MapId, MapDef> = {
     ],
     npcs: [],
     signs: [],
-    spawns: [380, 640, 860, 1100, 1320, 1560, 1760, 1980, 2160].map((x, i) => ({ x, mob: 'canyon_crow' as const, y: GROUND_Y - 120 - (i % 3) * 60 })),
+    // 3마리씩 6무리: 땅 3 · 1층 발판 2 · 2층 발판 1
+    spawns: ([
+      [600, GROUND_Y], [1300, GROUND_Y], [1900, GROUND_Y], [470, 360], [1270, 360], [870, 250],
+    ] as const).flatMap(([x, floor]) => [0, 70, 140].map(dx => ({ x: x + dx, mob: 'canyon_crow' as const, y: floor - 90 }))),
     allyNpcs: [{ npc: 'nox', when: { quest: 'c1q15', state: 'active' } }],
     enterScene: [{ when: { all: [{ quest: 'c1q15', state: 'active' }, { flag: 'c1_cy', lt: 1 }] }, cutscene: 'c1_canyon' }],
   },
