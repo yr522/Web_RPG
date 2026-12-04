@@ -107,6 +107,7 @@ export function showCreateScreen(): Promise<SaveData | null> {
       if (drawing === want) return;
       drawing = want;
       draw = null;
+      canvas.getContext('2d')!.clearRect(0, 0, CELL, CELL);
       void loadAvatar(canvas, createSave('', cls, gender, { str: 0, dex: 0, int: 0 })).then(d => { if (drawing === want) draw = d; });
     }
     let t = 0, last = performance.now();
