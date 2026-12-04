@@ -4,6 +4,8 @@
 // 키 우클릭(모바일 두 번 터치) = 빼기 (화면 아래 고정 스킬 칸은 끌기 안 됨)
 import { CLASSES, MAX_SKILL_LEVEL, SKILLS, SLOT_KEYS, UNLOCK_LEVELS, skillTree, type ClassId, type SlotKey } from '@shared/data/classes';
 import { SKILL_DESC } from '@shared/data/skillDesc';
+import { EMBER } from '@shared/data/job';
+import { isEmber } from '@shared/rules/job';
 import { ELEMENTS } from '@shared/data/elements';
 import { learned, skillLevel } from '@shared/rules/progress';
 import type { ActionResult } from '@shared/rules/progress';
@@ -26,6 +28,8 @@ type DragSrc = { skill: string } | { key: SlotKey };
 export class SkillWindow extends PanelWindow {
   /** 오른쪽에 보여 줄 스킬 */
   private picked = '';
+  /** 전직 스킬 장을 보는 중 */
+  private jobTab = false;
   /** 모바일 두 번 터치 (키 칸) */
   private lastTap = { key: '', t: 0 };
   /** 마지막으로 누른 포인터 종류 (모바일 길게 누르기가 우클릭으로 처리되지 않게) */
@@ -45,21 +49,23 @@ export class SkillWindow extends PanelWindow {
 
   protected signature() {
     const s = this.session.save;
-    return JSON.stringify([s.cls, s.level, s.learned, s.skillLevels, s.skillPts, s.skillKeys, this.picked]);
+    return JSON.stringify([s.cls, s.level, s.learned, s.skillLevels, s.skillPts, s.skillKeys, this.picked, this.jobTab, isEmber(s)]);
   }
 
   protected render() {
-    const s = this.session.save, cells = skillTree(s.cls);
-    if (!cells.some(c => c.id === this.picked)) this.picked = cells.find(c => learned(s, c.id))?.id ?? cells[0].id;
+    const s = this.session.save;
+    if (!isEmber(s)) this.jobTab = false;
+    const ids = this.jobTab ? EMBER.skills : skillTree(s.cls).map(c => c.id);
+    if (!ids.includes(this.picked)) this.picked = ids.find(id => learned(s, id)) ?? ids[0];
     this.body.innerHTML = '';
-    this.body.append(this.tree(), this.detail());
+    this.body.append(this.jobTab ? this.jobTree() : this.tree(), this.detail());
   }
 
   /** 스킬 트리 */
   private tree() {
     const s = this.session.save, cls = CLASSES[s.cls], cells = skillTree(s.cls);
     const box = el('div', 'skw-left');
-    box.appendChild(el('h5', 'ui-head', `<span>${DEPT[s.cls]}</span><b>SP ${s.skillPts}</b>`));
+    box.appendChild(this.head());
     const tree = el('div', 'skw-tree');
     tree.appendChild(el('span', ''));
     for (const c of COLS) tree.appendChild(el('span', 'skw-col', c));
@@ -76,26 +82,64 @@ export class SkillWindow extends PanelWindow {
     return box;
   }
 
+  /** 트리 위 제목. 전직했으면 눌러서 장 바꾸기 */
+  private head() {
+    const s = this.session.save;
+    const head = el('h5', 'ui-head', `<span>${DEPT[s.cls]}</span><b>SP ${s.skillPts}</b>`);
+    if (!isEmber(s)) return head;
+    const first = head.querySelector('span')!;
+    const tabs = el('span', 'skw-tabs');
+    for (const [name, job] of [[DEPT[s.cls], false], ['불씨지기', true]] as const) {
+      tabs.appendChild(el('button', this.jobTab === job ? 'on' : '', name, () => { this.jobTab = job; this.refresh(); }));
+    }
+    first.replaceWith(tabs);
+    return head;
+  }
+
+  /** 전직 스킬 장: 줄 = 배우는 레벨, 패시브는 오른쪽 칸 */
+  private jobTree() {
+    const s = this.session.save, box = el('div', 'skw-left');
+    box.appendChild(this.head());
+    const tree = el('div', 'skw-tree');
+    for (let i = 0; i < 5; i++) tree.appendChild(el('span', ''));
+    const rows: [number, (string | null)[]][] = [
+      [23, ['ember_slash', 'ember_wave', 'ember_flash', 'ember_wheel']],
+      [24, ['ember_draw', null, null, 'ember_will']],
+      [25, ['ember_cross', null, null, 'ember_mirror']],
+    ];
+    for (const [lv, ids] of rows) {
+      tree.appendChild(el('span', `skw-lv${s.level >= lv ? ' open' : ''}`, `Lv ${lv}`));
+      ids.forEach((id, c) => {
+        const slot = el('div', `skw-slot c${c}`);
+        if (id) slot.appendChild(this.node(id, SKILLS[id].passive === true));
+        tree.appendChild(slot);
+      });
+    }
+    box.appendChild(tree);
+    return box;
+  }
+
   /** 스킬 칸 하나: 이름 + 아래 레벨. 아래 줄 색 = 배운 원소 */
   private node(id: string, passive: boolean) {
     const s = this.session.save, sk = SKILLS[id], on = learned(s, id);
     const lv = on ? skillLevel(s, id) : 0;
+    const badge = sk.fixed ? '' : `<span class="skw-badge">${lv}/${MAX_SKILL_LEVEL}</span>`;
     const cell = el('div', `skw-node${on ? '' : ' off'}${passive ? ' passive' : ''}${id === this.picked ? ' on' : ''}`,
-      `<span class="skw-name">${esc(sk.short ?? sk.name)}</span><span class="skw-badge">${lv}/${MAX_SKILL_LEVEL}</span>`);
+      `<span class="skw-name">${esc(sk.short ?? sk.name)}</span>${badge}`);
     cell.style.setProperty('--ec', this.color(id));
     cell.addEventListener('click', () => { this.picked = id; this.refresh(); });
-    if (on && !sk.passive) this.bindSkillDrag(cell, { skill: id });
+    if (on && !sk.passive && id !== 'ember_slash') this.bindSkillDrag(cell, { skill: id });
     return cell;
   }
 
   /** 고른 스킬 */
   private detail() {
     const s = this.session.save, id = this.picked, sk = SKILLS[id], on = learned(s, id);
-    const lv = on ? skillLevel(s, id) : 0, mine = s.learned[id];
+    const lv = on ? skillLevel(s, id) : 0, mine = on ? s.learned[id] : null;
     const box = el('div', 'skw-detail');
     const names = sk.elements.map(e => ELEMENTS[e].name);
     box.appendChild(el('div', 'skw-title', esc(sk.name)));
-    box.appendChild(el('div', 'skw-sub', `Lv ${lv} / ${MAX_SKILL_LEVEL}${sk.passive ? ' · 패시브' : ''}`));
+    box.appendChild(el('div', 'skw-sub', sk.fixed ? '패시브' : `Lv ${lv} / ${MAX_SKILL_LEVEL}${sk.passive ? ' · 패시브' : ''}`));
     if (!sk.passive) {
       const next = lv < MAX_SKILL_LEVEL && !NO_DAMAGE.includes(id) ? `<span class="skw-next">다음 Lv <b>+10%</b></span>` : '';
       box.appendChild(el('div', 'skw-nums', `<span>MP <b>${sk.mp}</b></span><span>재사용 <b>${sk.cd ? `${sk.cd}초` : '없음'}</b></span>${next}`));
@@ -111,11 +155,11 @@ export class SkillWindow extends PanelWindow {
       }
       box.appendChild(chips);
     }
-    if (!sk.passive) {
+    if (!sk.passive && id !== 'ember_slash') {
       box.appendChild(el('h5', 'ui-head', '<span>키 등록</span>'));
       box.appendChild(this.keys());
     }
-    if (on && s.skillPts > 0 && lv < MAX_SKILL_LEVEL) {
+    if (on && !sk.fixed && s.skillPts > 0 && lv < MAX_SKILL_LEVEL) {
       box.appendChild(el('button', 'skw-up', '강화 · SP 1', () => this.result(this.session.act({ type: 'skillUp', skill: id }))));
     }
     return box;
@@ -156,7 +200,7 @@ export class SkillWindow extends PanelWindow {
 
   /** 배운 원소 색 (안 배움·무속성은 투명) */
   private color(id: string) {
-    const e = this.session.save.learned[id];
+    const s = this.session.save, e = learned(s, id) ? s.learned[id] : null;
     return e ? ELEMENTS[e].color : 'transparent';
   }
 

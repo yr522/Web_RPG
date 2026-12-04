@@ -4,6 +4,7 @@ import { HINT, HOERYU, ILSEOM, MOVE_SKILL, WARRIOR_REACH as R } from '../../data
 import { MONSTERS } from '../../data/monsters';
 import type { PlayerAction, PlayerState } from '../entities';
 import type { ClassSkills, SkillWorld } from './types';
+import { EMBER_START } from './ember';
 
 const color = (e: Element | null) => (e ? ELEMENTS[e].color : '#dddddd');
 const cx = (p: PlayerState) => p.x + p.w / 2;
@@ -181,9 +182,11 @@ WARRIOR_START.heullyeo = (w, p) => {
   };
 };
 
+Object.assign(WARRIOR_START, EMBER_START);
+
 export const WARRIOR: ClassSkills = {
   can: WARRIOR_CAN,
   start: WARRIOR_START,
-  walk: { basic: 1, ilseom: 1, wolcham: 1, cheonbung: 1, hyeolseom: 1 },
-  auto: ['basic', 'ilseom'],
+  walk: { basic: 1, ember_slash: 1, ilseom: 1, wolcham: 1, cheonbung: 1, hyeolseom: 1 },
+  auto: ['basic', 'ilseom', 'ember_slash'],
 };

@@ -2,6 +2,8 @@
 import { curveAtkBonus, hpScale } from '../data/curve';
 import { CLASSES, INT_REGEN, PASSIVE, classActiveIds, CREATE_STAT_POINTS, DEFAULT_NAME, NAME_MAX, SLOT_KEYS, START_STAT, type ClassId, type SlotKey, type StatId } from '../data/classes';
 import type { Element } from '../data/elements';
+import { EMBER } from '../data/job';
+import { isEmber } from '../rules/job';
 import type { MapId } from '../data/maps';
 import { START_ITEMS, START_LOOKS, START_WEAPON, canWear, itemDef, lookFits, type EquipSlot } from '../data/items';
 import { questDef } from '../data/quests';
@@ -198,7 +200,8 @@ function cleanSave(s: SaveData) {
   }
   s.questPins = s.questPins.filter(id => s.quests[id]?.active);
   // 다른 직업 스킬·없는 스킬이 키에 있으면 빼기
-  for (const [k, id] of Object.entries(s.skillKeys) as [SlotKey, string][]) if (!classActiveIds(s.cls).includes(id)) delete s.skillKeys[k];
+  const usable = [...classActiveIds(s.cls), ...(s.cls === 'warrior' ? EMBER.skills.filter(id => id !== 'ember_slash') : [])];
+  for (const [k, id] of Object.entries(s.skillKeys) as [SlotKey, string][]) if (!usable.includes(id)) delete s.skillKeys[k];
   // Z 는 기본 공격 자리로 고정 (2026-11-22): 첫 직업 스킬은 Z 에만
   const first = CLASSES[s.cls].skills[0];
   for (const k of SLOT_KEYS) if (k !== 'Z' && s.skillKeys[k] === first) delete s.skillKeys[k];
@@ -251,13 +254,15 @@ export function deriveStats(s: SaveData): DerivedStats {
   // 전직 뒤 노력형 스펙업
   const gr = growthBonus(s);
   const lvAtk = curveAtkBonus(s.level);
+  // 전직 공격력 도약 (합계에 곱함)
+  const job = isEmber(s) ? 1 + EMBER.atk : 1;
   return {
     maxHp: Math.round((c.hp + (s.level - 1) * 8 + (st.str - 5) * 6) * hpScale(s.level) + gear.hp + gr.hp),
     maxMp: Math.round((c.mp + (s.level - 1) * 5) * (1 + PASSIVE.maxmp.pct * plv(s, 'maxmp')) + gear.mp + gr.mp),
     regen: c.regen * (1 + (st.int - 5) * INT_REGEN),
     speed: Math.min(420, 260 + (st.dex - 5) * 6) * (1 + gear.speed / 100),
-    atk: 20 + (st[c.main] - 5) * 1.6 + gear.atk + gr.atk + lvAtk,
-    punchAtk: 20 + (st.str - 5) * 1.6 + gear.atk + gr.atk + lvAtk,
+    atk: (20 + (st[c.main] - 5) * 1.6 + gear.atk + gr.atk + lvAtk) * job,
+    punchAtk: (20 + (st.str - 5) * 1.6 + gear.atk + gr.atk + lvAtk) * job,
     def: gear.def,
     crit: (gear.crit + gr.crit) / 100 + sub('precision'),
     mpCost: Math.min(0.5, gear.mpCost / 100),

@@ -1183,6 +1183,9 @@ div.qw-label { display: block; margin-top: calc(4 * var(--s)); }
 .skw .pw-body { height: calc(404 * var(--s)); gap: calc(16 * var(--s)); padding: calc(30 * var(--s)) calc(14 * var(--s)) calc(2 * var(--s)); }
 .skw-left { width: calc(370 * var(--s)); flex: none; display: flex; flex-direction: column; }
 .skw-tree { flex: 1; display: grid; grid-template-columns: calc(40 * var(--s)) repeat(4, 1fr); grid-template-rows: calc(16 * var(--s)) repeat(4, 1fr); align-items: center; justify-items: center; }
+.skw-tabs { display: inline-flex; gap: calc(4 * var(--s)); }
+.skw-tabs button { font: inherit; border: 1px solid var(--c-rule); border-radius: 99px; background: var(--c-paper); color: var(--c-ink2); padding: 0 calc(8 * var(--s)); cursor: pointer; }
+.skw-tabs button.on { background: var(--c-brown); border-color: var(--c-brown); color: #fff; }
 .skw-col { font-size: max(9px, 9.5 * var(--s)); color: var(--c-ink2); }
 .skw-lv { justify-self: start; width: 100%; text-align: center; border-radius: 99px; line-height: 1.8; font-size: max(9px, 9.5 * var(--s)); background: var(--c-paper-lo); color: var(--c-ink2); }
 .skw-lv.open { background: var(--c-latte); color: #fff; }

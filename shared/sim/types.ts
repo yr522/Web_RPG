@@ -69,6 +69,8 @@ export type Fx =
   | { kind: 'ring'; x: number; y: number; color: string; r0: number; r1: number; life: number }
   /** 잔상. owner 가 있으면 그 플레이어의 지금 모습을 본뜬 그림 (없으면 네모) */
   | { kind: 'ghost'; x: number; y: number; w: number; h: number; color: string; life: number; owner?: string }
+  /** 일륜십자섬 잔상: 가운데 (x, y), 가로·세로 두 줄기 */
+  | { kind: 'cross'; x: number; y: number; wide: { w: number; h: number }; tall: { w: number; h: number }; color: string; life: number }
   /** 원소 기둥: x = 가운데, by = 바닥 */
   | { kind: 'pillar'; x: number; by: number; w: number; h: number; color: string; life: number }
   /** 원소 파도 한 칸: x = 왼쪽, y = 바닥 */

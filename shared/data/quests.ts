@@ -5,7 +5,6 @@
 // - 이야기 퀘스트: 대화 NPC 대사의 { do: { quest: 'give', id } } 로 받고, { do: { quest: 'report', id } } 로 보고
 import type { MapId } from './maps';
 import type { MonsterId } from './monsters';
-import { ADVANCE } from './advance';
 
 /** 퀘스트 목표 */
 export type QuestGoal = (
@@ -86,11 +85,6 @@ export interface QuestDef {
 export const BD3_TARGETS = ['smith', 'masha', 'choir_kid', 'shop', 'firework_master'] as const;
 
 export const QUESTS: QuestDef[] = [
-  // ---- 전직 (뼈대, 2026-11-21). 내용·대사 임시. 보고할 때 교수님 대사에서 갈래를 고름 (npcs.ts prof, advance.ts) ----
-  {
-    id: ADVANCE.quest, name: '전직 시험', main: true, desc: '(임시) 마법 골렘을 쓰러뜨리고 교수님께 보고', giver: 'prof', minLevel: ADVANCE.level,
-    goals: [{ kind: 'kill', mob: 'golem', n: 1 }], reward: {},
-  },
   // ---- 튜토리얼: 입학식 (2026-11-25, document/scenario 튜토리얼 시나리오). 새 캐릭터가 학교 홀에 들어오면 시작. 목표 Lv 1 → 3 ----
   // 장면 대화는 tut_scene (컷신 talk), 동급생 셋 = 내 직업 + 동급생 둘 (npcs.ts CLASSMATE)
   {
