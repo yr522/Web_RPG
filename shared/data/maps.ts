@@ -329,12 +329,12 @@ export const MAPS: Record<MapId, MapDef> = {
     signs: [],
     spawns: [],
   },
-  // 영지 가도 (2026-11-21): 마을과 같은 배경(건물 없음). 들짐승 3마리씩 6무리 (땅 3 · 2층 2 · 3층 1)
+  // 영지 가도 (2026-11-21): 마을과 같은 배경(건물 없음). 들짐승 3마리씩 6무리 (층마다 2)
   // 악보 5장 (날아간 악보 bd4 하는 동안만 보임, 주우면 영영 사라짐)
   road: {
     name: '영지 가도', width: ROAD.width, top: -150,
     bgTime: { imgs: ['school_morning', 'school_day', 'school_night'], groundY: 584 },
-    platforms: [{ x: 180, y: ROAD.y, w: 390 }, { x: 620, y: ROAD.y, w: 420 }, { x: 450, y: ROAD.top, w: 350 }],
+    platforms: [{ x: 180, y: ROAD.y, w: 390 }, { x: 620, y: ROAD.y, w: 420 }, { x: 300, y: ROAD.top, w: 600 }],
     portals: [
       { x: 90, to: 'town', toX: TOWN_ROAD_X - 100, label: '마을' },
       // 1장: 파말이 늪지대 통행을 허락하면 (Q2 보고 뒤) 가도 끝 → 안개 늪지대
@@ -342,7 +342,7 @@ export const MAPS: Record<MapId, MapDef> = {
     ],
     npcs: [],
     signs: [],
-    spawns: packs('beast', 88, [[230, GROUND_Y], [500, GROUND_Y], [760, GROUND_Y], [260, ROAD.y], [675, ROAD.y], [490, ROAD.top]]),
+    spawns: packs('beast', 88, [[330, GROUND_Y], [690, GROUND_Y], [260, ROAD.y], [675, ROAD.y], [330, ROAD.top], [620, ROAD.top]]),
     pickups: [
       { id: 'sheet1', x: 190, item: 'music_sheet', when: { quest: 'bd4', state: 'active' } },
       { id: 'sheet2', x: 430, y: ROAD.y, item: 'music_sheet', when: { quest: 'bd4', state: 'active' } },
@@ -360,7 +360,7 @@ export const MAPS: Record<MapId, MapDef> = {
     portals: [
       { x: 850, to: 'field2', toX: FIELD2_HONEY.portal + 40, toY: FIELD2_HONEY.y, label: '원소 슬라임 서식지' },
       // 들꽃 양봉장 (2026-12-01): 꿀 슬라임 서식지 바로 옆 (꿀 슬라임 vs 꿀벌)
-      { x: 70, to: 'bee_farm', toX: 825, label: '들꽃 양봉장' },
+      { x: 70, to: 'bee_farm', toX: 1010, label: '들꽃 양봉장' },
     ],
     npcs: [],
     signs: [],
@@ -372,12 +372,12 @@ export const MAPS: Record<MapId, MapDef> = {
   // 들꽃 양봉장 (서브퀘스트 「꿀벌 파업」, 2026-12-01, 이름·배치 임시): 첫 비행형 사냥터. 열받은 꿀벌 3마리씩 4무리 (공중),
   // 다시 나올 때 가끔 성실한 꿀벌 (아침 20% · 낮 5% · 밤 안 나옴, 맵에 하나만). 배경은 학교 뒷숲 그림을 빌림
   bee_farm: {
-    name: '들꽃 양봉장', width: 910, bgTime: FOREST_BG,
+    name: '들꽃 양봉장', width: 1110, bgTime: FOREST_BG,
     platforms: [{ x: 85, y: 360, w: 360 }, { x: 170, y: 250, w: 270 }],
-    portals: [{ x: 865, to: 'honey_field', toX: 140, label: '꿀 슬라임 서식지' }],
-    npcs: [{ id: 'beekeeper', x: 845 }],
+    portals: [{ x: 1040, to: 'honey_field', toX: 140, label: '꿀 슬라임 서식지' }],
+    npcs: [{ id: 'beekeeper', x: 935 }],
     signs: [],
-    spawns: ([[350, 395], [285, 305], [180, 205], [80, 395]] as const)
+    spawns: ([[430, 395], [330, 305], [200, 205], [80, 395]] as const)
       .flatMap(([x, y]) => [0, 54, 108].map(dx => ({ x: x + dx, y, mob: 'angry_bee' as const, rare: { mob: 'worker_bee' as const, chance: { morning: 0.2, day: 0.05 } } }))),
   },
   field2: {
@@ -557,21 +557,21 @@ export const MAPS: Record<MapId, MapDef> = {
     signs: [],
     // 3마리씩 6무리: 땅 = 개구리 3무리, 발판 = 덩굴 3무리
     spawns: [
-      ...packs('swamp_frog', 64, [[515, GROUND_Y], [850, GROUND_Y], [1190, GROUND_Y]]),
+      ...packs('swamp_frog', 64, [[510, GROUND_Y], [810, GROUND_Y], [1100, GROUND_Y]]),
       ...packs('swamp_vine', 64, [[580, 360], [1110, 360], [875, 250]]),
     ],
     enterScene: [{ when: { quest: 'c1q3', state: 'ready' }, cutscene: 'c1_swamp' }],
   },
   // 광산 뒷갱도 초입: 오래 안 쓴 우회 갱도. 광산 두더지, 안쪽 끝 옛 환기구 레버. 오른쪽 끝 = 중층 (Q5 뒤)
   mine_entry: {
-    name: '광산 뒷갱도 초입', width: 1450, indoor: true, bgColor: 0x241d18,
+    name: '광산 뒷갱도 초입', width: 1500, indoor: true, bgColor: 0x241d18,
     bg: { img: 'mine_entry', groundY: 819 },
     platforms: [{ x: 480, y: 360, w: 390 }, { x: 690, y: 250, w: 345 }],
     portals: [
       { x: 70, to: 'swamp', toX: 1460, label: '안개 늪지대' },
       // 1장 중부: 출입구 바로 뒤 숲 = 까마귀단 아지트 (Q11 뒤)
       { x: 330, to: 'hideout_gate', toX: 1260, label: '까마귀단 아지트', when: { quest: 'c1q11', state: 'done' } },
-      { x: 1380, to: 'mine_mid', toX: 140, label: '광산 뒷갱도 중층', when: { quest: 'c1q5', state: 'done' } },
+      { x: 1430, to: 'mine_mid', toX: 140, label: '광산 뒷갱도 중층', when: { quest: 'c1q5', state: 'done' } },
     ],
     npcs: [
       { id: 'liam', x: 240, when: { all: [{ quest: 'c1q4', state: 'done' }, { not: { quest: 'c1q5', state: 'done' } }] } },
@@ -581,14 +581,14 @@ export const MAPS: Record<MapId, MapDef> = {
     ],
     signs: [],
     // 3마리씩 4무리: 땅 2 · 2층 1 · 3층 1
-    spawns: packs('mine_mole', 64, [[510, GROUND_Y], [815, GROUND_Y], [585, 360], [785, 250]]),
+    spawns: packs('mine_mole', 80, [[510, GROUND_Y], [815, GROUND_Y], [585, 360], [785, 250]]),
   },
   // 광산 뒷갱도 중층: 왼쪽 = 리암·갇혀 있던 광부들 (Q6 끝나면 탈출), 가운데 빈 발판 = 마나폰 (Q7~Q8), 오른쪽 = 폐기 구역 돌게
   mine_mid: {
     name: '광산 뒷갱도 중층', width: 1500, indoor: true, bgColor: 0x1d1820,
     bg: { img: 'mine_mid', groundY: 819 },
     platforms: [{ x: MID_PHONE.x - 100, y: MID_PHONE.y, w: 200 }, { x: 1080, y: 360, w: 390 }, { x: 1130, y: 250, w: 340 }],
-    portals: [{ x: 70, to: 'mine_entry', toX: 1310, label: '광산 뒷갱도 초입' }],
+    portals: [{ x: 70, to: 'mine_entry', toX: 1360, label: '광산 뒷갱도 초입' }],
     npcs: [
       { id: 'liam', x: 260, when: { quest: 'c1q5', state: 'done' } },
       ...(['miner_a', 'miner_b', 'miner_c'] as const).map((id, i) => ({ id, x: 360 + i * 70, when: { all: [{ quest: 'c1q5', state: 'done' }, { not: { quest: 'c1q6', state: 'done' } }] } as Cond })),
