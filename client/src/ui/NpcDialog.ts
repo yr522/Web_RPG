@@ -14,7 +14,7 @@ import { profQuests, questProgressText, questState } from '@shared/rules/quests'
 import { CLASSMATE, TALK_NPCS, resolveWho, type DialogueStep } from '@shared/data/npcs';
 import type { ClassId } from '@shared/data/classes';
 import { checkCond, pickTalk } from '@shared/rules/story';
-import { BOSSES, DIFFICULTIES, DIFFICULTY_ORDER, bossDef } from '@shared/data/bosses';
+import { DIFFICULTIES, bossDef, bossDifficulties } from '@shared/data/bosses';
 import { PHASES, PHASE_MS, timeInfo } from '@shared/sim/clock';
 import { canAttend, learnable, learned, nextLocked, skillKeyOf, skillLevel, type ActionResult, type MenuAction } from '@shared/rules/progress';
 import type { Session } from '../session/LocalSession';
@@ -83,6 +83,9 @@ const NPC_PORTRAIT: Record<string, string> = {
   // 1장 중부 아지트 (2026-12-01): 단원들은 까마귀단 공용 그림
   crow_guard: crowMalePortrait, crow_folded: crowFemalePortrait, crow_grumble: crowMalePortrait, crow_old: crowMalePortrait, crow_young: crowMalePortrait, crow_supplier: crowMalePortrait, veil: veilPortrait,
   bram: bramPortrait, bram_game: bramPortrait, corvus: corvusBeforePortrait, corvus_dark: corvusAfterPortrait, true_corvus_v: corvusAfterPortrait, racing_girl: racingGirlPortrait };
+
+/** 퀘스트 창 등에서 쓰는 NPC 그림 (없으면 null) */
+export const npcPortrait = (id: string, cls: ClassId): string | null => (id === 'prof' ? PROF_PORTRAIT[cls] : NPC_PORTRAIT[id]) ?? null;
 
 /** 교수님 메뉴에 나오는 퀘스트 */
 
@@ -188,8 +191,7 @@ export class NpcDialog {
     const panel = el('div', 'npc-panel'), body = el('div', 'npc-body');
     if (text) body.appendChild(el('p', 'line', esc(text)));
     const opts = el('div', 'opts');
-    for (const d of DIFFICULTY_ORDER) {
-      if (DIFFICULTIES[d].only && !DIFFICULTIES[d].only!.includes(bossId)) continue;
+    for (const d of bossDifficulties(bossId)) {
       const btn = el('button', 'opt', DIFFICULTIES[d].name, () => { this.host.close(); this.session.enterBoss(bossId, d); }) as HTMLButtonElement;
       const need = b.open[d];
       btn.disabled = !!need && !checkCond(this.session.save, need);
@@ -276,24 +278,6 @@ export class NpcDialog {
     cb.addEventListener('change', () => { setSettings({ mute: cb.checked }); show(); });
     body.appendChild(mute);
     show();
-    panel.appendChild(body);
-    panel.appendChild(el('button', 'npc-x', '✕', () => this.host.dismiss()));
-    box.appendChild(panel);
-    this.host.open(box);
-  }
-
-  /** 보스 메뉴: 열린 보스만 누를 수 있음 */
-  openBoss() {
-    const box = el('div', 'npc-dlg');
-    const panel = el('div', 'npc-panel'), body = el('div', 'npc-body');
-    panel.appendChild(el('div', 'npc-name', '보스'));
-    const opts = el('div', 'opts');
-    for (const b of BOSSES) {
-      const btn = el('button', 'opt', esc(b.name), () => { this.host.close(); this.session.warpBoss(b.id); }) as HTMLButtonElement;
-      btn.disabled = !checkCond(this.session.save, b.unlock);
-      opts.appendChild(btn);
-    }
-    body.appendChild(opts);
     panel.appendChild(body);
     panel.appendChild(el('button', 'npc-x', '✕', () => this.host.dismiss()));
     box.appendChild(panel);

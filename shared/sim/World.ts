@@ -430,7 +430,7 @@ export class World implements SkillWorld {
         const dmg = this.gritDmg(grit, this.guardDmg(p, this.defDmg(p, this.mobDmg(charging ? GOLEM_AI.chargeDmg : this.touchDmg(e)))));
         p.hp -= dmg;
         this.float(cx(p), p.y - 10, `-${dmg}`, '#ff6b6b', 18);
-        if (charging) { p.stunT = GOLEM_AI.stunTime; this.float(cx(p), p.y - 34, '기절!', '#ffd84a', 18, 1.2); }
+        if (charging) { p.stunT = GOLEM_AI.stunTime; this.float(cx(p), p.y - 34, '기절', '#ffd84a', 18, 1.2); }
         p.touchInv = !charging;
         // 하드 코르버스 마기 까마귀: 부딪힐 때마다 침식 +1
         if (e.mob === 'magi_crow') this.addRot(p, 1);
@@ -542,8 +542,14 @@ export class World implements SkillWorld {
   float(x: number, y: number, text: string, color: string, size?: number, life?: number) {
     this.events.push({ type: 'float', x, y, text, color, size, life });
   }
+  /** 몬스터가 맞은 데미지 숫자. 돌려준 이벤트에 원소 반응을 덧붙일 수 있음 */
+  private hitFloat(e: Enemy, dmg: number, color: string, size: number, crit = false) {
+    const ev: Extract<GameEvent, { type: 'float' }> = { type: 'float', x: cx(e), y: e.y - 8, text: `${dmg}`, color, size, stack: e.id, crit };
+    this.events.push(ev);
+    return ev;
+  }
   chainText(p: PlayerState, skill: string, chain: boolean) {
-    if (chain) this.float(cx(p), p.y - 30, `연계! 제${this.slotOf(p, skill) + 1}초 ${SKILLS[skill].name}`, '#ffffff', 16, 0.8);
+    if (chain) this.float(cx(p), p.y - 30, `연계 제${this.slotOf(p, skill) + 1}초 ${SKILLS[skill].name}`, '#ffffff', 16, 0.8);
   }
   elemOf(p: PlayerState, skill: string) { return p.data.learned[skill] ?? null; }
   learned(p: PlayerState, skill: string) { return learned(p.data, skill); }
@@ -724,7 +730,7 @@ export class World implements SkillWorld {
       if ((e.shield ?? 0) > 0) {
         const S = this.storyCorvus ? CORVUS_STORY.shield : this.hardCorvus ? (this.difficulty === 'hard_lite' ? CORVUS_HARD.shield.lite : CORVUS_HARD.shield) : { hit: TRUE_CORVUS.shieldHit, hitTired: TRUE_CORVUS.shieldHitTired };
         e.shield = Math.max(0, (e.shield ?? 0) - (e.pat === 'tired' ? S.hitTired : S.hit));
-        if (e.shield <= 0) this.float(cx(e), e.y - 44, '마기 실드 파괴!', '#c080ff', 22, 1.4);
+        if (e.shield <= 0) this.float(cx(e), e.y - 44, '마기 실드 파괴', '#c080ff', 22, 1.4);
       }
     }
     const m = elemMult(h.elem, e);
@@ -732,7 +738,8 @@ export class World implements SkillWorld {
     e.hp -= d;
     if (e.pat === 'legend' && e.ph === 7) e.graceDmg = (e.graceDmg ?? 0) + d;
     const col = h.elem ? ELEMENTS[h.elem].color : '#c8c8e0';
-    this.float(cx(e), e.y - 8, `${d}${crit ? '!' : ''}${m !== 1 ? ` ×${m}` : ''}`, col, (m >= 2 ? 24 : m < 1 ? 15 : h.coef >= 2.5 ? 23 : 19) + (crit ? 5 : 0));
+    // 크기는 타격 무게(큰 스킬)만. 상성은 표시 안 함, 치명타는 별로 표시
+    const num = this.hitFloat(e, d, col, h.coef >= 2.5 ? 23 : 19, crit);
     let dealt = d;
     let reaction = false;
     // 원소 반응: 마지막으로 맞은 원소 + 이번 원소
@@ -746,8 +753,8 @@ export class World implements SkillWorld {
         e.hp -= rd;
         dealt += rd;
         const rc = ELEMENTS[r.element].color;
-        this.float(cx(e), e.y - 34, `${r.name}! ${rd}${rm !== 1 ? ` ×${rm}` : ''}`, rc, 26, 1.2);
-        this.events.push({ type: 'banner', playerId: p.id, text: `${ELEMENTS[r.element].icon} ${r.name}!`, color: rc });
+        // 반응 이름은 안 씀: 타격 숫자 옆에 이번 원소(위) → 직전 원소(아래) 색 숫자
+        num.react = { text: `${rd}`, color: ELEMENTS[h.elem].color, color2: ELEMENTS[e.record].color };
         this.fx({ kind: 'ring', x: cx(e), y: cy(e), color: rc, r0: 10, r1: 70, life: 0.35 });
       }
     }
@@ -755,7 +762,7 @@ export class World implements SkillWorld {
     // 정예 분노: HP 가 절반 아래로 내려가면 빨라지고 세짐
     if (e.elite?.includes('rage') && !e.raged && e.hp > 0 && e.hp < e.maxHp * ELITE.affixes.rage.below) {
       e.raged = true; e.speed *= ELITE.affixes.rage.speed;
-      this.float(cx(e), e.y - 30, '분노!', '#ff5040', 20, 1.0);
+      this.float(cx(e), e.y - 30, '분노', '#ff5040', 20, 1.0);
     }
     // 보스·강철 정예는 밀리지 않고 경직 없음
     if (!MONSTERS[e.mob].boss && !e.elite?.includes('iron') && MONSTERS[e.mob].ai !== 'dummy') {
@@ -846,14 +853,14 @@ export class World implements SkillWorld {
     const d = Math.max(1, Math.round(st.dmg * (0.92 + this.rng() * 0.16) * (e.elite?.includes('iron') ? ELITE.affixes.iron.taken : 1)));
     e.hp -= d;
     const col = a.cls === null ? NPC_ALLY[a.npc]?.color ?? '#ffffff' : a.cls === 'mage' ? '#c8b8ff' : a.cls === 'archer' ? '#b8f0a0' : '#ffd8a0';
-    this.float(cx(e), e.y - 8, `${d}`, col, 17);
+    this.hitFloat(e, d, col, 17);
     // 원거리: 날아가는 선 (임시 연출)
     if (a.cls === 'mage' || a.cls === 'archer') this.fx({ kind: 'line', x1: a.x, y1: GROUND_Y - 34, x2: cx(e), y2: cy(e), color: col, w: a.cls === 'mage' ? 4 : 2, life: 0.18 });
     else this.fx({ kind: 'ring', x: cx(e), y: cy(e), color: col, r0: 6, r1: 30, life: 0.2 });
     if (!MONSTERS[e.mob].boss && !e.elite?.includes('iron')) { e.vx = a.face * ALLY_AI.kb; e.stun = Math.max(e.stun, 0.15); }
     if (e.elite?.includes('rage') && !e.raged && e.hp > 0 && e.hp < e.maxHp * ELITE.affixes.rage.below) {
       e.raged = true; e.speed *= ELITE.affixes.rage.speed;
-      this.float(cx(e), e.y - 30, '분노!', '#ff5040', 20, 1.0);
+      this.float(cx(e), e.y - 30, '분노', '#ff5040', 20, 1.0);
     }
     this.events.push({ type: 'hit', enemyId: e.id, heavy: false, reaction: false });
     const p = this.players.values().next().value as PlayerState | undefined;
@@ -964,7 +971,7 @@ export class World implements SkillWorld {
     if (!g) return;
     this.setMob(e, g.becomes);
     e.hoverY = undefined;
-    this.float(cx(e), e.y - 24, '열받음!', '#ff6040', 18, 1.0);
+    this.float(cx(e), e.y - 24, '열받음', '#ff6040', 18, 1.0);
   }
 
   /** 채집할 수 있는 가까운 몬스터 (성실한 꿀벌) */
@@ -1097,11 +1104,11 @@ export class World implements SkillWorld {
     this.cleared = true;
     const rw = this.map.clearReward;
     for (const p of this.players.values()) {
-      if (!rw) { this.events.push({ type: 'banner', playerId: p.id, text: '클리어! 다음 방이 열렸다', color: '#9ef0a0' }); continue; }
+      if (!rw) { this.events.push({ type: 'banner', playerId: p.id, text: '클리어. 다음 방이 열렸다', color: '#9ef0a0' }); continue; }
       p.data.gold += rw.gold;
       const r = gainExp(p.data, rw.exp);
       if (r.statsChanged) this.refreshStats(p, r.fullHeal);
-      this.events.push({ type: 'banner', playerId: p.id, text: `던전 클리어! +${rw.gold} G · +${rw.exp} EXP`, color: '#ffe066' });
+      this.events.push({ type: 'banner', playerId: p.id, text: `던전 클리어 +${rw.gold} G · +${rw.exp} EXP`, color: '#ffe066' });
       if (r.banner) this.events.push({ type: 'banner', playerId: p.id, text: r.banner, color: '#ffe066' });
     }
   }
@@ -1685,7 +1692,7 @@ export class World implements SkillWorld {
     e.rooted = T.volleyRoot;
     if (!e.pat) { e.leap = 'none'; e.vx = 0; }
     e.hp = Math.max(1, e.hp - T.volleyDmg);
-    this.float(cx(e), e.y - 8, `${T.volleyDmg}`, '#e8e0c0', 18);
+    this.hitFloat(e, T.volleyDmg, '#e8e0c0', 18);
   }
 
   /** 전설행동 시작: 붉은 오라 → 맵 끝으로 달려감 (플레이어와 먼 쪽) */
@@ -1947,7 +1954,7 @@ export class World implements SkillWorld {
       if (p.downT > 0 || !overlaps(p, area) || (p.invT > 0 && !p.touchInv) || (p.action && p.action.inv)) continue;
       this.hurtPlayer(p, this.mobDmg(Math.round(T.vortexDmg * T.p2Dmg)), Math.sign(cx(p) - cx(e)) || e.dir);
       p.action = null; p.stunT = Math.max(p.stunT, H.vortexStun);
-      this.float(cx(p), p.y - 34, '기절!', '#ffd84a', 18, H.vortexStun);
+      this.float(cx(p), p.y - 34, '기절', '#ffd84a', 18, H.vortexStun);
     }
   }
 
@@ -2216,7 +2223,7 @@ export class World implements SkillWorld {
         this.hurtPlayer(p, Math.round(p.stats.maxHp * T.legendHpPct), w.dir, true);
         // 기절한 채 두 번째 파동까지 맞지 않게 (한 번 맞으면 그 전설행동은 끝)
         p.action = null; p.stunT = Math.max(p.stunT, T.legendStun); p.invT = Math.max(p.invT, T.legendGap * 2 + 0.4);
-        this.float(cx(p), p.y - 34, '기절!', '#ffd84a', 18, T.legendStun);
+        this.float(cx(p), p.y - 34, '기절', '#ffd84a', 18, T.legendStun);
       }
     }
     this.shockwaves = this.shockwaves.filter(w => w.x > this.bounds.l - 20 && w.x < this.bounds.r + 20);
@@ -2457,7 +2464,7 @@ export class World implements SkillWorld {
         // 하드: 잔해에 맞으면 잠깐 기절
         if (this.difficulty === 'hard' && p.hp > 0) {
           p.stunT = Math.max(p.stunT, GOLEM_HARD.rubbleStun);
-          this.float(cx(p), p.y - 34, '기절!', '#ffd84a', 18, GOLEM_HARD.rubbleStun);
+          this.float(cx(p), p.y - 34, '기절', '#ffd84a', 18, GOLEM_HARD.rubbleStun);
         }
       }
       return false;
@@ -2596,7 +2603,7 @@ export class World implements SkillWorld {
           e.groggy = GOLEM_AI.groggyTime; e.leap = 'none'; e.pat = undefined; e.vx = 0;
           // 예고 중이던 골렘 패턴은 취소
           this.warns = this.warns.filter(w => !w.boss);
-          this.float(cx(e), e.y - 44, '기절!', '#ffd84a', 24, 1.4);
+          this.float(cx(e), e.y - 44, '기절', '#ffd84a', 24, 1.4);
           this.events.push({ type: 'shake', amount: 8 });
         }
       }

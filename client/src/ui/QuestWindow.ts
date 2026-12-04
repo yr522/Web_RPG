@@ -1,14 +1,17 @@
-// 퀘스트 창 (왼쪽 위 [퀘스트]). 게임을 멈추지 않는 떠 있는 창 (인벤토리 창과 같은 틀).
-// 탭: 진행 중 / 수락 대기 / 완료. 왼쪽 목록에서 고르면 오른쪽에 제목·관련 NPC·개요·조건.
-// 진행 중 탭은 목록에서 핀을 꽂고 뺄 수 있다 (핀 꽂은 퀘스트는 화면 왼쪽 맨 위에 항상 보임).
-import { QUEST_PIN_MAX, questChapter, questTitle, type QuestDef } from '@shared/data/quests';
+// 퀘스트 창 (왼쪽 위 [퀘스트]). 게임을 멈추지 않는 떠 있는 창.
+// 탭: 진행 중 / 수락 대기 / 완료. 왼쪽 = 챕터별 목록, 오른쪽 = 제목·관련 NPC·개요·목표·보상.
+// 진행 중 탭은 아래 버튼으로 고정·해제 (고정한 퀘스트는 화면 왼쪽 맨 위에 항상 보임).
+import { QUEST_PIN_MAX, classNpc, questChapter, questTitle, type QuestDef } from '@shared/data/quests';
+import { itemDef } from '@shared/data/items';
+import { MAPS } from '@shared/data/maps';
 import { doneQuests, npcName, questLines, sortedActive } from '@shared/rules/quests';
 import { offeredQuests } from '@shared/rules/story';
 import type { Session } from '../session/LocalSession';
 import type { Hud } from '../hud/Hud';
 import { PIN_SVG } from '../hud/Hud';
+import { PanelWindow } from './PanelWindow';
+import { npcPortrait } from './NpcDialog';
 import { el, esc } from './Dialog';
-import { clampToStage } from './stage';
 
 type Tab = 'active' | 'offer' | 'done';
 const TABS: { id: Tab; label: string }[] = [
@@ -17,48 +20,15 @@ const TABS: { id: Tab; label: string }[] = [
   { id: 'done', label: '완료' },
 ];
 
-export class QuestWindow {
-  private root = el('div', 'inv qwin');
-  private tabsEl = el('div', 'inv-tabs');
-  private list = el('div', 'qw-list');
-  private detail = el('div', 'qw-detail');
-  private tab: Tab = 'active';
+export class QuestWindow extends PanelWindow<Tab> {
   /** 탭마다 고른 퀘스트 */
   private picked: Record<Tab, string | null> = { active: null, offer: null, done: null };
-  private sig = '';
   /** 접어 둔 챕터 (탭마다 따로) */
   private folded: Record<Tab, Set<string>> = { active: new Set(), offer: new Set(), done: new Set() };
 
   constructor(private session: Session, private hud: Hud) {
-    const panel = el('div', 'inv-panel');
-    const bar = el('div', 'inv-bar');
-    bar.appendChild(el('span', 'inv-title', 'quest'));
-    bar.appendChild(el('button', 'inv-btn inv-close', '✕', () => this.close()));
-    this.bindDrag(bar);
-    panel.appendChild(bar);
-    for (const t of TABS) {
-      const b = el('button', 'inv-tab', t.label, () => { this.tab = t.id; this.render(); });
-      b.dataset.tab = t.id;
-      this.tabsEl.appendChild(b);
-    }
-    panel.appendChild(this.tabsEl);
-    const body = el('div', 'inv-body qw-body');
-    body.appendChild(this.list);
-    body.appendChild(this.detail);
-    panel.appendChild(body);
-    const foot = el('div', 'inv-bar inv-foot');
-    this.bindDrag(foot);
-    panel.appendChild(foot);
-    this.root.appendChild(panel);
-    this.root.addEventListener('contextmenu', e => e.preventDefault());
-    document.body.appendChild(this.root);
-    addEventListener('resize', () => this.keepInside());
+    super('퀘스트', 'qwin', TABS, 'active');
   }
-
-  get isOpen() { return this.root.classList.contains('open'); }
-  toggle() { if (this.isOpen) this.close(); else this.open(); }
-  open() { this.root.classList.add('open'); this.sig = ''; this.update(); this.keepInside(); }
-  close() { this.root.classList.remove('open'); }
 
   /** 탭별 목록 */
   private entries(tab: Tab): QuestDef[] {
@@ -68,110 +38,98 @@ export class QuestWindow {
     return doneQuests(s);
   }
 
-  /** 매 프레임: 내용이 바뀌었을 때만 다시 그린다 */
-  update() {
-    if (!this.isOpen) return;
-    if (this.signature() !== this.sig) this.render();
-  }
-
-  private signature() {
+  protected signature() {
     const s = this.session.save, list = this.entries(this.tab);
-    return JSON.stringify([this.tab, this.picked[this.tab], [...this.folded[this.tab]], s.questPins, list.map(q => [q.id, questLines(s, q, this.lineState())])]);
+    return JSON.stringify([s.level, this.tab, this.picked[this.tab], [...this.folded[this.tab]], s.questPins, this.entries('active').length, this.entries('offer').length, list.map(q => [q.id, questLines(s, q, this.lineState())])]);
   }
 
   /** 조건 줄 상태: 완료 탭은 전부 다 함, 수락 대기 탭은 전부 0 */
   private lineState() { return this.tab === 'done' ? 'done' as const : this.tab === 'offer' ? 'none' as const : undefined; }
 
-  private render() {
-    this.sig = this.signature();
-    const s = this.session.save, list = this.entries(this.tab), tab = this.tab;
-    for (const b of this.tabsEl.children) (b as HTMLElement).classList.toggle('on', (b as HTMLElement).dataset.tab === tab);
+  protected render() {
+    const list = this.entries(this.tab), tab = this.tab;
     if (!list.some(q => q.id === this.picked[tab])) this.picked[tab] = list[0]?.id ?? null;
-    const full = s.questPins.length >= QUEST_PIN_MAX;
+    // 탭 이름 옆 개수 (완료는 없음)
+    for (const b of this.tabsEl.children) {
+      const id = (b as HTMLElement).dataset.tab as Tab, n = id === 'done' ? 0 : this.entries(id).length;
+      b.textContent = `${TABS.find(t => t.id === id)!.label}${n ? ` ${n}` : ''}`;
+    }
+    const scroll = this.body.querySelector('.qw-list')?.scrollTop ?? 0;
+    this.body.innerHTML = '';
+    const left = this.listEl(list);
+    this.body.append(left, this.detail(list));
+    left.scrollTop = scroll;
+  }
 
-    this.list.innerHTML = '';
-    // 같은 챕터 퀘스트는 묶음 (챕터 줄을 누르면 접고 펼침). 묶음 자리 = 그 챕터 퀘스트가 처음 나오는 자리
+  /** 같은 챕터 퀘스트는 묶음 (챕터 줄을 누르면 접고 펼침). 묶음 자리 = 그 챕터 퀘스트가 처음 나오는 자리 */
+  private listEl(list: QuestDef[]) {
+    const box = el('div', 'qw-list'), tab = this.tab;
     const shown = new Set<string>();
-    for (const q0 of list) {
+    const anyChapter = list.some(q => questChapter(q));
+    let etc = false;
+    // 챕터 없는 것은 뒤에 모음
+    for (const q0 of [...list.filter(q => questChapter(q)), ...list.filter(q => !questChapter(q))]) {
       const ch = questChapter(q0);
       if (ch && shown.has(ch.id)) continue;
-      const group = ch ? list.filter(o => questChapter(o)?.id === ch.id) : [q0];
       if (ch) {
         shown.add(ch.id);
-        const open = !this.folded[tab].has(ch.id);
-        const head = el('div', `qw-chapter${open ? ' open' : ''}`,
-          `<i class="qw-arrow">${open ? '▼' : '▶'}</i><span class="qw-name">${esc(ch.name)}</span><span class="qw-count">${group.length}</span>`,
-          () => { if (open) this.folded[tab].add(ch.id); else this.folded[tab].delete(ch.id); this.render(); });
-        this.list.appendChild(head);
-        if (!open) continue;
+        const group = list.filter(o => questChapter(o)?.id === ch.id), open = !this.folded[tab].has(ch.id);
+        box.appendChild(el('div', `qw-chapter ui-head${open ? ' open' : ''}`, `<span>${esc(ch.name)}</span><b>${open ? '' : group.length}</b>`,
+          () => { if (open) this.folded[tab].add(ch.id); else this.folded[tab].delete(ch.id); this.refresh(); }));
+        if (open) for (const q of group) box.appendChild(this.listItem(q));
+      } else {
+        if (anyChapter && !etc) { etc = true; box.appendChild(el('div', 'ui-head', '<span>그 밖</span>')); }
+        box.appendChild(this.listItem(q0));
       }
-      for (const q of group) this.list.appendChild(this.listItem(q, ch !== null, full));
     }
-    this.renderDetail(list);
+    return box;
   }
 
-  /** 목록 한 줄 (챕터 안이면 들여씀) */
-  private listItem(q: QuestDef, inChapter: boolean, full: boolean) {
+  private listItem(q: QuestDef) {
     const s = this.session.save, tab = this.tab;
-    const pin = s.questPins.includes(q.id);
-    const item = el('div', `qw-item${q.main ? ' main' : ''}${inChapter ? ' sub' : ''}${q.id === this.picked[tab] ? ' on' : ''}`,
-      `<i class="qw-dot"></i><span class="qw-name">${esc(questTitle(q))}</span>`, () => { this.picked[tab] = q.id; this.render(); });
-    if (tab === 'active') {
-      const b = el('button', `q-pin qw-pin${pin ? ' on' : ''}`, PIN_SVG) as HTMLButtonElement;
-      b.disabled = !pin && full;
-      b.addEventListener('click', e => {
-        e.stopPropagation();
-        const r = this.session.act({ type: 'questPin', id: q.id });
-        if (!r.ok && r.msg) this.hud.toast(r.msg);
-        this.render();
-      });
-      item.appendChild(b);
-    }
-    return item;
+    const pinned = tab === 'active' && s.questPins.includes(q.id);
+    const kind = [q.main ? '메인' : '서브', q.where ? MAPS[q.where].name : ''].filter(Boolean).join(' · ');
+    return el('div', `qw-item${q.main ? ' main' : ''}${q.id === this.picked[tab] ? ' on' : ''}`,
+      `<span class="qw-name">${esc(questTitle(q))}</span><span class="qw-kind">${esc(kind)}</span>${pinned ? `<i class="qw-pinned">${PIN_SVG}</i>` : ''}`,
+      () => { this.picked[tab] = q.id; this.refresh(); });
   }
 
-  private renderDetail(list: QuestDef[]) {
-    const s = this.session.save, tab = this.tab;
+  private detail(list: QuestDef[]) {
+    const s = this.session.save, tab = this.tab, box = el('div', 'qw-detail');
     const q = list.find(o => o.id === this.picked[tab]);
-    this.detail.innerHTML = '';
-    if (!q) return;
-    this.detail.appendChild(el('div', `qw-title${q.main ? ' main' : ''}`, `<i class="qw-dot"></i><b>${esc(questTitle(q))}</b>`));
-    this.detail.appendChild(el('div', 'qw-row', `<span class="qw-label">관련 NPC</span>${esc(npcName(s, q.giver))}`));
-    this.detail.appendChild(el('div', 'qw-label', '개요'));
-    this.detail.appendChild(el('p', 'qw-desc', esc(q.desc)));
-    this.detail.appendChild(el('div', 'qw-label', '조건'));
-    const lines = questLines(s, q, this.lineState());
-    for (const l of lines) this.detail.appendChild(el('div', `qw-goal${l.done ? ' done' : ''}`, esc(l.text)));
-  }
-
-  // ---------- 창 옮기기 (윗줄·아랫줄을 끌어서) ----------
-  private bindDrag(bar: HTMLElement) {
-    let drag: { id: number; dx: number; dy: number } | null = null;
-    bar.addEventListener('pointerdown', e => {
-      if ((e.target as HTMLElement).closest('button') || (e.pointerType === 'mouse' && e.button !== 0)) return;
-      e.preventDefault();
-      const r = this.root.getBoundingClientRect();
-      this.moveTo(r.left, r.top);
-      drag = { id: e.pointerId, dx: e.clientX - r.left, dy: e.clientY - r.top };
-      try { bar.setPointerCapture(e.pointerId); } catch { /* 무시 */ }
-      this.root.classList.add('dragging');
-    });
-    bar.addEventListener('pointermove', e => { if (drag?.id === e.pointerId) this.moveTo(e.clientX - drag.dx, e.clientY - drag.dy); });
-    const end = (e: PointerEvent) => { if (drag?.id === e.pointerId) { drag = null; this.root.classList.remove('dragging'); } };
-    for (const t of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) bar.addEventListener(t, end);
-  }
-
-  private moveTo(x: number, y: number) {
-    const r = this.root.getBoundingClientRect();
-    this.root.classList.add('moved');
-    const c = clampToStage(x, y, r.width, r.height);
-    this.root.style.left = `${c.x}px`;
-    this.root.style.top = `${c.y}px`;
-  }
-
-  private keepInside() {
-    if (!this.isOpen || !this.root.classList.contains('moved')) return;
-    const r = this.root.getBoundingClientRect();
-    this.moveTo(r.left, r.top);
+    if (!q) return box;
+    box.appendChild(el('div', 'qw-title', `<b>${esc(questTitle(q))}</b>${q.main ? '<span class="stamp">메인</span>' : ''}`));
+    const who = el('div', 'qw-who');
+    const giver = classNpc(q.giver, s.cls), name = npcName(s, q.giver), pic = npcPortrait(giver, s.cls);
+    const face = el('div', 'qw-face', pic ? `<img src="${pic}" alt=""><span>${esc(name)}</span>` : `<span>${esc(name)}</span>`);
+    if (!pic) face.classList.add('none');
+    who.append(face, el('p', '', esc(q.desc)));
+    box.appendChild(who);
+    box.appendChild(el('h5', 'ui-head', '<span>목표</span>'));
+    for (const l of questLines(s, q, this.lineState())) {
+      // "이름 1/3" → 개수는 오른쪽에
+      const m = /^(.*?)\s+(\d+\/\d+)$/.exec(l.text);
+      box.appendChild(el('div', `qw-goal${l.done ? ' done' : ''}`, `<span>${l.done ? '■' : '□'} ${esc(m ? m[1] : l.text)}</span>${m ? `<b>${m[2]}</b>` : ''}`));
+    }
+    const r = q.reward, exp = typeof r.exp === 'function' ? r.exp(s.level) : r.exp ?? 0;
+    const chips = [
+      ...(exp ? [`EXP ${exp}`] : []), ...(r.gold ? [`${r.gold} G`] : []),
+      ...(r.items ?? []).map(it => `${itemDef(it.id)?.name ?? it.id} ×${it.n}`),
+    ];
+    if (chips.length) {
+      box.appendChild(el('h5', 'ui-head', '<span>보상</span>'));
+      box.appendChild(el('div', 'qw-rewards', chips.map(c => `<span>${esc(c)}</span>`).join('')));
+    }
+    if (tab === 'active') {
+      const pin = s.questPins.includes(q.id);
+      const b = el('button', 'qw-pin-btn', pin ? '고정 해제' : '고정', () => {
+        const res = this.session.act({ type: 'questPin', id: q.id });
+        if (!res.ok && res.msg) this.hud.toast(res.msg);
+        this.refresh();
+      }) as HTMLButtonElement;
+      b.disabled = !pin && s.questPins.length >= QUEST_PIN_MAX;
+      box.appendChild(b);
+    }
+    return box;
   }
 }

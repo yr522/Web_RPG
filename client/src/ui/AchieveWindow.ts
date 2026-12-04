@@ -7,7 +7,7 @@ import { el, esc } from './Dialog';
 import { PanelWindow } from './PanelWindow';
 
 export class AchieveWindow extends PanelWindow {
-  constructor(private session: Session, private hud: Hud) { super('achievement', 'achieve', [], ''); }
+  constructor(private session: Session, private hud: Hud) { super('업적', 'achieve', [], ''); }
 
   protected signature() {
     const s = this.session.save;

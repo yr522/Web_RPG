@@ -8,7 +8,7 @@ import { PanelWindow } from './PanelWindow';
 
 export class MapWindow extends PanelWindow {
   constructor(private session: Session) {
-    super('map', 'wmap', MAP_REGIONS.map(r => ({ id: r.id, label: r.name })), MAP_REGIONS[0].id);
+    super('지도<small>M</small>', 'wmap', MAP_REGIONS.map(r => ({ id: r.id, label: r.name })), MAP_REGIONS[0].id);
     this.body.addEventListener('click', e => {
       const go = (e.target as HTMLElement).closest<SVGElement>('[data-region]');
       if (go?.dataset.region) { this.tab = go.dataset.region; this.refresh(); }

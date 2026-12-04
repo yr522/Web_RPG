@@ -122,7 +122,7 @@ export const WARRIOR_START: Record<string, (w: SkillWorld, p: PlayerState, chain
   cheonbung(w, p, chain) {
     const el = w.elemOf(p, 'cheonbung'), c = color(el);
     p.cbWindow = 0;
-    w.float(cx(p), p.y - 30, '오의 · 천붕!', c, 20, 0.9);
+    w.float(cx(p), p.y - 30, '오의 · 천붕', c, 20, 0.9);
     // 연속 베기 그림 (모으기 1칸 + 베기 5칸, 몸 중심)
     w.fx({ kind: 'anim', anim: 'cheonbung', x: cx(p), y: cy(p), face: p.face, owner: p.id, dx: 0, dy: 0, color: c, life: 0.67 });
     const events = [];
