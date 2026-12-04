@@ -9,7 +9,7 @@ const KEYMAP: Record<string, Action> = {
   ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down',
   Space: 'jump',
   KeyZ: 'skillZ', KeyA: 'skillA', KeyS: 'skillS', KeyD: 'skillD',
-  KeyQ: 'skillQ', KeyW: 'skillW', KeyE: 'skillE',
+  KeyQ: 'skillQ', KeyW: 'skillW', KeyE: 'skillE', KeyR: 'skillR',
   Digit1: 'potionHp', Digit2: 'potionMp', Numpad1: 'potionHp', Numpad2: 'potionMp',
   KeyV: 'mount',
 };
@@ -25,6 +25,8 @@ export class Input {
   constructor() {
     addEventListener('keydown', e => {
       if ((e.target as HTMLElement | null)?.tagName === 'INPUT') return;
+      // Ctrl+R 새로고침은 그대로
+      if (e.code === 'KeyR' && (e.ctrlKey || e.metaKey)) return;
       const a = KEYMAP[e.code];
       // 컷신 중: 단축키까지 전부 막음
       if (this.cutLock) return;

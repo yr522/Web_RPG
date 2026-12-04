@@ -87,6 +87,11 @@ export type MenuAction =
   | { type: 'smithOptUp'; uid: number; slot: number }
   | { type: 'debug'; what: 'nextPhase' | 'levelUp' | 'gold' | 'resetStory' | 'devRing' | 'skipBirthdayStart' | 'skipBirthdayDone' | 'skipChapter1' | 'growthPts' | 'advLine' };
 
+/** 보스전 중에는 안 되는 행동: 스킬 배우기·초기화·강화·키 바꾸기, 장비 끼기·벗기 (2026-12-05 유저, 장비 버리기는 LocalSession.dropBag) */
+export const BOSS_LOCKED: ReadonlySet<MenuAction['type']> = new Set<MenuAction['type']>([
+  'learn', 'useReset', 'skillUp', 'bindSkill', 'unbindKey', 'swapKeys', 'equip', 'equipTo', 'unequip',
+]);
+
 export interface ActionResult {
   ok: boolean;
   /** 화면에 띄울 말 */

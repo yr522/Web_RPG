@@ -216,9 +216,10 @@ html.mobile { --gx: 0px; --gy: 0px; --gw: 100vw; --gh: 100vh; }
 .mbtn.sQ { width: calc(98 * var(--u)); height: calc(98 * var(--u)); right: calc(14 * var(--u)); bottom: calc(290 * var(--u)); }
 .mbtn.sW { width: calc(67 * var(--u)); height: calc(67 * var(--u)); right: calc(125 * var(--u)); bottom: calc(452 * var(--u)); }
 .mbtn.sE { width: calc(67 * var(--u)); height: calc(67 * var(--u)); right: calc(43 * var(--u)); bottom: calc(452 * var(--u)); }
-/* 작은 W·E 칸: 키 글자와 스킬 이름이 겹치지 않게 이름을 작게, 아래로 */
-.mbtn.sW .name, .mbtn.sE .name { font-size: max(7px, 11 * var(--u)); margin-top: 42%; letter-spacing: -.04em; }
-.mbtn.sW small, .mbtn.sE small { display: none; }
+.mbtn.sR { width: calc(67 * var(--u)); height: calc(67 * var(--u)); right: calc(285 * var(--u)); bottom: calc(350 * var(--u)); }
+/* 작은 W·E·R 칸: 키 글자와 스킬 이름이 겹치지 않게 이름을 작게, 아래로 */
+.mbtn.sW .name, .mbtn.sE .name, .mbtn.sR .name { font-size: max(7px, 11 * var(--u)); margin-top: 42%; letter-spacing: -.04em; }
+.mbtn.sW small, .mbtn.sE small, .mbtn.sR small { display: none; }
 /* 점프: 구상도에 없어서 임시로 A 왼쪽에 둠 */
 .mbtn.jump { width: calc(86 * var(--u)); height: calc(86 * var(--u)); right: calc(22 * var(--u)); bottom: calc(26 * var(--u)); border-radius: 50%; border: 2px dashed var(--c-latte); }
 .mbtn.jump span { font-size: max(11px, 18 * var(--u)); font-weight: 700; }

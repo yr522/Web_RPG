@@ -2,7 +2,7 @@
 // 지금은 브라우저(LocalSession)가 돌리고, 나중에는 서버가 같은 코드를 돌린다.
 import { BOSS_WAKE_DELAY } from '../data/bosses';
 import { GROUND_Y, MAPS, type MapDef, type MapId } from '../data/maps';
-import { BASIC_TARGETS, GIDUNG, SKILLS, WARRIOR_CHAIN, DOWN_TIME, COMBO, HINT, PASSIVE, unlockLevel, CLASSES, DEFENSE, MOVE_SKILL } from '../data/classes';
+import { BASIC_TARGETS, GIDUNG, SKILLS, WARRIOR_CHAIN, WARRIOR_CALL, DOWN_TIME, COMBO, HINT, PASSIVE, unlockLevel, CLASSES, DEFENSE, MOVE_SKILL } from '../data/classes';
 import { ELEMENTS, REACTIONS, STRONG_AGAINST, reactionKey, type Element } from '../data/elements';
 import { FIREWORK, POTION, POTIONS, dropChance, itemDef, potionIds, type PotionKind } from '../data/items';
 import { BAG_FULL, addItem, countItem, equipBonus, hasWeapon, heldTool, putBagEntry, removeItem, type BagEntry } from '../rules/inventory';
@@ -146,7 +146,7 @@ export class World implements SkillWorld {
       id, name: data.name, data, stats, x, y: y - 46, w: 28, h: 46, vx: 0, vy: 0, face: 1,
       onGround: false, drop: 0, plat: null, hp: hp ?? stats.maxHp, mp: mp ?? stats.maxMp,
       cmd: emptyCommand(), potionCd: { hp: 0, mp: 0 }, warnCd: 0, action: null, cd: {}, lockT: 0, buffer: null,
-      lastHit: null, hits: 0, hitsT: 0, combo: 0, cbWindow: 0, invT: 0, downT: 0, hurt: 0, stunT: 0, slowT: 0, rot: 0, hpCut: 0, crouch: false, buffT: 0, chainArrow: null, ropeTo: null, mountCd: 0,
+      lastHit: null, hits: 0, hitsT: 0, combo: 0, cbWindow: 0, callStep: 0, callT: 0, invT: 0, downT: 0, hurt: 0, stunT: 0, slowT: 0, rot: 0, hpCut: 0, crouch: false, buffT: 0, chainArrow: null, ropeTo: null, mountCd: 0,
     };
     this.players.set(id, p);
     // 동급생 (내 직업이 아닌 둘): 플레이어 뒤에
@@ -202,7 +202,7 @@ export class World implements SkillWorld {
   }
 
   resetCombat(p: PlayerState) {
-    p.cd = {}; p.action = null; p.buffer = null; p.lockT = 0; p.combo = 0; p.cbWindow = 0; p.lastHit = null;
+    p.cd = {}; p.action = null; p.buffer = null; p.lockT = 0; p.combo = 0; p.cbWindow = 0; p.callStep = 0; p.callT = 0; p.lastHit = null;
     p.buffT = 0; p.chainArrow = null; p.ropeTo = null;
     this.hitboxes = this.hitboxes.filter(h => h.owner !== p);
     this.projectiles = this.projectiles.filter(o => o.owner !== p);
@@ -236,6 +236,8 @@ export class World implements SkillWorld {
     e.dormant = false; e.wakeT = BOSS_WAKE_DELAY;
     this.fx({ kind: 'ring', x: cx(e), y: cy(e), color: '#ff3030', r0: 10, r1: 120, life: BOSS_WAKE_DELAY });
   }
+  /** 보스전 중: 깨어난 보스가 살아 있음 (스킬·장비 교체를 막음) */
+  inBossFight() { return this.enemies.some(e => !e.dead && !e.dormant && !!MONSTERS[e.mob].boss); }
   /** 컷신 동안 몬스터를 모두 붙잡아 둠 (끝나면 releaseHeld) */
   holdAll() { for (const e of this.enemies) if (!e.dead) e.held = true; }
 
@@ -310,6 +312,8 @@ export class World implements SkillWorld {
     p.invT = Math.max(0, p.invT - dt);
     p.hurt = Math.max(0, p.hurt - dt);
     p.cbWindow = Math.max(0, p.cbWindow - dt);
+    // 검사 연타 호출: 초식 동작 중에는 시간이 안 줄고, 사이에 평타를 섞어도 이어짐
+    if (!p.action || p.action.name === 'ilseom' || p.action.name === 'basic') p.callT = Math.max(0, p.callT - dt);
     // 콤보: 정해진 시간 동안 못 맞히면 끊김
     if (p.hits > 0) { p.hitsT -= dt; if (p.hitsT <= 0) p.hits = 0; }
     // 기민함(부스탯): 공격 뒤 쉬는 시간도 빨리 끝남
@@ -362,10 +366,12 @@ export class World implements SkillWorld {
       // 조준·충전·돌진·끌려가는 중에는 다른 스킬 완전 무효
       if (a && (a.name === 'aim' || a.name === 'charge' || a.name === 'dash' || a.name === 'grapple')) continue;
       const remain = (a ? a.dur - a.t : 0) + p.lockT;
-      if (!a && p.lockT <= 0) this.tryStart(p, name);
+      // 검사: 월참 키는 연타 호출 키
+      const call = p.data.cls === 'warrior' && name === WARRIOR_CALL[0];
+      if (!a && p.lockT <= 0) this.tryStart(p, name, false, call);
       // 궁수 충전: 쏜 직후에 눌러도 바로 당기기 시작 (발사는 쉬는 시간이 지난 뒤)
       else if (p.data.cls === 'archer' && CHARGE_SKILLS.includes(name) && (!a || a.name === 'recover') && p.hurt <= 0) this.tryStart(p, name);
-      else if (remain <= 0.2) p.buffer = { name, t: this.time };
+      else if (remain <= 0.2) p.buffer = { name, t: this.time, call };
     }
 
     // 안전장치: 행동이 비정상적으로 길어지면 풀기
@@ -381,7 +387,7 @@ export class World implements SkillWorld {
     }
     if (!p.action && p.lockT <= 0 && p.buffer) {
       const b = p.buffer; p.buffer = null;
-      if (this.time - b.t < 0.35) this.tryStart(p, b.name);
+      if (this.time - b.t < 0.35) this.tryStart(p, b.name, false, b.call);
     }
     // 기본기(기본 공격·일섬·마력탄) 키를 누르고 있으면 연타
     if (!riding && !p.action && p.lockT <= 0 && p.hurt <= 0) {
@@ -459,7 +465,10 @@ export class World implements SkillWorld {
     return Math.max(0, list.indexOf(skill));
   }
 
-  private tryStart(p: PlayerState, name: string, silent = false) {
+  private tryStart(p: PlayerState, name: string, silent = false, call = false) {
+    // 연타 호출: 이어지는 중이면 다음 초식
+    if (call && p.callT > 0) name = WARRIOR_CALL[p.callStep];
+    if (call && !learned(p.data, name)) { if (!silent) this.warn(p, `Lv ${unlockLevel(p.data.cls, name)}에 배울 수 있어`); return false; }
     if (name === 'gather') return this.startGather(p, silent);
     const sk = SKILLS[name], cs = CLASS_SKILLS[p.data.cls];
     const can = cs.can[name]?.(this, p);
@@ -482,6 +491,16 @@ export class World implements SkillWorld {
     else if (name === 'jilpung') p.combo = chain && p.combo === 2 ? 3 : 0;
     else if (name === 'hoeryu') p.combo = chain && p.combo === 3 ? 4 : 0;
     else p.combo = 0;
+    if (p.data.cls === 'warrior') {
+      const i = WARRIOR_CALL.indexOf(name);
+      // 호출 키로 썼거나, 이어지는 중에 다음 초식을 제 키로 쓴 것
+      if (i >= 0 && (call || (p.callT > 0 && i === p.callStep))) {
+        // 맞히지 않아도 초식이 이어진 것으로 쳐서 회류참 뒤 천붕이 열림
+        if (name !== 'cheonbung') p.combo = i + 2;
+        p.callStep = (i + 1) % WARRIOR_CALL.length;
+        p.callT = p.callStep ? this.comboWindow(p) : 0;
+      } else if (name !== 'ilseom' && name !== 'basic') p.callT = 0;
+    }
     start(this, p, chain);
     return true;
   }

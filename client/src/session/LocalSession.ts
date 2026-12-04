@@ -1,5 +1,5 @@
 import { dayKey } from '@shared/data/quests';
-import { STORAGE_SIZE } from '@shared/data/items';
+import { itemDef, STORAGE_SIZE } from '@shared/data/items';
 import { checkAchievements } from '@shared/rules/achievements';
 import { depositItem, takeBagEntry, withdrawItem, type Bag } from '@shared/rules/inventory';
 import { loadSharedStorage, saveSharedStorage } from '@shared/store/Store';
@@ -12,7 +12,7 @@ import type { Store } from '@shared/store/Store';
 import type { MapId } from '@shared/data/maps';
 import type { Element } from '@shared/data/elements';
 import type { EliteAffix, MonsterId } from '@shared/data/monsters';
-import { applyAction, type ActionResult, type MenuAction } from '@shared/rules/progress';
+import { applyAction, BOSS_LOCKED, type ActionResult, type MenuAction } from '@shared/rules/progress';
 import { autoReport, isAuto, lockedPhase, newlyReady, questReadyText } from '@shared/rules/quests';
 import { MAPS } from '@shared/data/maps';
 import { checkCond } from '@shared/rules/story';
@@ -155,6 +155,7 @@ export class LocalSession implements Session {
 
   act(action: MenuAction): ActionResult {
     let r: ActionResult = { ok: false };
+    if (BOSS_LOCKED.has(action.type) && this.world.inBossFight()) return r;
     // 레벨·스킬·장비 목표처럼 행동으로 끝나는 퀘스트 알림
     const ready = newlyReady(this.save, () => { r = applyAction(this.save, action, this.nowMs()); });
     for (const q of ready) {
@@ -207,6 +208,9 @@ export class LocalSession implements Session {
   dropBag(index: number, n?: number) {
     const p = this.me();
     if (this.cinematic || p.hp <= 0) return false;
+    // 보스전 중에는 장비를 못 버림
+    const id = this.save.bag[index]?.id;
+    if (id && itemDef(id)?.part &&this.world.inBossFight()) return false;
     const e = takeBagEntry(this.save, index, n);
     if (!e) return false;
     this.world.dropEntry(p, e);

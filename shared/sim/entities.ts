@@ -56,7 +56,7 @@ export interface PlayerState extends Body {
   cd: Record<string, number>;
   /** 공격 후 다음 입력까지 잠깐 쉬는 시간 */
   lockT: number;
-  buffer: { name: string; t: number } | null;
+  buffer: { name: string; t: number; call?: boolean } | null;
   lastHit: { order: number; t: number } | null;
   /** 콤보 (적을 맞힌 수, 최대 HIT_COMBO.max). hitsT = 끊기기까지 남은 시간 */
   hits: number;
@@ -65,6 +65,9 @@ export interface PlayerState extends Body {
   combo: number;
   /** 회류참 직후 천붕을 쓸 수 있는 시간 */
   cbWindow: number;
+  /** 검사 연타 호출: 다음에 나갈 순번(WARRIOR_CALL) · 이어지는 남은 시간 */
+  callStep: number;
+  callT: number;
   /** 맞은 뒤 무적 시간 */
   invT: number;
   /** 땅에서 ↓ 를 누르고 앉아 있음 (이동 멈춤) */

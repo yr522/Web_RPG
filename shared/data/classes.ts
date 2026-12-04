@@ -114,6 +114,11 @@ export const MOVE_SKILL = { jilpung: { coef: 1.6 }, sasl: { coef: 1.4, stay: 0.8
 /** 검사 초식 연계 순서 (제1초 ~ 제5초). 천붕은 회류참까지 이어야 열림 */
 export const WARRIOR_CHAIN = ['ilseom', 'wolcham', 'jilpung', 'hoeryu', 'cheonbung'];
 /**
+ * 검사 연타 호출 (2026-12-05 유저): 첫 스킬(월참)이 등록된 키를 이어서 누르면 다음 초식이 차례로 나감. 맞히지 않아도 됨.
+ * 이어지는 시간은 연계 인정 시간(COMBO.window, 검의 길로 늘어남). 미습득·쿨타임·MP 부족이면 거기서 막힘
+ */
+export const WARRIOR_CALL = ['wolcham', 'jilpung', 'hoeryu', 'cheonbung'];
+/**
  * 검사 회류참 (4식): 땅에서 뒤로 back(px) 물러나며(time 초, 무적) 앞쪽을 넓게 긁어 몬스터를 끌어옴.
  * 판정: 몸 앞 front · 몸 뒤 behind · 발에서 위로 h. 끌려온 몬스터는 내 앞 gather(px) 쪽으로 모임 (보스는 안 끌려옴)
  */
@@ -215,11 +220,11 @@ export const PASSIVE = {
 /** 연계 보너스 기본값 (검사) */
 export const COMBO = { window: 0.9, bonus: 0.2 };
 
-/** 스킬 슬롯 키. Z A S D = 직업 스킬 4개, Q W E = 추가 슬롯(용도 미정) */
 /** 주먹질: 검사 기본 공격과 같은 시간·배율 (임시). 공격력은 근력으로 */
 export const PUNCH = { dur: 0.2, hitAt: 0.08, coef: 0.6, lock: 0.16 };
 
-export const SLOT_KEYS = ['Z', 'A', 'S', 'D', 'Q', 'W', 'E'] as const;
+/** 스킬 슬롯 키 8칸. Z = 기본 공격 고정, 나머지 7칸은 자유 장착 (처음엔 Z A S D = 직업 스킬 4개) */
+export const SLOT_KEYS = ['Z', 'A', 'S', 'D', 'Q', 'W', 'E', 'R'] as const;
 export type SlotKey = (typeof SLOT_KEYS)[number];
 /** 직업 스킬 슬롯별 해금 레벨 (Z A S D) */
 export const UNLOCK_LEVELS = [1, 3, 6, 10];

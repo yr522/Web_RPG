@@ -268,6 +268,76 @@ describe('검사 회류참 (4식)', () => {
   });
 });
 
+describe('검사 연타 호출 (월참 키)', () => {
+  const setup = (learnedIds: string[]) => {
+    const w = new World('training', 1);
+    const s = newSave('t', 'warrior', 'M');
+    s.level = 10;
+    for (const id of learnedIds) s.learned[id] = 'fire';
+    s.skillKeys = { Z: 'ilseom', R: 'wolcham', S: 'jilpung' };
+    // 몬스터 없는 곳: 하나도 안 맞혀도 이어져야 함
+    w.enemies.length = 0;
+    const p = w.addPlayer('p', s, 600);
+    run(w, 0.3);
+    const press = (k: 'Z' | 'R' | 'S') => w.step(new Map([['p', { ...emptyCommand(), skillPressed: [k] }]]));
+    const idle = () => { for (let i = 0; i < 120 && (p.action || p.lockT > 0); i++) w.step(new Map()); };
+    const used = (k: 'Z' | 'R' | 'S') => { press(k); const a = p.action; const name = a ? (a.name === 'dash' ? a.skill : a.name) : null; idle(); return name; };
+    return { w, p, used };
+  };
+  const ALL = ['ilseom', 'wolcham', 'jilpung', 'hoeryu', 'cheonbung'];
+
+  it('연타하면 월참 → 질풍참 → 회류참 → 천붕, 맞히지 않아도', () => {
+    const { p, used } = setup(ALL);
+    expect([used('R'), used('R'), used('R'), used('R')]).toEqual(['wolcham', 'jilpung', 'hoeryu', 'cheonbung']);
+    expect(p.callStep).toBe(0);
+  });
+  it('시간이 지나면 다시 월참부터', () => {
+    const { w, p, used } = setup(ALL);
+    expect(used('R')).toBe('wolcham');
+    run(w, 3);
+    p.cd = {};
+    expect(used('R')).toBe('wolcham');
+  });
+  it('사이에 일섬을 섞어도 이어지고, 제 키로 쓴 초식도 이어짐', () => {
+    const { used } = setup(ALL);
+    expect(used('R')).toBe('wolcham');
+    expect(used('Z')).toBe('ilseom');
+    expect(used('S')).toBe('jilpung');
+    expect(used('R')).toBe('hoeryu');
+  });
+  it('미습득·쿨타임·MP 부족이면 막힘, 쿨타임은 칸끼리 같이 씀', () => {
+    const a = setup(['ilseom', 'wolcham']);
+    a.used('R');
+    expect(a.used('R')).toBeNull();
+    const b = setup(ALL);
+    expect(b.used('S')).toBe('jilpung');
+    b.used('R');
+    expect(b.used('R')).toBeNull();
+    const c = setup(ALL);
+    c.used('R');
+    c.p.mp = 0;
+    expect(c.used('R')).toBeNull();
+  });
+});
+
+describe('보스전 판정', () => {
+  it('깨어난 보스가 살아 있을 때만', async () => {
+    const { BOSS_LOCKED } = await import('../shared/rules/progress');
+    const w = new World('training', 1);
+    expect(w.inBossFight()).toBe(false);
+    const id = w.spawnStory(600, null, undefined, false, 'golem');
+    const e = w.enemies.find(o => o.id === id)!;
+    e.dormant = true;
+    expect(w.inBossFight()).toBe(false);
+    e.dormant = false;
+    expect(w.inBossFight()).toBe(true);
+    e.dead = true;
+    expect(w.inBossFight()).toBe(false);
+    expect(BOSS_LOCKED.has('bindSkill')).toBe(true);
+    expect(BOSS_LOCKED.has('moveItem')).toBe(false);
+  });
+});
+
 describe('포션 5단계', () => {
   it('1번 키는 가진 것 중 가장 작은 것부터, 가방에서 고르면 그 포션', async () => {
     const { POTIONS, POTION } = await import('../shared/data/items');
