@@ -1,4 +1,4 @@
-// 캐릭터 선택 화면: 가운데 단상에 고른 캐릭터의 도트, 왼쪽 슬롯 3개, 오른쪽 정보 + 시작·삭제.
+// 캐릭터 선택 화면: 가운데 단상에 고른 캐릭터의 도트, 왼쪽에 슬롯 3개 + 바로 아래 시작·삭제 (한 동선).
 // 빈 슬롯의 + → 캐릭터 생성 화면
 import { CLASSES } from '@shared/data/classes';
 import { CHAR_SLOTS } from '@shared/data/account';
@@ -8,7 +8,7 @@ import { normalizeSave, type SaveData } from '@shared/sim/save';
 import { el, esc } from './Dialog';
 import { showCreateScreen } from './CreateScreen';
 import { loadAvatar, type AvatarDraw } from './avatarCanvas';
-import { BANNERS, BOXED_BANNERS, PEDESTAL, SELECT_BG } from './charArt';
+import { PEDESTAL, SELECT_BG } from './charArt';
 import { CELL, FOOT_X } from '../scenes/PlayerAvatar';
 
 /** 슬롯 목록의 도트 얼굴: 기본 자세에서 머리가 있는 자리 (칸 안 좌표) */
@@ -38,12 +38,9 @@ export async function showSelectScreen(): Promise<{ store: LocalStore; save: Sav
     const r = await new Promise<{ start: number } | { create: number }>(resolve => {
       const root = el('div', 'cs');
       const bg = el('div', 'cs-bg');
-      const art = el('img', 'cs-art') as HTMLImageElement;
-      art.alt = '';
       const stage = el('div', 'cs-stage');
       const slots = el('div', 'cs-slots');
       const side = el('div', 'cs-side');
-      const info = el('div', 'cs-info');
       const btns = el('div', 'cs-btns');
       let asking = false;
       const done = (v: { start: number } | { create: number }) => { root.remove(); resolve(v); };
@@ -58,8 +55,8 @@ export async function showSelectScreen(): Promise<{ store: LocalStore; save: Sav
         render();
       }) as HTMLButtonElement;
       btns.append(start, del);
-      side.append(info, btns);
-      root.append(bg, art, stage, slots, side);
+      side.append(slots, btns);
+      root.append(bg, stage, side);
       document.body.appendChild(root);
 
       function render() {
@@ -67,9 +64,6 @@ export async function showSelectScreen(): Promise<{ store: LocalStore; save: Sav
         const cls = cur?.cls ?? 'warrior';
         root.dataset.cls = cls;
         bg.style.backgroundImage = `url("${SELECT_BG[cls]}")`;
-        art.hidden = !cur;
-        if (cur) art.src = BANNERS[cur.cls][cur.gender];
-        art.classList.toggle('boxed', !!cur && BOXED_BANNERS.includes(art.getAttribute('src')!));
 
         const ped = el('img', 'cs-pedestal') as HTMLImageElement;
         ped.src = PEDESTAL[cls].url;
@@ -88,13 +82,10 @@ export async function showSelectScreen(): Promise<{ store: LocalStore; save: Sav
           const b = el('button', `cs-slot${i === sel ? ' sel' : ''}`, '', () => { if (sel !== i) { sel = i; asking = false; render(); } });
           b.dataset.cls = s.cls;
           b.addEventListener('dblclick', () => done({ start: i }));
-          b.append(dot(s, 'cs-head', true), el('div', 'cs-slot-text', `<b>${esc(s.name)}</b><span>Lv ${s.level} ${CLASSES[s.cls].name}</span>`));
+          b.append(dot(s, 'cs-head', true), el('div', 'cs-slot-text', `<b>${esc(s.name)}</b><span>Lv ${s.level} ${CLASSES[s.cls].name}</span><span>${esc(MAPS[s.map]?.name ?? '')}</span>`));
           slots.appendChild(b);
         });
 
-        info.innerHTML = cur
-          ? `<div class="cs-name">${esc(cur.name)}</div><div class="cs-sub">Lv ${cur.level} ${CLASSES[cur.cls].name}</div><div class="cs-sub">${esc(MAPS[cur.map]?.name ?? '')}</div>`
-          : '';
         start.disabled = !cur;
         del.disabled = !cur;
         del.textContent = asking ? '정말 삭제' : '삭제';

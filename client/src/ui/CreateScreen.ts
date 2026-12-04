@@ -1,11 +1,11 @@
-// 캐릭터 생성 화면: 직업을 '소개'하는 화면. 가운데 큰 일러스트 + 뒤에 영어 직업명.
-// 왼쪽: 뒤로 · 직업 · 도트 미리보기 / 오른쪽: 닉네임 · 성별 · 능력치 · 소개 · 생성
+// 캐릭터 생성 화면: 직업을 '소개'하는 화면. 왼쪽~가운데에 큰 일러스트와 단상 위 큰 도트, 뒤에 영어 직업명.
+// 고르는 것은 모두 오른쪽 한 줄: 직업 · 소개 · 성별 · 능력치 → 맨 아래 고정 자리에 닉네임 · 생성
 import { CLASSES, CREATE_STAT_POINTS, NAME_MAX, START_STAT, type ClassId, type StatId } from '@shared/data/classes';
 import { createSave, type Gender, type SaveData } from '@shared/sim/save';
-import { ATTACK_SHEET, CELL, FOOT_Y, type SheetName } from '../scenes/PlayerAvatar';
+import { ATTACK_SHEET, CELL, type SheetName } from '../scenes/PlayerAvatar';
 import { el, esc } from './Dialog';
 import { loadAvatar, type AvatarDraw } from './avatarCanvas';
-import { BANNERS, BOXED_BANNERS, CLASS_EN, CREATE_BG } from './charArt';
+import { BANNERS, BOXED_BANNERS, CLASS_EN, CREATE_BG, PEDESTAL } from './charArt';
 
 const GENDER_LABEL: Record<Gender, string> = { M: '남성', F: '여성' };
 const CLASS_ORDER: ClassId[] = ['warrior', 'mage', 'archer'];
@@ -45,24 +45,24 @@ export function showCreateScreen(): Promise<SaveData | null> {
     const banner = el('img', 'cc-banner') as HTMLImageElement;
     banner.alt = '';
 
-    // ---- 왼쪽: 뒤로 · 직업 · 도트 ----
     const back = el('button', 'cc-back', '←', () => done(null));
     back.setAttribute('aria-label', '뒤로');
-    const left = el('div', 'cc-left');
+    // ---- 단상 위 도트 ----
+    const stage = el('div', 'cc-stage');
+    const pedestal = el('img', 'cc-pedestal') as HTMLImageElement;
+    pedestal.alt = '';
+    const canvas = el('canvas', 'cc-dot') as HTMLCanvasElement;
+    canvas.width = CELL; canvas.height = CELL;
+    stage.append(pedestal, canvas);
+
+    // ---- 오른쪽: 직업 · 소개 · 성별 · 능력치 · 닉네임 · 생성 ----
+    const right = el('div', 'cc-right');
+    const classRow = el('div', 'cc-classes');
     const classBtns = CLASS_ORDER.map(id => {
       const b = el('button', 'cc-class', CLASSES[id].name, () => { cls = id; render(); });
-      left.appendChild(b);
+      classRow.appendChild(b);
       return b;
     });
-    const box = el('div', 'cc-dotbox');
-    const canvas = el('canvas', 'cc-sprite') as HTMLCanvasElement;
-    canvas.width = CELL; canvas.height = CELL;
-    canvas.style.setProperty('--fy', String(FOOT_Y / CELL));
-    box.appendChild(canvas);
-    left.appendChild(box);
-
-    // ---- 오른쪽: 입력 · 소개 · 생성 ----
-    const right = el('div', 'cc-right');
     const name = el('input', 'cc-name') as HTMLInputElement;
     name.maxLength = NAME_MAX;
     name.placeholder = '닉네임';
@@ -93,9 +93,11 @@ export function showCreateScreen(): Promise<SaveData | null> {
     form.appendChild(ptsRow);
     const story = el('p', 'cc-story');
     const create = el('button', 'cc-create', '생성', () => done(createSave(name.value, cls, gender, add)));
-    right.append(name, genderRow, form, story, create);
+    const confirm = el('div', 'cc-confirm');
+    confirm.append(name, create);
+    right.append(classRow, story, genderRow, form, confirm);
 
-    root.append(bg, word, banner, back, left, right);
+    root.append(bg, word, banner, stage, back, right);
     document.body.appendChild(root);
 
     // ---- 도트 미리보기 (그 직업을 새로 만들었을 때 모습) ----
@@ -125,10 +127,13 @@ export function showCreateScreen(): Promise<SaveData | null> {
       root.dataset.cls = cls;
       bg.style.backgroundImage = `url("${CREATE_BG[cls]}")`;
       word.textContent = CLASS_EN[cls];
+      pedestal.src = PEDESTAL[cls].url;
+      pedestal.style.setProperty('--top', `${PEDESTAL[cls].top * 100}%`);
       const src = BANNERS[cls][gender];
       if (banner.getAttribute('src') !== src) banner.src = src;
       banner.classList.toggle('boxed', BOXED_BANNERS.includes(src));
       story.innerHTML = esc(STORY[cls]);
+      story.scrollTop = 0;
       classBtns.forEach((b, i) => b.classList.toggle('sel', CLASS_ORDER[i] === cls));
       genderBtns.forEach((b, i) => b.classList.toggle('sel', GENDERS[i] === gender));
       for (const st of STATS) statVals.get(st.id)!.textContent = String(START_STAT + add[st.id]);

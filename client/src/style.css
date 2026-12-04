@@ -357,7 +357,7 @@ html.mobile { --gx: 0px; --gy: 0px; --gw: 100vw; --gh: 100vh; }
 .cs button:disabled { opacity: .35; cursor: default; }
 .cs-bg, .cc-bg { position: absolute; inset: 0; background: center / cover no-repeat; }
 /* 얇은 유리 칸 */
-.cs-slot, .cs-del, .cc-class, .cc-gender, .cc-form, .cc-name, .cc-dotbox, .cc-back {
+.cs-slot, .cs-del, .cc-class, .cc-gender, .cc-form, .cc-name, .cc-back {
   background: rgba(14, 10, 18, .5); border: 1px solid rgba(255, 255, 255, .16); border-radius: 4px; backdrop-filter: blur(6px);
 }
 .cs-start, .cc-create {
@@ -368,7 +368,7 @@ html.mobile { --gx: 0px; --gy: 0px; --gw: 100vw; --gh: 100vh; }
 .cs-start:hover:not(:disabled), .cc-create:hover { filter: brightness(1.15); }
 
 /* 배경이 불투명한 임시 배너: 네모 테두리가 안 보이게 가장자리를 흐림 */
-.cs-art.boxed, .cc-banner.boxed {
+.cc-banner.boxed {
   -webkit-mask-image: linear-gradient(90deg, transparent, #000 28%, #000 72%, transparent), linear-gradient(transparent, #000 18%, #000 70%, transparent);
   mask-image: linear-gradient(90deg, transparent, #000 28%, #000 72%, transparent), linear-gradient(transparent, #000 18%, #000 70%, transparent);
   -webkit-mask-composite: source-in; mask-composite: intersect;
@@ -379,10 +379,6 @@ html.mobile { --gx: 0px; --gy: 0px; --gw: 100vw; --gh: 100vh; }
 }
 
 /* ---- 선택 화면 ---- */
-.cs-art {
-  position: absolute; right: calc(2vw + var(--sar)); top: 6vh; height: 120vh; opacity: .16; pointer-events: none;
-  -webkit-mask-image: linear-gradient(#000 40%, transparent 75%); mask-image: linear-gradient(#000 40%, transparent 75%);
-}
 /* 단상: 윗면 가운데가 화면 가로 50%, 세로 74% */
 .cs-stage { position: absolute; left: 50%; top: 74vh; width: 0; height: 0; pointer-events: none; }
 .cs-pedestal { position: absolute; left: 0; top: 0; width: 46vh; transform: translate(-50%, calc(-1 * var(--top))); image-rendering: pixelated; }
@@ -392,11 +388,12 @@ html.mobile { --gx: 0px; --gy: 0px; --gw: 100vw; --gh: 100vh; }
   position: absolute; width: var(--s); height: var(--s); left: calc(var(--s) * -49 / 96); top: calc(var(--s) * -1);
   image-rendering: pixelated;
 }
-.cs-slots {
+.cs-side {
   position: absolute; left: calc(64 * var(--d) + var(--sal)); top: 50%; transform: translateY(-50%);
-  width: max(180px, 300 * var(--d)); display: flex; flex-direction: column; gap: max(6px, 10 * var(--d));
+  width: max(190px, 320 * var(--d)); display: flex; flex-direction: column; gap: max(10px, 20 * var(--d));
 }
-.cs-slot { height: max(56px, 84 * var(--d)); padding: 0 max(8px, 12 * var(--d)); display: flex; align-items: center; gap: max(8px, 14 * var(--d)); text-align: left; }
+.cs-slots { display: flex; flex-direction: column; gap: max(6px, 10 * var(--d)); }
+.cs-slot { height: max(60px, 92 * var(--d)); padding: 0 max(8px, 12 * var(--d)); display: flex; align-items: center; gap: max(8px, 14 * var(--d)); text-align: left; }
 .cs-slot:hover { border-color: rgba(255, 255, 255, .45); }
 .cs-slot.sel { border-color: var(--acc); background: color-mix(in srgb, var(--acc), transparent 72%); box-shadow: inset 3px 0 0 var(--acc); }
 .cs-head { width: max(44px, 68 * var(--d)); height: max(44px, 68 * var(--d)); image-rendering: pixelated; }
@@ -405,11 +402,6 @@ html.mobile { --gx: 0px; --gy: 0px; --gw: 100vw; --gh: 100vh; }
 .cs-slot-text span { opacity: .7; font-size: max(10px, 13 * var(--d)); }
 .cs-slot.empty { justify-content: center; border-style: dashed; }
 .cs-plus { font-size: max(24px, 34 * var(--d)); font-weight: 300; opacity: .6; }
-.cs-side { position: absolute; right: calc(96 * var(--d) + var(--sar)); top: 50%; transform: translateY(-50%); width: max(170px, 280 * var(--d)); }
-.cs-info { border-bottom: 1px solid rgba(255, 255, 255, .25); padding-bottom: max(10px, 18 * var(--d)); margin-bottom: max(10px, 18 * var(--d)); }
-.cs-info:empty { display: none; }
-.cs-name { font-family: var(--title); font-weight: 700; font-size: max(17px, 28 * var(--d)); white-space: nowrap; margin-bottom: max(4px, 8 * var(--d)); }
-.cs-sub { opacity: .82; line-height: 1.6; }
 .cs-btns { display: flex; gap: max(6px, 10 * var(--d)); }
 .cs-start { flex: 3; }
 .cs-del { flex: 2; height: max(32px, 44 * var(--d)); }
@@ -421,24 +413,25 @@ html.mobile { --gx: 0px; --gy: 0px; --gw: 100vw; --gh: 100vh; }
   font-family: 'Playfair Display', 'Bodoni MT', Didot, Georgia, serif; font-style: italic; font-weight: 700; font-size: min(12vw, 25vh); line-height: 1;
   color: color-mix(in srgb, var(--acc), transparent 55%);
 }
-.cc-banner { position: absolute; left: 46%; bottom: 0; height: 92vh; max-width: 46vw; object-fit: contain; object-position: bottom; transform: translateX(-50%); pointer-events: none; text-shadow: none; filter: drop-shadow(0 8px 24px rgba(0, 0, 0, .5)); }
+.cc-banner { position: absolute; left: 25%; bottom: 0; height: 92vh; max-width: 40vw; object-fit: contain; object-position: bottom; transform: translateX(-50%); pointer-events: none; text-shadow: none; filter: drop-shadow(0 8px 24px rgba(0, 0, 0, .5)); }
 .cc-back { position: absolute; left: calc(40 * var(--d) + var(--sal)); top: calc(32 * var(--d) + var(--sat)); width: max(32px, 42 * var(--d)); height: max(32px, 42 * var(--d)); padding: 0; }
-.cc-left {
-  position: absolute; left: calc(64 * var(--d) + var(--sal)); top: 50%; transform: translateY(-50%);
-  width: max(130px, 220 * var(--d)); display: flex; flex-direction: column; gap: max(5px, 8 * var(--d));
-}
-.cc-class { height: max(32px, 46 * var(--d)); text-align: left; padding: 0 max(10px, 18 * var(--d)); font-weight: 700; font-size: max(12px, 16 * var(--d)); }
-.cc-class.sel, .cc-gender.sel { border-color: color-mix(in srgb, var(--acc), #fff 45%); background: color-mix(in srgb, var(--acc), transparent 45%); }
-.cc-dotbox { position: relative; overflow: hidden; height: max(96px, 190 * var(--d)); margin-top: max(8px, 20 * var(--d)); }
-.cc-sprite {
-  /* 상자 높이의 1.45배 칸, 발이 상자 아래에서 8% 위 */
-  --s: calc(max(96px, 190 * var(--d)) * 1.45);
-  position: absolute; width: var(--s); height: var(--s); left: calc(50% - var(--s) * 49 / 96);
-  top: calc(max(96px, 190 * var(--d)) * .92 - var(--s) * var(--fy, 1)); image-rendering: pixelated;
-}
+/* 단상 + 큰 도트 (일러스트 오른쪽) */
+.cc-stage { position: absolute; left: 54%; top: 80vh; width: 0; height: 0; pointer-events: none; }
+.cc-pedestal { position: absolute; left: 0; top: 0; width: 40vh; max-width: none; transform: translate(-50%, calc(-1 * var(--top))); image-rendering: pixelated; }
+.cc-dot { --s: 76vh; position: absolute; width: var(--s); height: var(--s); left: calc(var(--s) * -49 / 96); top: calc(var(--s) * -1); image-rendering: pixelated; }
+/* 오른쪽 한 줄: 위·아래를 고정해 직업이 바뀌어도 칸 자리가 안 움직임 */
 .cc-right {
-  position: absolute; right: calc(96 * var(--d) + var(--sar)); top: 50%; transform: translateY(-50%);
-  width: max(200px, 360 * var(--d)); display: flex; flex-direction: column; gap: max(6px, 10 * var(--d));
+  position: absolute; right: calc(96 * var(--d) + var(--sar)); top: max(12px, 150 * var(--d)); bottom: max(12px, 100 * var(--d));
+  width: max(250px, 400 * var(--d)); display: flex; flex-direction: column; gap: max(6px, 14 * var(--d));
+}
+.cc-classes { display: flex; gap: max(5px, 8 * var(--d)); }
+.cc-class { flex: 1; height: max(32px, 46 * var(--d)); padding: 0; font-weight: 700; font-size: max(12px, 16 * var(--d)); }
+.cc-class.sel, .cc-gender.sel { border-color: color-mix(in srgb, var(--acc), #fff 45%); background: color-mix(in srgb, var(--acc), transparent 45%); }
+.cc-confirm { margin-top: auto; display: flex; flex-direction: column; gap: max(6px, 10 * var(--d)); }
+/* 낮은 화면(모바일 가로): 위아래 여백과 소개글 자리를 줄여 생성 버튼까지 다 들어오게 */
+@media (max-height: 500px) {
+  .cc-right { top: 8px; bottom: 8px; }
+  .cc .cc-story { height: 5em; }
 }
 .cc-name { height: max(30px, 42 * var(--d)); box-sizing: border-box; padding: 0 12px; color: inherit; font: inherit; user-select: text; -webkit-user-select: text; }
 .cc-name::placeholder { color: rgba(244, 240, 238, .5); }
@@ -452,7 +445,8 @@ html.mobile { --gx: 0px; --gy: 0px; --gw: 100vw; --gh: 100vh; }
 .cc-pm:hover { background: rgba(255, 255, 255, .22); }
 .cc-pts { border-top: 1px solid rgba(255, 255, 255, .18); margin-top: 4px; color: #ffe08a; }
 .cc-pts.zero { color: rgba(244, 240, 238, .5); }
-.cc-story { margin: max(2px, 6 * var(--d)) 0; line-height: 1.6; word-break: keep-all; font-weight: 300; font-size: max(10.5px, 14.5 * var(--d)); }
+/* 소개글 자리는 5줄로 고정 (넘치면 안에서 스크롤) */
+.cc-story { margin: 0; height: 8em; flex: none; overflow-y: auto; line-height: 1.6; word-break: keep-all; font-weight: 300; font-size: max(10.5px, 14.5 * var(--d)); }
 
 /* 대화 NPC: 대사 넘기기 표시 */
 /* 대화 NPC 대사창: 상점 창보다 좁게(580, 시선이 좌우로 덜 가게). 높이 130, 긴 대사만 위로 늘어남. 스크롤바 숨김 */
