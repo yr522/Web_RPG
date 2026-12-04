@@ -1,5 +1,5 @@
 // 아이템 설명 플로팅: 마우스(손가락) 위치에 반투명 검정 상자, 이름(큰 글씨) + 설명.
-import { GRADES, bonusLine, itemDef, itemGrade, type BonusId } from '@shared/data/items';
+import { GRADES, bonusLine, itemDef, itemDesc, itemGrade, type BonusId } from '@shared/data/items';
 import { baseBonus, optionValue } from '@shared/rules/gear';
 import type { BagEntry } from '@shared/rules/inventory';
 import { esc } from './Dialog';
@@ -19,6 +19,9 @@ export class ItemTip {
     document.body.appendChild(this.el);
   }
 
+  /** 지금 캐릭터 레벨 (HP 포션 설명) */
+  static level: () => number = () => 1;
+
   /**
    * item: 아이템 id, 또는 가방 칸 (장비는 강화·옵션까지 보여 줌).
    * cmp: 이 장비를 끼면 바뀌는 능력치 (끼고 있는 장비와 비교, 안 끼고 있는 장비만)
@@ -35,7 +38,7 @@ export class ItemTip {
       // 장비는 이름을 등급 색으로
       const g = itemGrade(d);
       const name = `${e?.enh ? `+${e.enh} ` : ''}${d.name}`;
-      let body = `<span>${esc(d.desc)}</span>`;
+      let body = `<span>${esc(itemDesc(id, d.desc, ItemTip.level()))}</span>`;
       // 도구: 내구도 (파괴되면 빨간 글씨)
       if (e && d.kind === 'tool') body = (e.broken ? '<span class="tip-broken">파괴됨</span>' : '') + body + `<span>내구도 ${e.dur ?? 0} / ${d.dur ?? 0}</span>`;
       if (e && d.kind === 'equip') {

@@ -98,7 +98,7 @@ async function boot() {
   const dialogs = new DialogHost();
   dialogs.onChange(open => { input.blocked = open; });
   const npcDialog = new NpcDialog(dialogs, session, hud);
-  ItemTip.worn = () => wornIds(session.save);
+  ItemTip.worn = () => wornIds(session.save); ItemTip.level = () => session.save.level;
   const equipWindow = new EquipWindow(session, hud);
   const invWindow = new InventoryWindow(session, hud, equipWindow, dialogs);
   hud.onUpdate.push(() => { invWindow.update(); equipWindow.update(); });
