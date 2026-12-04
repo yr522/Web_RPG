@@ -353,7 +353,7 @@ html.mobile { --gx: 0px; --gy: 0px; --gw: 100vw; --gh: 100vh; }
 .cs[data-cls="mage"], .cc[data-cls="mage"], .cs-slot[data-cls="mage"] { --acc: #4a7fe0; }
 .cs[data-cls="archer"], .cc[data-cls="archer"], .cs-slot[data-cls="archer"] { --acc: #4f9d66; }
 .cs-slot[data-cls="warrior"] { --acc: #c8485c; }
-.cs button, .cc button { font: inherit; color: inherit; cursor: pointer; text-shadow: inherit; }
+:where(.cs, .cc) button { font: inherit; color: inherit; cursor: pointer; text-shadow: inherit; }
 .cs button:disabled { opacity: .35; cursor: default; }
 .cs-bg, .cc-bg { position: absolute; inset: 0; background: center / cover no-repeat; }
 /* 얇은 유리 칸 */
@@ -373,6 +373,9 @@ html.mobile { --gx: 0px; --gy: 0px; --gw: 100vw; --gh: 100vh; }
   mask-image: linear-gradient(90deg, transparent, #000 28%, #000 72%, transparent), linear-gradient(transparent, #000 18%, #000 70%, transparent);
   -webkit-mask-composite: source-in; mask-composite: intersect;
   -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
+}
+.cc-banner.boxed {
+  filter: none;
 }
 
 /* ---- 선택 화면 ---- */
