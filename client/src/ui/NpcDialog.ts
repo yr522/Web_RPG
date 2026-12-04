@@ -23,7 +23,7 @@ import { DialogHost, el, esc } from './Dialog';
 import { decorateGear, itemIcon } from './icons';
 import { ENHANCE, ENHANCE_MAX, ENHANCE_PROTECT, OPT_MAX_TIER, OPT_UP_COST, REROLL_COST, repairCost } from '@shared/data/gear';
 import { baseBonus, optionValue } from '@shared/rules/gear';
-import { bonusLine, itemDef, type BonusId } from '@shared/data/items';
+import { bonusLine, itemDef, itemDesc, type BonusId } from '@shared/data/items';
 import type { BagEntry } from '@shared/rules/inventory';
 import teacherMagic from '../../../assets/img/portrait/teacher_magic.png';
 import teacherBow from '../../../assets/img/portrait/teacher_bow.png';
@@ -283,7 +283,7 @@ export class NpcDialog {
     for (const c of COIN_SHOP) {
       const it = ITEMS[c.item], card = el('div', 'card shop'), g = itemGrade(it);
       card.appendChild(itemIcon(c.item));
-      card.appendChild(el('div', 'grow', `<b${g ? ` style="color:${GRADES[g].color}"` : ''}>${esc(it.name)}</b> <span class="gold">${esc(itemDef(c.coin)?.name ?? c.coin)} ${c.price}</span><br><span class="note">${esc(it.desc)} · 가진 개수 ${countItem(s, c.item)}</span>`));
+      card.appendChild(el('div', 'grow', `<b${g ? ` style="color:${GRADES[g].color}"` : ''}>${esc(it.name)}</b> <span class="gold">${esc(itemDef(c.coin)?.name ?? c.coin)} ${c.price}</span><br><span class="note">${esc(itemDesc(c.item, it.desc, s.level))} · 가진 개수 ${countItem(s, c.item)}</span>`));
       const btn = el('button', 'sm go', '1개', () => this.act({ type: 'coinBuy', item: c.item })) as HTMLButtonElement;
       btn.disabled = countItem(s, c.coin) < c.price;
       card.appendChild(btn);
@@ -302,7 +302,7 @@ export class NpcDialog {
       for (const item of NPC_SHOPS[id] ?? []) {
         const it = ITEMS[item], card = el('div', 'card shop'), price = it.price ?? 0;
         card.appendChild(itemIcon(item));
-        card.appendChild(el('div', 'grow', `<b>${esc(it.name)}</b> <span class="gold">${price} G</span><br><span class="note">${esc(it.desc)}${it.dur ? ` · 내구도 ${it.dur}` : ''} · 가진 개수 ${countItem(s, item)}</span>`));
+        card.appendChild(el('div', 'grow', `<b>${esc(it.name)}</b> <span class="gold">${price} G</span><br><span class="note">${esc(itemDesc(item, it.desc, s.level))}${it.dur ? ` · 내구도 ${it.dur}` : ''} · 가진 개수 ${countItem(s, item)}</span>`));
         const btn = el('button', 'sm go', '1개', () => this.act({ type: 'npcBuy', npc: id, item })) as HTMLButtonElement;
         btn.disabled = s.gold < price;
         card.appendChild(btn);
@@ -719,7 +719,7 @@ export class NpcDialog {
       const it = ITEMS[id], card = el('div', 'card shop'), price = it.price ?? 0;
       card.appendChild(itemIcon(id));
       const g = itemGrade(it);
-      card.appendChild(el('div', 'grow', `<b${g ? ` style="color:${GRADES[g].color}"` : ''}>${it.name}</b> <span class="gold">${price} G</span><br><span class="note">${it.desc} · 가진 개수 ${countItem(s, id)}</span>`));
+      card.appendChild(el('div', 'grow', `<b${g ? ` style="color:${GRADES[g].color}"` : ''}>${it.name}</b> <span class="gold">${price} G</span><br><span class="note">${itemDesc(id, it.desc, s.level)} · 가진 개수 ${countItem(s, id)}</span>`));
       for (const n of it.bulk ?? [1]) {
         const btn = el('button', 'sm go', `${n}개`, () => this.act({ type: 'buy', item: id, n })) as HTMLButtonElement;
         btn.disabled = s.gold < price * n;

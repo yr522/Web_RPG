@@ -1,4 +1,5 @@
 // 아이템 (기획서 7장). 상점 물건, 몬스터 드롭, 장비가 전부 여기 있다.
+import { hpScale } from './curve';
 import type { ClassId, StatId } from './classes';
 
 /**
@@ -117,6 +118,11 @@ export type PotionKind = 'hp' | 'mp';
 /** 포션 id → 종류·회복량 */
 export const POTIONS: Record<string, { kind: PotionKind; amount: number }> = {};
 for (const t of POTION_TIERS) for (const k of ['hp', 'mp'] as const) POTIONS[k + t.suffix] = { kind: k, amount: t[k] };
+/** 화면에 보이는 설명: HP 포션 회복량은 레벨에 따라 커짐 (성장곡선) */
+export function itemDesc(id: string, desc: string, level: number) {
+  const p = POTIONS[id];
+  return p?.kind === 'hp' ? desc.replace(String(p.amount), String(Math.round(p.amount * hpScale(level)))) : desc;
+}
 /** 종류별 포션 id (작은 것부터) */
 export const potionIds = (k: PotionKind) => POTION_TIERS.map(t => k + t.suffix);
 

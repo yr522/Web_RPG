@@ -1,4 +1,6 @@
 // 게임 판(World)을 화면 없이 돌려 보는 테스트: 드롭·줍기·방어력·던전 클리어
+import { atkScale, hpScale, ATK_CURVE } from '../shared/data/curve';
+import { deriveStats } from '../shared/sim/save';
 import { describe, expect, it } from 'vitest';
 import { World, TICK } from '../shared/sim/World';
 import { MONSTERS, TRUE_CORVUS, CORVUS_HARD, corvusAuraRadius, corvusAuraOut } from '../shared/data/monsters';
@@ -849,7 +851,7 @@ describe('「(진) 코르버스」 (1장 Q16, 2026-12-01)', () => {
       (w as unknown as { pillars: { x: number; t: number }[] }).pillars.push({ x: 1000, t: 0 });
       let lost = 0;
       for (let i = 0; i < (TRUE_CORVUS.pillarWarn + 0.3) / TICK; i++) { e.pillarT = 99; e.legendT = 99; e.leapCd = 99; const h = p.hp; w.step(new Map()); lost = Math.max(lost, h - p.hp); }
-      if (diff === 'story') expect(lost).toBe(Math.round(TRUE_CORVUS.pillarDmg * 0.7));
+      if (diff === 'story') expect(lost).toBe(Math.round(TRUE_CORVUS.pillarDmg * hpScale(18) * 0.7));
       else expect(lost).toBe(Math.round(max * (diff === 'normal' ? 0.1 : 0.2)));
     }
   });
@@ -925,7 +927,7 @@ describe('「(진) 코르버스」 (1장 Q16, 2026-12-01)', () => {
       const w = new World('reservoir', 7, diff);
       const e = w.enemies.find(o => o.mob === 'true_corvus')!;
       e.dormant = false; e.held = false;
-      expect(e.maxHp).toBe(Math.round(MONSTERS.true_corvus.hp * k));
+      expect(e.maxHp).toBe(Math.round(MONSTERS.true_corvus.hp * k * atkScale(diff === 'hard' ? 20 : 18)));
     }
   });
   it('마기 침식: 노멀부터 오라 안에서 중첩이 쌓여 최대 HP 가 줄고(노멀 30%), 밖에서 줄어듦. 스토리는 쌓이기만 하고 최대 HP 는 안 줄어듦 (하드는 아래 따로)', () => {
@@ -1106,7 +1108,7 @@ describe('「(진) 코르버스」 (1장 Q16, 2026-12-01)', () => {
       w.step(new Map());
       const crows = w.enemies.filter(o => o.mob === 'magi_crow' && !o.dead);
       expect(crows.length).toBe(CORVUS_HARD.crows.n);
-      p.rot = 5; p.invT = 0; crows[0].x = p.x; crows[0].y = p.y;
+      p.rot = 5; p.invT = 0; p.hp = 1e9; crows[0].x = p.x; crows[0].y = p.y;
       w.step(new Map());
       expect(Math.floor(p.rot)).toBeGreaterThanOrEqual(6);
       p.rot = 15;
@@ -1379,5 +1381,29 @@ describe('평타 마릿수', () => {
     (w as unknown as { tryStart(p: PlayerState, n: string): boolean }).tryStart(p, 'basic');
     run(w, 0.6);
     expect(mobs.filter(e => e.hp < e.maxHp).length).toBe(2);
+  });
+});
+
+describe('성장곡선 (2026-12-04)', () => {
+  it('처음 무기를 든 마법사는 레벨마다 곡선의 공격력', () => {
+    for (const lv of [1, 5, 10, 20]) {
+      const d = newSave('t', 'mage', 'M');
+      d.level = lv; d.stats.int = 10 + 3 * (lv - 1);
+      expect(Math.round(deriveStats(d).atk)).toBe(ATK_CURVE[lv - 1]);
+    }
+  });
+  it('나보다 높은 일반 몬스터에게만 피해가 줄어듦', () => {
+    const hit = (level: number) => {
+      const w = new World('canyon', 7);
+      const d = newSave('t', 'warrior', 'M'); d.level = level;
+      const p = w.addPlayer('p', d, 300);
+      p.stats.atk = 1000; p.stats.crit = 0;
+      const e = w.enemies.find(o => o.mob === 'canyon_crow')!;
+      e.hp = e.maxHp = 1e9;
+      (w as unknown as { hitEnemy(e: unknown, h: unknown): void }).hitEnemy(e, { owner: p, face: 1, coef: 1, elem: null, order: 0, chain: false, kb: 0, sm: 1, skill: 'basic' });
+      return 1e9 - e.hp;
+    };
+    expect(hit(14) / hit(15)).toBeCloseTo(0.76, 1);
+    expect(hit(20) / hit(15)).toBeCloseTo(1, 1);
   });
 });

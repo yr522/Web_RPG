@@ -11,7 +11,8 @@ import { rollOptions } from '../rules/gear';
 import { questDef, type QuestDef } from '../data/quests';
 import { autoReport, isAuto, newlyReady, questReadyText, questState, questsOnGather, questsOnKill, questsOnVisit, readyQuestIds } from '../rules/quests';
 import { checkCond, mapNpcs, mapPickups, mapPortals } from '../rules/story';
-import { DIFFICULTIES, BOSS_DIFF, type Difficulty } from '../data/bosses';
+import { DIFFICULTIES, BOSS_DIFF, BOSS_SUMMONS, bossRefLevel, type Difficulty } from '../data/bosses';
+import { atkScale, hpScale, levelPenalty } from '../data/curve';
 import { type EliteAffix } from '../data/monsters';
 import { MONSTERS, MONSTER_AI, CORVUS_AI, CROUCH_TOP, GRAVEN_AI, TRUE_CORVUS, CORVUS_HARD, CORVUS_STORY, CORVUS_NORMAL, corvusAuraRadius, corvusAuraOut, SLIME_AI, SNAIL_AI, SLOW_DEBUFF, CHARGER_AI, FLYER_AI, BEE_GATHER, GOLEM_AI, GOLEM_NORMAL, GOLEM_HARD, BOSS_ORB, ELITE, ELITE_AFFIXES, DUMMY, COIN, ITEM_DROP, expGapMult, type MonsterId } from '../data/monsters';
 import { stepBody, overlaps, JUMP_VELOCITY, GRAVITY, type Bounds, type Solid } from './physics';
@@ -323,7 +324,7 @@ export class World implements SkillWorld {
     if (!p.action || p.action.name !== 'grapple') p.ropeTo = null;
     const cs = CLASS_SKILLS[p.data.cls];
     p.mp = Math.min(p.stats.maxMp, p.mp + p.stats.regen * dt);
-    if (this.map.safe) p.hp = Math.min(p.stats.maxHp, p.hp + 6 * dt);
+    if (this.map.safe) p.hp = Math.min(p.stats.maxHp, p.hp + 6 * hpScale(p.data.level) * dt);
     if (p.stats.hpRegen > 0 && p.hp > 0) p.hp = Math.min(p.stats.maxHp, p.hp + p.stats.hpRegen * dt);
 
     for (const k of cmd.potionPressed) this.usePotion(p, k);
@@ -427,7 +428,7 @@ export class World implements SkillWorld {
         const charging = e.pat === 'charge' && e.leap === 'leap';
         if (p.invT > 0 && !(charging && p.touchInv)) continue;
         const grit = this.gritRoll(p);
-        const dmg = this.gritDmg(grit, this.guardDmg(p, this.defDmg(p, this.mobDmg(charging ? GOLEM_AI.chargeDmg : this.touchDmg(e)))));
+        const dmg = this.gritDmg(grit, this.guardDmg(p, this.defDmg(p, charging || this.isBossMob(e.mob) ? this.mobDmg(charging ? GOLEM_AI.chargeDmg : this.touchDmg(e)) : this.fieldDmg(this.touchDmg(e)))));
         p.hp -= dmg;
         this.float(cx(p), p.y - 10, `-${dmg}`, '#ff6b6b', 18);
         if (charging) { p.stunT = GOLEM_AI.stunTime; this.float(cx(p), p.y - 34, '기절', '#ffd84a', 18, 1.2); }
@@ -739,6 +740,8 @@ export class World implements SkillWorld {
     let base = (h.skill === 'punch' ? p.stats.punchAtk : p.stats.atk) * h.coef * h.sm * (h.chain ? 1 + this.comboBonus(p) : 1) * (0.92 + this.rng() * 0.16) * weak * (1 + res) * (crit ? PASSIVE.crit.mult + p.stats.critDmg : 1) * (1 + (MONSTERS[e.mob].boss ? p.stats.boss : p.stats.mob));
     // 그림자 화살: 잃은 HP 비례 추가 피해
     if (h.exec) base += Math.min((e.maxHp - e.hp) * h.exec.pct, p.stats.atk * h.exec.cap) * h.sm;
+    // 나보다 레벨이 높은 일반 몬스터: 주는 피해 감소
+    base *= this.penaltyOn(p, e);
     // 정예 강철: 받는 피해 감소
     if (e.elite?.includes('iron')) base *= ELITE.affixes.iron.taken;
     // (진) 코르버스: 오라 밖에서 때리면 피해 감소 · 2페이즈 마기 실드가 조금씩 깎임 (탈진 중엔 크게)
@@ -793,11 +796,11 @@ export class World implements SkillWorld {
     if (h.root && !MONSTERS[e.mob].boss) { e.root = h.root; e.vx = 0; }
     if (h.skill === 'hyeolseom') {
       const H = HINT.hyeolseom;
-      e.bleed = { t: H.bleedTime + 0.05, tick: H.tick, dmg: Math.max(1, Math.round(p.stats.atk * H.tickCoef * h.sm)), owner: p, elem: h.elem };
+      e.bleed = { t: H.bleedTime + 0.05, tick: H.tick, dmg: Math.max(1, Math.round(p.stats.atk * H.tickCoef * h.sm * this.penaltyOn(p, e))), owner: p, elem: h.elem };
     }
     if (e.seed?.owner === p && h.skill !== 'ssiat') {
       e.seed.dmg += dealt;
-      if (e.seed.dmg >= HINT.ssiat.burstDmg) this.burstSeed(e);
+      if (e.seed.dmg >= HINT.ssiat.burstDmg * atkScale(p.data.level)) this.burstSeed(e);
     }
     if (h.skill === 'ssiat') {
       for (const o of this.enemies) if (o.seed?.owner === p) o.seed = null;
@@ -868,7 +871,8 @@ export class World implements SkillWorld {
     const st = this.allyStat(a);
     a.cd = st.every; a.swing = ALLY_AI.swing;
     if (MONSTERS[e.mob].gather) this.angerWorker(e);
-    const d = Math.max(1, Math.round(st.dmg * (0.92 + this.rng() * 0.16) * (e.elite?.includes('iron') ? ELITE.affixes.iron.taken : 1)));
+    const target = bossRefLevel(e.mob, this.difficulty) ?? MONSTERS[e.mob].level ?? 1;
+    const d = Math.max(1, Math.round(st.dmg * atkScale(target) * (0.92 + this.rng() * 0.16) * (e.elite?.includes('iron') ? ELITE.affixes.iron.taken : 1)));
     e.hp -= d;
     const col = a.cls === null ? NPC_ALLY[a.npc]?.color ?? '#ffffff' : a.cls === 'mage' ? '#c8b8ff' : a.cls === 'archer' ? '#b8f0a0' : '#ffd8a0';
     this.hitFloat(e, d, col, 17);
@@ -915,7 +919,7 @@ export class World implements SkillWorld {
       b.tick += HINT.hyeolseom.tick;
       e.hp -= b.dmg;
       this.float(cx(e) + 10, e.y - 4, `${b.dmg}`, '#d04050', 14, 0.6);
-      if (e.seed?.owner === b.owner) { e.seed.dmg += b.dmg; if (e.seed.dmg >= HINT.ssiat.burstDmg) this.burstSeed(e); }
+      if (e.seed?.owner === b.owner) { e.seed.dmg += b.dmg; if (e.seed.dmg >= HINT.ssiat.burstDmg * atkScale(b.owner.data.level)) this.burstSeed(e); }
       if (e.hp <= 0) { this.kill(e, b.owner); return; }
     }
     if (b.t <= 0) e.bleed = null;
@@ -1255,7 +1259,7 @@ export class World implements SkillWorld {
         const zone = { x: e.dir > 0 ? cx(e) : cx(e) - A.range, y: e.y + e.h - A.rangeY, w: A.range, h: A.rangeY + 10 };
         for (const p of this.players.values()) {
           if (p.data.riding || p.downT > 0 || p.invT > 0 || (p.action && p.action.inv) || !overlaps(p, zone)) continue;
-          this.hurtPlayer(p, this.mobDmg(A.dmg * (e.elite ? ELITE.touch : 1)), e.dir);
+          this.hurtPlayer(p, this.fieldDmg(A.dmg * (e.elite ? ELITE.touch : 1)), e.dir);
           p.slowT = SLOW_DEBUFF.time;
           this.float(cx(p), p.y - 34, '둔화', '#e0b040', 16, 1.0);
         }
@@ -1728,8 +1732,9 @@ export class World implements SkillWorld {
     for (let i = 0; i < 6; i++) this.fx({ kind: 'line', x1: this.bounds.l + 20 + i * 14, y1: GROUND_Y - 160 - i * 12, x2: cx(e) + (i - 3) * 8, y2: cy(e) - 20 + i * 6, color: '#e8e0c0', w: 2, life: 0.25 });
     e.rooted = T.volleyRoot;
     if (!e.pat) { e.leap = 'none'; e.vx = 0; }
-    e.hp = Math.max(1, e.hp - T.volleyDmg);
-    this.hitFloat(e, T.volleyDmg, '#e8e0c0', 18);
+    const volley = Math.round(T.volleyDmg * atkScale(bossRefLevel(e.mob, this.difficulty) ?? 1));
+    e.hp = Math.max(1, e.hp - volley);
+    this.hitFloat(e, volley, '#e8e0c0', 18);
   }
 
   /** 전설행동 시작: 붉은 오라 → 맵 끝으로 달려감 (플레이어와 먼 쪽) */
@@ -2550,7 +2555,7 @@ export class World implements SkillWorld {
 
   /** 몬스터 공격(접촉 말고)에 맞음. pierce = 방어력 무시 (최대 HP 비율 피해) */
   /** 몬스터 말고 다른 이유로 맞음 (야바위 진 벌칙 등): 방어력 무시, 바라보는 반대쪽으로 튕김 */
-  penalty(p: PlayerState, dmg: number) { this.hurtPlayer(p, dmg, -p.face, true); }
+  penalty(p: PlayerState, dmg: number) { this.hurtPlayer(p, Math.round(dmg * hpScale(p.data.level)), -p.face, true); }
 
   private hurtPlayer(p: PlayerState, dmg: number, dir: number, pierce = false) {
     if (this.cinematic) return;
@@ -2660,14 +2665,32 @@ export class World implements SkillWorld {
   /** 몬스터 체력 배수: 보스는 보스별 표(BOSS_DIFF), 나머지는 난이도 공통 */
   private hpMul(mob: MonsterId) {
     const b = this.difficulty ? BOSS_DIFF[mob]?.[this.difficulty] : undefined;
-    return b ? b.hp : this.diff.hp;
+    const ref = BOSS_SUMMONS.includes(mob) ? this.roomRef() : bossRefLevel(mob, this.difficulty);
+    return (b ? b.hp : this.diff.hp) * (ref ? atkScale(ref) : 1);
+  }
+  /** 이 방 보스의 성장곡선 기준 레벨 */
+  private roomRef() {
+    for (const e of this.enemies) { const r = bossRefLevel(e.mob, this.difficulty); if (r) return r; }
+    return undefined;
+  }
+  private isBossMob(mob: MonsterId) { return !!MONSTERS[mob].boss || BOSS_SUMMONS.includes(mob); }
+  /** 나보다 레벨이 높은 일반 몬스터에게 주는 피해 배수 (보스·소환물·허수아비 제외) */
+  private penaltyOn(p: PlayerState, e: Enemy) {
+    const lv = MONSTERS[e.mob].level;
+    return !lv || this.isBossMob(e.mob) ? 1 : levelPenalty(lv - p.data.level);
   }
   /** 받는 피해 배수: 방에 있는 보스의 표(BOSS_DIFF), 없으면 난이도 공통 */
   private dmgMul() {
     if (this.difficulty) for (const e of this.enemies) { const b = BOSS_DIFF[e.mob]?.[this.difficulty]; if (b) return b.dmg; }
     return this.diff.dmg;
   }
-  private mobDmg(d: number) { return Math.max(1, Math.round(d * this.dmgMul())); }
+  /** 일반 몬스터의 피해 (몬스터 표가 이미 성장곡선 값) */
+  private fieldDmg(d: number) { return Math.max(1, Math.round(d * this.dmgMul())); }
+  /** 보스 패턴·보스 몸통 피해: 성장곡선 배수까지 */
+  private mobDmg(d: number) {
+    const ref = this.roomRef();
+    return this.fieldDmg(d * (ref ? hpScale(ref) : 1));
+  }
 
   // ===================== 골드 =====================
   /** 큰 금액은 동전 2개로 나눠 튀어나옴 */
@@ -2855,7 +2878,7 @@ export class World implements SkillWorld {
     removeItem(p.data, pick);
     p.potionCd[k] = POTION.cooldown;
     // 활력(부스탯): 포션 회복량 +
-    const n = Math.round(POTIONS[pick].amount * (1 + p.stats.potion));
+    const n = Math.round(POTIONS[pick].amount * (1 + p.stats.potion) * (k === 'hp' ? hpScale(p.data.level) : 1));
     if (k === 'hp') { p.hp = Math.min(p.stats.maxHp, p.hp + n); this.float(cx(p), p.y - 10, `+${n} HP`, '#ff8a8a', 16); }
     else { p.mp = Math.min(p.stats.maxMp, p.mp + n); this.float(cx(p), p.y - 10, `+${n} MP`, '#8ab0ff', 16); }
   }

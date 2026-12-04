@@ -1,4 +1,5 @@
 // 저장 데이터 형태 + 능력치 계산 (기획서 5장 공식)
+import { curveAtkBonus, hpScale } from '../data/curve';
 import { CLASSES, INT_REGEN, PASSIVE, classActiveIds, CREATE_STAT_POINTS, DEFAULT_NAME, NAME_MAX, SLOT_KEYS, START_STAT, type ClassId, type SlotKey, type StatId } from '../data/classes';
 import type { Element } from '../data/elements';
 import type { MapId } from '../data/maps';
@@ -249,13 +250,14 @@ export function deriveStats(s: SaveData): DerivedStats {
   const sub = (id: SubStatId) => (s.sub?.[id] ?? 0) * SUB_STATS[id].per;
   // 전직 뒤 노력형 스펙업
   const gr = growthBonus(s);
+  const lvAtk = curveAtkBonus(s.level);
   return {
-    maxHp: Math.round(c.hp + (s.level - 1) * 8 + (st.str - 5) * 6 + gear.hp + gr.hp),
+    maxHp: Math.round((c.hp + (s.level - 1) * 8 + (st.str - 5) * 6) * hpScale(s.level) + gear.hp + gr.hp),
     maxMp: Math.round((c.mp + (s.level - 1) * 5) * (1 + PASSIVE.maxmp.pct * plv(s, 'maxmp')) + gear.mp + gr.mp),
     regen: c.regen * (1 + (st.int - 5) * INT_REGEN),
     speed: Math.min(420, 260 + (st.dex - 5) * 6) * (1 + gear.speed / 100),
-    atk: 20 + (st[c.main] - 5) * 1.6 + gear.atk + gr.atk,
-    punchAtk: 20 + (st.str - 5) * 1.6 + gear.atk + gr.atk,
+    atk: 20 + (st[c.main] - 5) * 1.6 + gear.atk + gr.atk + lvAtk,
+    punchAtk: 20 + (st.str - 5) * 1.6 + gear.atk + gr.atk + lvAtk,
     def: gear.def,
     crit: (gear.crit + gr.crit) / 100 + sub('precision'),
     mpCost: Math.min(0.5, gear.mpCost / 100),
