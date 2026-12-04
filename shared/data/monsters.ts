@@ -123,7 +123,7 @@ export const MONSTERS: Record<MonsterId, MonsterDef> = {
   corvus_x: { name: '코르버스', level: 13, hp: 14000, exp: 1200, touch: 26, gold: [0, 0], w: 64, h: 116, ai: 'corvus', speed: [80, 80], chase: 1, boss: true },
   // ---- 메인스토리 1장 하부 (2026-12-01). 그림 없음 → 코드로 그린 임시 그림, 수치 임시 ----
   // 붉은 바람 협곡: 오염된 협곡 까마귀 (땅에서 조금 떠서 걷는 몹, 날아다니는 건 아님)
-  canyon_crow: { name: '협곡 까마귀', level: 15, hp: 750, exp: 110, touch: 20, gold: [34, 48], w: 40, h: 53, ai: 'walker', speed: [55, 75], chase: 1.5,
+  canyon_crow: { name: '협곡 까마귀', level: 15, hp: 750, exp: 110, touch: 20, gold: [34, 48], w: 56, h: 76, ai: 'walker', speed: [55, 75], chase: 1.5,
     drops: [{ item: 'crow_feather', chance: 0.3 }] },
   // 폐허 감시초소: 폭풍부리 그레이븐 (중간 보스 2, 보스 메뉴). 코르버스의 까마귀가 마기에 물들어 변이. 패턴 GRAVEN_AI
   graven: { name: '폭풍부리 그레이븐', level: 15, hp: 20000, exp: 1500, touch: 30, gold: [400, 520], w: 104, h: 88, ai: 'graven', speed: [70, 70], chase: 1, boss: true },

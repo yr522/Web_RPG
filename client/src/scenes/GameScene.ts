@@ -438,8 +438,9 @@ export class GameScene extends Phaser.Scene implements Stage {
     const plat = this.add.graphics();
     for (const p of world.solids) {
       if (p.ground) continue;
-      plat.fillStyle(0x6b5640).fillRect(p.x, p.y, p.w, p.h);
-      plat.fillStyle(0x8fae6a).fillRect(p.x, p.y, p.w, 4);
+      const [body, edge] = map.platColor ?? [0x6b5640, 0x8fae6a];
+      plat.fillStyle(body).fillRect(p.x, p.y, p.w, p.h);
+      plat.fillStyle(edge).fillRect(p.x, p.y, p.w, 4);
     }
     this.mapLayer.add(plat);
     for (const s of map.signs) {
@@ -481,7 +482,7 @@ export class GameScene extends Phaser.Scene implements Stage {
       if (talk?.look) {
         // 몬스터 그림을 쓰는 대화 NPC (마나폰 등)
         const m = talk.look, root = this.add.sprite(x, y + 1, mobTexture(m, null), 0).setOrigin(0.5, 1).setDepth(4);
-        root.setScale(MONSTERS[m].h / root.frame.height);
+        root.setScale(MONSTERS[m].h * (talk.scale ?? 1) / root.frame.height);
         const label = this.text(talk.name, 12, '#fff').setOrigin(0.5, 0).setPosition(x, y + 6);
         this.mapLayer.add(root);
         this.mapLayer.add(label);
