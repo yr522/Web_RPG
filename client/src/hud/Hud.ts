@@ -366,7 +366,7 @@ export class Hud {
     const e = s.world.enemies.find(o => MONSTERS[o.mob].boss && !o.dead && !o.held);
     this.set('bossOn', this.els.boss, 'class', e ? 'bossbar on' : 'bossbar');
     if (!e) return;
-    const layers = Math.max(1, Math.round(e.maxHp / (BOSS_BAR.layerHp * atkScale(bossRefLevel(e.mob) ?? 1)))), per = e.maxHp / layers;
+    const layers = Math.max(1, Math.round(e.maxHp / (BOSS_BAR.layerHp * atkScale(bossRefLevel(e.mob, s.world.difficulty) ?? 1)))), per = e.maxHp / layers;
     const hp = Math.max(0, e.hp), li = Math.max(0, Math.ceil(hp / per) - 1), f = hp <= 0 ? 0 : (hp - li * per) / per;
     const col = (i: number) => BOSS_BAR.colors[i % BOSS_BAR.colors.length];
     const tr = this.bossTrail, now = performance.now();

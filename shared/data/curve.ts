@@ -10,8 +10,8 @@ export const LEVEL_PENALTY = [0.76, 0.7, 0.7, 0.67, 0.65];
 
 const at = (a: number[], level: number) => a[Math.min(a.length, Math.max(1, level)) - 1];
 /** 곡선 도입 전의 레벨별 공격력·체력 (마법사 기준) */
-const oldAtk = (level: number) => 31 + 4.8 * (level - 1);
-const oldHp = (level: number) => 110 + 8 * (level - 1);
+const oldAtk = (level: number) => 31 + 4.8 * (Math.min(level, ATK_CURVE.length) - 1);
+const oldHp = (level: number) => 110 + 8 * (Math.min(level, MOB_DMG_CURVE.length) - 1);
 
 /** 레벨업으로 더해지는 공격력 */
 export const curveAtkBonus = (level: number) => Math.max(0, at(ATK_CURVE, level) - oldAtk(level));
