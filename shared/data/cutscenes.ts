@@ -800,8 +800,9 @@ const EMBER_STORY: Record<string, CutStep[]> = {
   ],
 };
 
-/** 미지의 공간: 일곱 잔상이 안개 속에서 걸어 나와 둘러섬 (마지막 한 명만 기다림) */
-const sevenWalk: CutStep[] = EL_SEVEN.map((o, i) => ({ walk: { who: `npc:${o.id}` as Who, to: o.to, speed: 150 }, wait: i === EL_SEVEN.length - 1 ? undefined : false }));
+/** 미지의 공간: 일곱 잔상이 안개 속에서 걸어 나와 둘러섬 (가장 멀리 걷는 잔상이 도착할 때까지 기다림) */
+const farthestSeven = EL_SEVEN.reduce((best, o, i) => (Math.abs(o.to - o.from) > Math.abs(EL_SEVEN[best].to - EL_SEVEN[best].from) ? i : best), 0);
+const sevenWalk: CutStep[] = EL_SEVEN.map((o, i) => ({ walk: { who: `npc:${o.id}` as Who, to: o.to, speed: 150 }, wait: i === farthestSeven ? undefined : false }));
 const sevenFace: CutStep[] = EL_SEVEN.map(o => ({ face: { who: `npc:${o.id}` as Who, dir: (o.to < VOID_SPACE.gem ? 1 : -1) as 1 | -1 } }));
 
 // ---- 마법사 개인 스토리 1막 (2026-12-06). 대사는 npcs.ts 의 el_scene (플래그 el_s) ----
