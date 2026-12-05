@@ -100,15 +100,19 @@ export const EL_ORDER = ['fire', 'water', 'earth', 'light', 'dark'] as const;
 export const EL_RESON = { max: 5, time: 6, dmg: 0.03, cast: 0.04 };
 /** 원소의 비의: 원소 피해 +elem (직접 타격), 원소 반응 피해 +react */
 export const EL_MYSTIC = { elem: 0.06, react: 0.12 };
-/** 프리마 볼트 (Z, 마력탄 대체): 지금 평타 원소로 나감. 타이밍은 마력탄(MAGE_SHOT.madan) 그대로 */
-export const EL_BOLT = { coef: 1.5, speed: 640, range: 400, size: 18 };
+/**
+ * 프리마 볼트 (Z, 마력탄 대체): 지금 평타 원소로 나감. shot = 쏘는 순간, dur = 동작 끝, lock = 다음 행동까지 (캐스팅 배율 적용).
+ * 2026-12-05 유저: 딜 지분이 너무 커서 계수 대신 연사 간격으로 하향 (마력탄 0.45초 → 0.6초에 한 발)
+ */
+export const EL_BOLT = { coef: 1.5, speed: 640, range: 400, size: 18, shot: 0.18, dur: 0.28, lock: 0.32 };
 /** 엘리멘탈 시프트: 캐스팅 cast 초가 끝나면 평타 원소가 다음 순서로 */
 export const EL_SHIFT = { cast: 0.3 };
 /**
  * 펜타 서클: 캐스팅 뒤 내 앞 dist 에 반지름 r 마법진 (몸 높이 그대로라 공중에도). life 초 동안 first 뒤 every 초마다 원 안 적을 때림 (최대 max).
- * 원소는 불부터 EL_ORDER 순서로 한 번씩 돎
+ * 원소는 불부터 EL_ORDER 순서로 한 번씩 돎.
+ * 2026-12-05 유저: 화륜보다 느린 1초 넘는 템포 → 코덱스 측정으로 1.1초 (보스 1:1 에서 틱 사이에 평타를 끼워 넣을 여유), 10타
  */
-export const EL_PENTA = { cast: 0.4, dist: 150, r: 110, life: 8, first: 0.3, every: 0.8, coef: 0.6, max: 6 };
+export const EL_PENTA = { cast: 0.4, dist: 150, r: 110, life: 10.3, first: 0.3, every: 1.1, coef: 0.6, max: 6 };
 /** 프로스트 트라이어드: 앞 w × h (발 기준) 를 every 초 간격 hits 번. 맞은 일반 몬스터는 빙결 */
 export const EL_FROST = { cast: 0.35, dx: 20, w: 200, h: 180, hits: 3, every: 0.18, coef: 0.9, max: 6 };
 /** 빙결 (프로스트 트라이어드): time 초 동안 이동 속도 × (1 − slow). 둔화와 겹치지 않고 빙결이 먼저. 보스는 안 걸림 */

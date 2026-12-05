@@ -51,7 +51,8 @@ export const SKILLS: Record<string, SkillDef> = {
   jilpung: { name: '질풍참', cd: 3, mp: 3, elements: ['fire', 'light'] },
   cheonbung: { name: '천붕', cd: 0, mp: 22, elements: ALL_ELEMENTS },
   madan: { name: '마력탄', cd: 0, mp: 0, elements: ALL_ELEMENTS },
-  gidung: { name: '원소 기둥', cd: 7, mp: 27, elements: ['fire', 'water', 'earth'] },
+  // 쿨 7 → 12 (2026-12-05 유저: 계수 대신 쿨로 남발 줄이기)
+  gidung: { name: '원소 기둥', cd: 12, mp: 27, elements: ['fire', 'water', 'earth'] },
   pado: { name: '원소 파도', cd: 9, mp: 33, elements: ['fire', 'earth'] },
   haebang: { name: '마력 해방', cd: 60, mp: 30, elements: [] },
   hwasal: { name: '마법 화살', cd: 0, mp: 0, elements: ALL_ELEMENTS },

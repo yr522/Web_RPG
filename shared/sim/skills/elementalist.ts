@@ -1,6 +1,5 @@
 // 마법사 1차 전직 「엘리멘탈리스트」 스킬 (수치 data/job.ts, 임시). 이펙트는 도형 임시
 import { ELEMENTS, type Element } from '../../data/elements';
-import { MAGE_SHOT } from '../../data/classes';
 import { EL_BOLT, EL_FROST, EL_FULGUR, EL_METEOR, EL_ORDER, EL_PENTA, EL_RADIX, EL_SHARD, EL_SHIFT, FREEZE } from '../../data/job';
 import type { PlayerState } from '../entities';
 import type { SkillWorld } from './types';
@@ -15,7 +14,7 @@ export const boltElem = (p: PlayerState): Element => EL_ORDER[p.elemIdx % EL_ORD
 export const ELEMENTALIST_START: Record<string, (w: SkillWorld, p: PlayerState, chain: boolean) => void> = {
   /** 프리마 볼트: 마력탄 대체. 지금 평타 원소로 */
   el_bolt(w, p) {
-    const el = boltElem(p), cm = castMult(p), T = MAGE_SHOT.madan, S = EL_BOLT;
+    const el = boltElem(p), cm = castMult(p), S = EL_BOLT, T = S;
     p.action = {
       name: 'cast', skill: 'el_bolt', t: 0, dur: T.dur * cm, superArmor: true, cast: true, castEnd: T.shot * cm,
       events: [{ at: T.shot * cm, fn: () => { w.addProj(p, { kind: 'orb', x: cx(p) + p.face * 20, y: cy(p) - 4, vx: p.face * S.speed, vy: 0, range: S.range, size: S.size, coef: S.coef, elem: el, kb: 160, skill: 'el_bolt' }); } }],
