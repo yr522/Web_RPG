@@ -1488,4 +1488,25 @@ describe('성장곡선 (2026-12-04)', () => {
     expect(hit(14) / hit(15)).toBeCloseTo(0.76, 1);
     expect(hit(20) / hit(15)).toBeCloseTo(1, 1);
   });
+  it('원소 반응 이름이 뜨고 0.5초 안의 같은 반응은 이름만 생략된다', () => {
+    const w = new World('canyon', 7);
+    const d = newSave('t', 'warrior', 'M');
+    const p = w.addPlayer('p', d, 300);
+    const e = w.enemies[0]!;
+    e.hp = e.maxHp = 1e9;
+    const hit = (elem: 'fire' | 'light') => {
+      w.takeEvents();
+      (w as unknown as { hitEnemy(e: unknown, h: unknown): void }).hitEnemy(e, { owner: p, face: 1, coef: 1, elem, order: 0, chain: false, kb: 0, sm: 1, skill: 'basic' });
+      return w.takeEvents().find(ev => ev.type === 'float' && ev.react);
+    };
+    hit('fire');
+    const r1 = hit('light');
+    expect(r1 && r1.type === 'float' ? r1.react?.name : undefined).toBe('작열');
+    run(w, 0.1);
+    const r2 = hit('fire');
+    expect(r2 && r2.type === 'float' && r2.react ? r2.react.name : 'missing').toBeUndefined();
+    run(w, 0.55);
+    const r3 = hit('light');
+    expect(r3 && r3.type === 'float' ? r3.react?.name : undefined).toBe('작열');
+  });
 });

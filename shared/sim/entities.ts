@@ -133,6 +133,8 @@ export interface Enemy extends Body {
   stun: number;
   /** 마지막으로 맞은 원소 (원소 반응용) */
   record: Element | null;
+  /** 마지막으로 반응 이름을 띄운 시점 (연타 시 이름 도배 방지용) */
+  lastReactName?: { name: string; t: number };
   dead: boolean;
   deadT: number;
   spawnX: number;

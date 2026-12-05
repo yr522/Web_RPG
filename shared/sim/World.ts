@@ -867,8 +867,15 @@ export class World implements SkillWorld {
         e.hp -= rd;
         dealt += rd;
         const rc = ELEMENTS[r.element].color;
-        // 반응 이름은 안 씀: 타격 숫자 옆에 이번 원소(위) → 직전 원소(아래) 색 숫자
-        num.react = { text: `${rd}`, color: ELEMENTS[h.elem].color, color2: ELEMENTS[e.record].color };
+        // 같은 적·같은 반응이 0.5초 안에 또 터지면 이름만 생략 (마지막으로 이름을 띄운 시점 기준)
+        const showName = !e.lastReactName || e.lastReactName.name !== r.name || this.time - e.lastReactName.t >= 0.5;
+        if (showName) e.lastReactName = { name: r.name, t: this.time };
+        num.react = {
+          ...(showName ? { name: r.name, nameColor: rc } : {}),
+          text: `${rd}`,
+          color: ELEMENTS[h.elem].color,
+          color2: ELEMENTS[e.record].color,
+        };
         this.fx({ kind: 'ring', x: cx(e), y: cy(e), color: rc, r0: 10, r1: 70, life: 0.35 });
       }
     }

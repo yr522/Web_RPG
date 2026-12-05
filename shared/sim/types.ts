@@ -37,10 +37,10 @@ export type GameEvent =
   | { type: 'say'; who: string; text: string; life?: number }
   /** 머리 위에 떠오르는 글자 (피해, 회복 등) */
   /**
-   * stack = 맞은 몬스터 id (같은 몬스터의 데미지는 한 줄씩 위로 쌓음), crit = 치명타(별 표시),
-   * react = 이 타격이 터뜨린 원소 반응 (옆에 위 color → 아래 color2 그라데이션)
+   * stack = 맞은 몬스터 id (같은 몬스터의 데미지 그룹), crit = 치명타(별 표시),
+   * react = 이 타격이 터뜨린 원소 반응 (윗줄에 반응 이름 + 위 color → 아래 color2 그라데이션 숫자)
    */
-  | { type: 'float'; x: number; y: number; text: string; color: string; size?: number; life?: number; stack?: EntityId; crit?: boolean; react?: { text: string; color: string; color2: string } }
+  | { type: 'float'; x: number; y: number; text: string; color: string; size?: number; life?: number; stack?: EntityId; crit?: boolean; react?: { name?: string; nameColor?: string; text: string; color: string; color2: string } }
   /** 화면 가운데 큰 글씨 */
   | { type: 'banner'; playerId: EntityId; text: string; color?: string }
   /** 화면 오른쪽 아래 시스템 로그 한 줄 (경험치·골드·아이템 획득 등, 2026-12-01) */
