@@ -165,6 +165,39 @@ describe('강의실 → 촉매 → 훈련장 지하', () => {
     expect(ids(s, 'classroom_magic')).toContain('prof');
     expect(ids(s, 'classroom_magic')).not.toContain('lectern');
   });
+  it('장면이 끊겨도 마저 할 수 있음 (보석·엘린 교수에게 다시 말 걸기)', () => {
+    const base = () => {
+      const s = chapter1Done();
+      for (const id of ['el1', 'el2', 'el3']) s.quests[id] = { active: false, counts: [], done: true };
+      s.quests.el4 = { active: true, counts: [1], done: false };
+      return s;
+    };
+    // 엘린봇 보고 전에 끊김 → 보석이 보고부터, 그다음 대화로 이어짐
+    const a = base();
+    playTalk(a, 'el_gem');
+    expect(questState(a, 'el4')).toBe('done');
+    playTalk(a, 'el_gem');
+    expect(a.flags.job_elem).toBe(1);
+    // 일곱 잔상 도중에 끊김 (el5 하는 중)
+    const b = base();
+    playCut(b, 'el_void');
+    applyEffect(b, { quest: 'give', id: 'el5' });
+    playTalk(b, 'el_gem');
+    expect(b.flags.job_elem).toBe(1);
+    // 현실 복귀 도중에 끊김 (el6 하는 중): 보석 또는 엘린 교수
+    for (const npc of ['el_gem', 'prof_magic']) {
+      const c = base();
+      playCut(c, 'el_void');
+      applyEffect(c, { quest: 'give', id: 'el5' });
+      c.flags.el_seen = 1;
+      applyEffect(c, { quest: 'report', id: 'el5' });
+      applyEffect(c, { quest: 'give', id: 'el6' });
+      expect(ids(c, 'training_under')).toContain('prof_magic');
+      playTalk(c, npc);
+      expect(questState(c, 'el6'), npc).toBe('done');
+      expect(c.flags.job_elem).toBe(1);
+    }
+  });
   it('다른 직업 강의실은 그대로', () => {
     const s = chapter1Done('warrior');
     expect(ids(s, 'classroom_sword')).toContain('prof');

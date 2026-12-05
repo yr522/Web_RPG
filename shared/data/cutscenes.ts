@@ -801,6 +801,21 @@ const EMBER_STORY: Record<string, CutStep[]> = {
 };
 
 /** 미지의 공간: 일곱 잔상이 안개 속에서 걸어 나와 둘러섬 (가장 멀리 걷는 잔상이 도착할 때까지 기다림) */
+/** 현실 복귀 (화면이 어두운 상태에서): 훈련장 지하 → 엘린 교수 → 엘리멘탈리스트 전직 → 엘린 교수는 강의실로 */
+const EL_RETURN: CutStep[] = [
+  { do: { flag: 'el_s', set: 7 } },
+  { go: { map: 'training_under', x: 500 } },
+  { cam: 'follow', time: 0 },
+  { ui: true },
+  { fade: 'in', time: 1 },
+  { walk: { who: 'npc:prof_magic', to: 'player', speed: 220 } },
+  { face: { who: 'player', dir: 1 } },
+  { talk: 'el_scene' },
+  { do: { flag: 'el_return', set: 1 } },
+  { do: { quest: 'report', id: 'el6' } },
+  // 1막 끝: 엘린 교수는 강의실로 (교탁 대신 다시 교수님)
+  { do: { flag: 'el_back', set: 1 } },
+];
 const farthestSeven = EL_SEVEN.reduce((best, o, i) => (Math.abs(o.to - o.from) > Math.abs(EL_SEVEN[best].to - EL_SEVEN[best].from) ? i : best), 0);
 const sevenWalk: CutStep[] = EL_SEVEN.map((o, i) => ({ walk: { who: `npc:${o.id}` as Who, to: o.to, speed: 150 }, wait: i === farthestSeven ? undefined : false }));
 const sevenFace: CutStep[] = EL_SEVEN.map(o => ({ face: { who: `npc:${o.id}` as Who, dir: (o.to < VOID_SPACE.gem ? 1 : -1) as 1 | -1 } }));
@@ -836,18 +851,10 @@ const ELEM_STORY: Record<string, CutStep[]> = {
     { do: { flag: 'el_seen', set: 1 } },
     { do: { quest: 'report', id: 'el5' } },
     { do: { quest: 'give', id: 'el6' } },
-    { go: { map: 'training_under', x: 500 } },
-    { cam: 'follow', time: 0 },
-    { ui: true },
-    { fade: 'in', time: 1 },
-    { walk: { who: 'npc:prof_magic', to: 'player', speed: 220 } },
-    { face: { who: 'player', dir: 1 } },
-    { talk: 'el_scene' },
-    { do: { flag: 'el_return', set: 1 } },
-    { do: { quest: 'report', id: 'el6' } },
-    // 1막 끝: 엘린 교수는 강의실로 (교탁 대신 다시 교수님)
-    { do: { flag: 'el_back', set: 1 } },
+    ...EL_RETURN,
   ],
+  // 현실 복귀가 끊겼을 때 다시 (미지의 공간 보석 · 훈련장 지하 엘린 교수에게 말 걸면)
+  el_return: [{ lock: true }, { fade: 'out', time: 0.6 }, ...EL_RETURN],
   // 학교에 들어오면: 기숙사 → 마력탄이 튀어 작은 폭발 → 동급생 · 훈련교관 둘 → 엘린 교수님께
   el_start: [
     { do: { flag: 'el_s', set: 0 } },

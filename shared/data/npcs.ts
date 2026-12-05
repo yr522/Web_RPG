@@ -828,7 +828,11 @@ export const TALK_NPCS: Record<string, TalkNpcDef> = {
       ]),
     ],
   },
-  prof_magic: { name: '마법학과 엘린 교수', icon: '🔮', tint: 0xb0a0e0, dialogue: [] },
+  prof_magic: {
+    name: '마법학과 엘린 교수', icon: '🔮', tint: 0xb0a0e0, dialogue: [],
+    // 마법사 1막: 현실 복귀 장면이 끊겼으면 다시
+    talks: [{ when: { quest: 'el6', state: 'active' }, steps: [{ cutscene: 'el_return' }] }],
+  },
   // ---- 마법사 개인 스토리 1막 (2026-12-06, 대사 document/scenario/전직_1막_마법사_대사초안.md: 제미나이 작성 · 코덱스 검토) ----
   // 엘린 교수가 훈련장 지하에 가 있는 동안 강의실 교탁 (안 보임): 교수님 메뉴를 대신 엶
   // 미지의 공간: 역광을 받아 까맣게 보이는 작은 보석 (정체 비공개, 코드 그림). 말을 걸면 일곱 잔상 (el_seven)
@@ -844,8 +848,10 @@ export const TALK_NPCS: Record<string, TalkNpcDef> = {
         { do: { quest: 'give', id: 'el5' } },
         { cutscene: 'el_seven' },
       ] },
-      // 장면이 끊겼으면 다시
+      // 장면이 끊겼으면 다시 (엘린봇 보고 전에 끊겼으면 보고부터)
+      { when: { quest: 'el4', state: 'ready' }, steps: [{ line: '...' }, { do: { quest: 'report', id: 'el4' } }] },
       { when: { quest: 'el5', state: 'active' }, steps: [{ cutscene: 'el_seven' }] },
+      { when: { quest: 'el6', state: 'active' }, steps: [{ cutscene: 'el_return' }] },
     ],
   },
   // 일곱 잔상 (대영웅 5인 + 성녀 + 짐꾼): 이름은 전부 ???, 맵·대화창 그림은 실루엣
