@@ -3,7 +3,7 @@ import Phaser from 'phaser';
 import { GROUND_Y, JANG_SEAT, MAP_BGM } from '@shared/data/maps';
 import { drawMapleBackdrop, drawMapleTree, drawRidgeShelter } from './mapleArt';
 import { CLASSES, DOYAK, GIDUNG, HINT, SOYONG_VISUAL_R } from '@shared/data/classes';
-import { EMBER_WHEEL } from '@shared/data/job';
+import { EL_METEOR, EL_ORDER, EL_PENTA, EL_RESON, EMBER_WHEEL } from '@shared/data/job';
 import type { Session } from '../session/LocalSession';
 import type { Input } from '../input/Input';
 import type { Hud } from '../hud/Hud';
@@ -1383,6 +1383,12 @@ export class GameScene extends Phaser.Scene implements Stage {
       if (e.root && e.root > 0 && !e.dead) {
         g.lineStyle(3, hex(ELEMENTS.earth.color), 0.9).strokeEllipse(e.x + e.w / 2, e.y + e.h - 3, e.w + 14, 12);
       }
+      // 빙결: 몸을 덮는 옅은 얼음 + 머리 위 얼음 조각
+      if (e.freeze && e.freeze > 0 && !e.dead) {
+        g.fillStyle(0xa8e0ff, 0.28).fillRect(e.x, e.y, e.w, e.h);
+        const fx = e.x + e.w / 2 + 2, fy = e.y - 20;
+        g.fillStyle(0xbfeaff).fillTriangle(fx, fy - 7, fx - 5, fy, fx + 5, fy).fillTriangle(fx - 5, fy, fx + 5, fy, fx, fy + 7);
+      }
     }
     // 보스 방 보안장치 (푸른 오브): 조준 중이면 고정된 방향으로 조준선, 탄
     // 보스 패턴 예고: 반투명 상자 (끝날수록 진해짐, 테두리 깜빡임)
@@ -1640,6 +1646,40 @@ export class GameScene extends Phaser.Scene implements Stage {
         const a = rot + i * Math.PI / 2;
         g.lineStyle(7, col, 0.85 * al).beginPath().arc(o.x, o.y, r - 6, a, a + 0.8).strokePath();
         g.lineStyle(2, 0xffe0a0, al).beginPath().arc(o.x, o.y, r - 6, a + 0.3, a + 0.8).strokePath();
+      }
+    }
+    // 펜타 서클: 도는 오각형 마법진, 꼭짓점마다 원소 색. 다음에 때릴 원소 꼭짓점이 크게 (임시)
+    for (const o of world.pentas) {
+      const S = EL_PENTA, al = Math.min(1, (S.life - o.t) / 0.4, o.t / 0.2), rot = o.t * 1.6, next = o.n % EL_ORDER.length;
+      u.fillStyle(0xe8c8ff, 0.08 * al).fillCircle(o.x, o.y, S.r);
+      u.lineStyle(2, 0xe8c8ff, 0.6 * al).strokeCircle(o.x, o.y, S.r).strokeCircle(o.x, o.y, S.r * 0.82);
+      const pt = (i: number) => { const a = rot + i * Math.PI * 2 / 5 - Math.PI / 2; return { x: o.x + Math.cos(a) * S.r * 0.82, y: o.y + Math.sin(a) * S.r * 0.82 }; };
+      for (let i = 0; i < 5; i++) {
+        const a = pt(i), b = pt((i + 2) % 5);
+        u.lineStyle(2, 0xe8c8ff, 0.45 * al).lineBetween(a.x, a.y, b.x, b.y);
+      }
+      for (let i = 0; i < 5; i++) {
+        const a = pt(i);
+        g.fillStyle(hex(ELEMENTS[EL_ORDER[i]].color), al).fillCircle(a.x, a.y, i === next ? 9 : 5);
+      }
+    }
+    // 메테오: 떨어지는 화염구와 꼬리 (임시)
+    for (const o of world.meteors) {
+      const k = Math.min(1, o.t / EL_METEOR.fall), x = o.x0 + (o.x1 - o.x0) * k, y = o.y0 + (o.y1 - o.y0) * k;
+      const dx = (o.x1 - o.x0), dy = (o.y1 - o.y0), len = Math.hypot(dx, dy) || 1;
+      for (let i = 6; i >= 1; i--) g.fillStyle(i % 2 ? 0xffd84a : hex(ELEMENTS.fire.color), 0.12 * (7 - i)).fillCircle(x - dx / len * i * 16, y - dy / len * i * 16, 30 - i * 3);
+      g.fillStyle(hex(ELEMENTS.fire.color), 0.95).fillCircle(x, y, 34);
+      g.fillStyle(0xffd84a, 0.9).fillCircle(x + 6, y - 6, 16);
+      // 떨어질 자리 표시
+      u.lineStyle(2, hex(ELEMENTS.fire.color), 0.3 + 0.4 * k).strokeEllipse(o.x1, o.y1 - 3, EL_METEOR.r * 2 * (0.4 + 0.6 * k), 18);
+    }
+    // 아르카나: 몸 둘레를 도는 중첩 수만큼의 원소 구슬 (임시)
+    for (const p of world.players.values()) {
+      if (p.arcana.n <= 0 || p.downT > 0) continue;
+      const bx = p.x + p.w / 2, by = p.y + p.h / 2, t = this.time.now / 600;
+      for (let i = 0; i < p.arcana.n; i++) {
+        const a = t + i * Math.PI * 2 / EL_RESON.max;
+        g.fillStyle(hex(ELEMENTS[EL_ORDER[i]].color), 0.9).fillCircle(bx + Math.cos(a) * 30, by + Math.sin(a) * 12, 4);
       }
     }
     // 불의 검: 몸 앞에 일렁이는 불씨 (임시)

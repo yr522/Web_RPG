@@ -225,6 +225,7 @@ export class NpcDialog {
     opts.appendChild(el('button', 'opt', '💰 골드 +1000', () => this.act({ type: 'debug', what: 'gold' })));
     opts.appendChild(el('button', 'opt', '💍 개발자의 반지', () => this.act({ type: 'debug', what: 'devRing' })));
     if (this.session.save.cls === 'warrior') opts.appendChild(el('button', 'opt', '🔥 불씨지기 전직 켜기/끄기', () => this.act({ type: 'debug', what: 'jobEmber' })));
+    if (this.session.save.cls === 'mage') opts.appendChild(el('button', 'opt', '🔮 엘리멘탈리스트 전직 켜기/끄기', () => this.act({ type: 'debug', what: 'jobElem' })));
     opts.appendChild(el('button', 'opt', '⏭️ 생일 준비 시작까지 건너뛰기', () => this.act({ type: 'debug', what: 'skipBirthdayStart' })));
     opts.appendChild(el('button', 'opt', '⏭️ 생일 준비 완료까지 건너뛰기', () => this.act({ type: 'debug', what: 'skipBirthdayDone' })));
     opts.appendChild(el('button', 'opt', '⏭️ 메인스토리 1장 끝까지 건너뛰기', () => this.act({ type: 'debug', what: 'skipChapter1' })));
@@ -522,7 +523,7 @@ export class NpcDialog {
             row.appendChild(c);
           }
           b.appendChild(row);
-        } else if (!sk.passive) b.appendChild(el('p', 'note', '원소가 없는 버프 스킬이야."'));
+        } else if (!sk.passive && !isJobSkill(id)) b.appendChild(el('p', 'note', '원소가 없는 버프 스킬이야."'));
         const btn = el('button', 'big', '배우기', () => {
           const r = this.act({ type: 'learn', skill: id, element: sk.elements.length ? this.pickElem : null });
           if (r.ok) { this.pickElem = null; this.pickSkill = null; go('main'); }

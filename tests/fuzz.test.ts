@@ -6,8 +6,8 @@ import { MAPS, type MapId } from '../shared/data/maps';
 import { CLASSES, SLOT_KEYS, type ClassId } from '../shared/data/classes';
 import { BOSSES } from '../shared/data/bosses';
 import { newSave } from '../shared/sim/save';
-import { EMBER } from '../shared/data/job';
-import { completeEmber } from '../shared/rules/job';
+import { ELEMENTALIST, EMBER } from '../shared/data/job';
+import { completeEmber, completeJob } from '../shared/rules/job';
 import { emptyCommand, type Command } from '../shared/sim/types';
 import { mulberry32 } from '../shared/sim/rng';
 
@@ -31,10 +31,20 @@ function emberSave() {
   return s;
 }
 
+/** 엘리멘탈리스트 전직 마법사: 전직 스킬을 다 배우고 키에 올림 */
+function elemSave() {
+  const s = strongSave('mage');
+  s.level = 25;
+  completeJob(s, ELEMENTALIST);
+  for (const id of ELEMENTALIST.skills) s.learned[id] = null;
+  s.skillKeys = { Z: 'madan', A: 'el_shift', S: 'el_penta', D: 'el_frost', Q: 'el_radix', W: 'el_fulgur', E: 'el_shard', R: 'el_meteor' };
+  return s;
+}
+
 function mash(map: MapId, cls: ClassId, sec: number, seed: number, ember = false) {
   const diff = BOSSES.some(b => b.room === map) ? 'hard' : undefined;
   const w = new World(map, seed, diff);
-  const p = w.addPlayer('p', ember ? emberSave() : strongSave(cls), 300);
+  const p = w.addPlayer('p', ember ? (cls === 'mage' ? elemSave() : emberSave()) : strongSave(cls), 300);
   const rng = mulberry32(seed);
   for (let i = 0; i < sec / TICK; i++) {
     const cmd: Command = emptyCommand();
@@ -74,6 +84,17 @@ describe('모든 맵 막 누르기 (불씨지기)', () => {
     const bad: string[] = [];
     for (const map of Object.keys(MAPS) as MapId[]) {
       const r = mash(map, 'warrior', 8, 11, true);
+      if (r) bad.push(`${map}: ${r}`);
+    }
+    expect(bad).toEqual([]);
+  }, 60_000);
+});
+
+describe('모든 맵 막 누르기 (엘리멘탈리스트)', () => {
+  it('에러·맵 밖 없음', () => {
+    const bad: string[] = [];
+    for (const map of Object.keys(MAPS) as MapId[]) {
+      const r = mash(map, 'mage', 8, 13, true);
       if (r) bad.push(`${map}: ${r}`);
     }
     expect(bad).toEqual([]);

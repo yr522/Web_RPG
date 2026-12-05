@@ -4,8 +4,8 @@
 // 키 우클릭(모바일 두 번 터치) = 빼기 (화면 아래 고정 스킬 칸은 끌기 안 됨)
 import { CLASSES, MAX_SKILL_LEVEL, SKILLS, SLOT_KEYS, UNLOCK_LEVELS, skillTree, type ClassId, type SlotKey } from '@shared/data/classes';
 import { SKILL_DESC } from '@shared/data/skillDesc';
-import { EMBER } from '@shared/data/job';
-import { isEmber } from '@shared/rules/job';
+import { isJobZ } from '@shared/data/job';
+import { jobOf } from '@shared/rules/job';
 import { ELEMENTS } from '@shared/data/elements';
 import { canLevel, learned, skillLevel } from '@shared/rules/progress';
 import type { ActionResult } from '@shared/rules/progress';
@@ -21,7 +21,7 @@ const DOUBLE_TAP = 350;
 const COLS = ['기본', '2라인', '3라인', '패시브'];
 const DEPT: Record<ClassId, string> = { warrior: '검술과', mage: '마법학과', archer: '궁술과' };
 /** 스킬 레벨이 올라도 피해가 안 느는 스킬 */
-const NO_DAMAGE = ['haebang'];
+const NO_DAMAGE = ['haebang', 'el_shift'];
 
 type DragSrc = { skill: string } | { key: SlotKey };
 
@@ -49,13 +49,13 @@ export class SkillWindow extends PanelWindow {
 
   protected signature() {
     const s = this.session.save;
-    return JSON.stringify([s.cls, s.level, s.learned, s.skillLevels, s.skillPts, s.skillKeys, this.picked, this.jobTab, isEmber(s)]);
+    return JSON.stringify([s.cls, s.level, s.learned, s.skillLevels, s.skillPts, s.skillKeys, this.picked, this.jobTab, jobOf(s)?.name]);
   }
 
   protected render() {
-    const s = this.session.save;
-    if (!isEmber(s)) this.jobTab = false;
-    const ids = this.jobTab ? EMBER.skills : skillTree(s.cls).map(c => c.id);
+    const s = this.session.save, job = jobOf(s);
+    if (!job) this.jobTab = false;
+    const ids = this.jobTab && job ? job.skills : skillTree(s.cls).map(c => c.id);
     if (!ids.includes(this.picked)) this.picked = ids.find(id => learned(s, id)) ?? ids[0];
     this.body.innerHTML = '';
     this.body.append(this.jobTab ? this.jobTree() : this.tree(), this.detail());
@@ -86,11 +86,12 @@ export class SkillWindow extends PanelWindow {
   private head() {
     const s = this.session.save;
     const head = el('h5', 'ui-head', `<span>${DEPT[s.cls]}</span><b>SP ${s.skillPts}</b>`);
-    if (!isEmber(s)) return head;
+    const jd = jobOf(s);
+    if (!jd) return head;
     const first = head.querySelector('span')!;
     const tabs = el('span', 'skw-tabs');
-    for (const [name, job] of [[DEPT[s.cls], false], ['불씨지기', true]] as const) {
-      tabs.appendChild(el('button', this.jobTab === job ? 'on' : '', name, () => { this.jobTab = job; this.refresh(); }));
+    for (const [name, job] of [[DEPT[s.cls], false], [jd.name, true]] as const) {
+      tabs.appendChild(el('button', this.jobTab === job ? 'on' : '', esc(name), () => { this.jobTab = job; this.refresh(); }));
     }
     first.replaceWith(tabs);
     return head;
@@ -102,13 +103,7 @@ export class SkillWindow extends PanelWindow {
     box.appendChild(this.head());
     const tree = el('div', 'skw-tree');
     for (let i = 0; i < 5; i++) tree.appendChild(el('span', ''));
-    const rows: [number, (string | null)[]][] = [
-      [23, ['ember_slash', 'ember_wave', 'ember_flash', 'ember_wheel']],
-      [23, [null, null, null, 'ember_will']],
-      [24, ['ember_draw', null, null, null]],
-      [25, ['ember_cross', null, null, 'ember_mirror']],
-    ];
-    for (const [lv, ids] of rows) {
+    for (const [lv, ids] of jobOf(s)?.layout ?? []) {
       tree.appendChild(el('span', `skw-lv${s.level >= lv ? ' open' : ''}`, `Lv ${lv}`));
       ids.forEach((id, c) => {
         const slot = el('div', `skw-slot c${c}`);
@@ -129,7 +124,7 @@ export class SkillWindow extends PanelWindow {
       `<span class="skw-name">${esc(sk.short ?? sk.name)}</span>${badge}`);
     cell.style.setProperty('--ec', this.color(id));
     cell.addEventListener('click', () => { this.picked = id; this.refresh(); });
-    if (on && !sk.passive && id !== 'ember_slash') this.bindSkillDrag(cell, { skill: id });
+    if (on && !sk.passive && !isJobZ(id)) this.bindSkillDrag(cell, { skill: id });
     return cell;
   }
 
@@ -156,7 +151,7 @@ export class SkillWindow extends PanelWindow {
       }
       box.appendChild(chips);
     }
-    if (!sk.passive && id !== 'ember_slash') {
+    if (!sk.passive && !isJobZ(id)) {
       box.appendChild(el('h5', 'ui-head', '<span>키 등록</span>'));
       box.appendChild(this.keys());
     }

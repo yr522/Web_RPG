@@ -298,14 +298,14 @@ describe('검사 1막 후반', () => {
     const session = new LocalSession(s, store);
     const atk = session.me().stats.atk;
     expect(isEmber(s)).toBe(false);
-    expect(learned(s, EMBER.granted)).toBe(false);
+    expect(learned(s, EMBER.granted[0])).toBe(false);
     for (let i = 0; i < 15; i++) questsOnKill(s, 'maple_jangseung');
     for (let i = 0; i < 10; i++) questsOnKill(s, 'maple_tiger');
     talkToJang(session);
     expect(questState(s, 'em6')).toBe('done');
     expect(isEmber(s)).toBe(true);
     expect(session.me().stats.atk).toBeCloseTo(atk * 1.4);
-    expect(learned(s, EMBER.granted)).toBe(true);
+    expect(learned(s, EMBER.granted[0])).toBe(true);
     expect(learnable(s)).toEqual(expect.arrayContaining(['ember_slash', 'ember_wave', 'ember_flash', 'ember_wheel']));
     expect(learnable(s)).not.toContain('ember_draw');
     s.level = 24;

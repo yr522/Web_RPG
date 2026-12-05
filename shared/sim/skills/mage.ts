@@ -4,6 +4,8 @@ import { ELEMENTS, type Element } from '../../data/elements';
 import { GIDUNG, HINT, MADAN_COEF, MAGE_SHOT, PADO, TELEPORT } from '../../data/classes';
 import type { PlayerState } from '../entities';
 import type { ClassSkills } from './types';
+import { castAction, castMult } from './cast';
+import { ELEMENTALIST_START } from './elementalist';
 
 const color = (e: Element | null) => (e ? ELEMENTS[e].color : '#dddddd');
 const cx = (p: PlayerState) => p.x + p.w / 2;
@@ -11,13 +13,6 @@ const cy = (p: PlayerState) => p.y + p.h / 2;
 
 /** 마력 해방 버프 시간 (초) */
 export const HAEBANG_TIME = 10;
-/** 마력 해방 중: 캐스팅 시간 배율 */
-export const castMult = (p: PlayerState) => (p.buffT > 0 ? 0.5 : 1);
-
-/** 캐스팅이 끝나면 onCast */
-function castAction(p: PlayerState, name: string, time: number, onCast: () => void) {
-  p.action = { name: 'cast', skill: name, t: 0, dur: time * castMult(p), superArmor: true, cast: true, update: () => { p.vx = 0; }, end: onCast };
-}
 
 
 export const MAGE: ClassSkills = {
@@ -129,5 +124,6 @@ export const MAGE: ClassSkills = {
   },
 
   walk: {},
-  auto: ['basic', 'madan'],
+  auto: ['basic', 'madan', 'el_bolt'],
 };
+Object.assign(MAGE.start, ELEMENTALIST_START);

@@ -2,8 +2,8 @@
 import { curveAtkBonus, hpScale } from '../data/curve';
 import { CLASSES, INT_REGEN, PASSIVE, classActiveIds, CREATE_STAT_POINTS, DEFAULT_NAME, NAME_MAX, SLOT_KEYS, START_STAT, type ClassId, type SlotKey, type StatId } from '../data/classes';
 import type { Element } from '../data/elements';
-import { EMBER } from '../data/job';
-import { isEmber, refundIlseom } from '../rules/job';
+import { JOBS } from '../data/job';
+import { jobOf, refundReplaced } from '../rules/job';
 import type { MapId } from '../data/maps';
 import { START_ITEMS, START_LOOKS, START_WEAPON, canWear, itemDef, lookFits, type EquipSlot } from '../data/items';
 import { questDef } from '../data/quests';
@@ -200,10 +200,10 @@ function cleanSave(s: SaveData) {
   }
   s.questPins = s.questPins.filter(id => s.quests[id]?.active);
   // 다른 직업 스킬·없는 스킬이 키에 있으면 빼기
-  const usable = [...classActiveIds(s.cls), ...(s.cls === 'warrior' ? EMBER.skills.filter(id => id !== 'ember_slash') : [])];
+  const usable = [...classActiveIds(s.cls), ...JOBS.filter(j => j.cls === s.cls).flatMap(j => j.skills.filter(id => id !== j.z))];
   for (const [k, id] of Object.entries(s.skillKeys) as [SlotKey, string][]) if (!usable.includes(id)) delete s.skillKeys[k];
-  // 이미 불씨베기를 배운 저장: 일섬 SP 돌려주기
-  refundIlseom(s);
+  // 이미 전직 평타를 배운 저장: 대신한 스킬 SP 돌려주기
+  refundReplaced(s);
   // Z 는 기본 공격 자리로 고정 (2026-11-22): 첫 직업 스킬은 Z 에만
   const first = CLASSES[s.cls].skills[0];
   for (const k of SLOT_KEYS) if (k !== 'Z' && s.skillKeys[k] === first) delete s.skillKeys[k];
@@ -255,7 +255,7 @@ export function deriveStats(s: SaveData): DerivedStats {
   const sub = (id: SubStatId) => (s.sub?.[id] ?? 0) * SUB_STATS[id].per;
   const lvAtk = curveAtkBonus(s.level);
   // 전직 공격력 도약 (합계에 곱함)
-  const job = isEmber(s) ? 1 + EMBER.atk : 1;
+  const jd = jobOf(s), job = jd ? 1 + jd.atk : 1;
   return {
     maxHp: Math.round((c.hp + (s.level - 1) * 8 + (st.str - 5) * 6) * hpScale(s.level) + gear.hp),
     maxMp: Math.round((c.mp + (s.level - 1) * 5) * (1 + PASSIVE.maxmp.pct * plv(s, 'maxmp')) + gear.mp),

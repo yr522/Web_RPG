@@ -1,6 +1,6 @@
 // 직업 3종 (기획서 2장, 14장 수치)
 import { ALL_ELEMENTS, type Element } from './elements';
-import { EMBER } from './job';
+import { JOBS } from './job';
 
 export type ClassId = 'warrior' | 'mage' | 'archer';
 export type StatId = 'str' | 'dex' | 'int';
@@ -85,6 +85,17 @@ export const SKILLS: Record<string, SkillDef> = {
   ember_cross: { name: '일륜십자섬', short: '십자섬', cd: 16, mp: 12, elements: ['light'] },
   ember_will: { name: '불씨의 의지', cd: 0, mp: 0, elements: [], passive: true, fixed: true },
   ember_mirror: { name: '명경지수', cd: 0, mp: 0, elements: [], passive: true, fixed: true },
+  // 1차 전직 「엘리멘탈리스트」 (data/job.ts, 수치 임시). 평타·펜타 서클은 원소가 바뀌어서 배울 때 고르는 원소 없음
+  el_bolt: { name: '프리마 볼트', short: '프리마', cd: 0, mp: 0, elements: [] },
+  el_shift: { name: '엘리멘탈 시프트', short: '시프트', cd: 0, mp: 0, elements: [], fixed: true },
+  el_penta: { name: '펜타 서클', cd: 30, mp: 20, elements: [] },
+  el_frost: { name: '프로스트 트라이어드', short: '프로스트', cd: 5, mp: 14, elements: ['water'] },
+  el_radix: { name: '실바 라딕스', short: '라딕스', cd: 8, mp: 16, elements: ['earth'] },
+  el_fulgur: { name: '풀구르', cd: 9, mp: 20, elements: ['light'] },
+  el_shard: { name: '다크니스 샤드', short: '샤드', cd: 5, mp: 14, elements: ['dark'] },
+  el_meteor: { name: '메테오', cd: 16, mp: 30, elements: ['fire'] },
+  el_reson: { name: '오원소 공명', cd: 0, mp: 0, elements: [], passive: true, fixed: true },
+  el_mystic: { name: '원소의 비의', cd: 0, mp: 0, elements: [], passive: true, fixed: true },
 };
 
 /**
@@ -109,7 +120,8 @@ export const classSkillIds = (cls: ClassId) => skillTree(cls).map(c => c.id);
 export const classActiveIds = (cls: ClassId) => classSkillIds(cls).filter(id => !SKILLS[id].passive);
 /** 이 스킬을 배울 수 있는 레벨 */
 export function unlockLevel(cls: ClassId, id: string) {
-  if (cls === 'warrior' && EMBER.unlock[id]) return EMBER.unlock[id];
+  const job = JOBS.find(j => j.cls === cls && j.unlock[id]);
+  if (job) return job.unlock[id];
   const c = skillTree(cls).find(o => o.id === id);
   return c ? UNLOCK_LEVELS[c.row] : Infinity;
 }
@@ -271,7 +283,7 @@ export const MADAN_COEF = 1.5;
  */
 export const BASIC_TARGETS: Partial<Record<ClassId, { skills: string[]; max: number; splash?: number }>> = {
   warrior: { skills: ['basic', 'ilseom'], max: 2 },
-  mage: { skills: ['basic', 'madan'], max: 2, splash: 60 },
+  mage: { skills: ['basic', 'madan', 'el_bolt'], max: 2, splash: 60 },
 };
 
 /**

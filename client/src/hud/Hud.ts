@@ -2,7 +2,9 @@
 // 게임 상태를 읽어서 보여주기만 하고, 버튼 입력은 Input 으로 넘긴다.
 import { isEmber } from '@shared/rules/job';
 import { canSubUp } from '@shared/rules/substats';
-import { emberZ, learned as hasSkill } from '@shared/rules/progress';
+import { jobZ, learned as hasSkill } from '@shared/rules/progress';
+import { EL_ORDER } from '@shared/data/job';
+import { boltElem } from '@shared/sim/skills/elementalist';
 import { CLASSES, DOWN_TIME, SKILLS, SLOT_KEYS, unlockLevel, expNeed, type SlotKey } from '@shared/data/classes';
 import { ELEMENTS, NO_ELEMENT } from '@shared/data/elements';
 import { PHASES, timeInfo } from '@shared/sim/clock';
@@ -335,7 +337,7 @@ export class Hud {
   }
 
   private slotView(s: Session, k: SlotKey): SlotView {
-    const save = s.save, id = k === 'Z' && emberZ(save) && save.skillKeys[k] ? 'ember_slash' : save.skillKeys[k];
+    const save = s.save, jz = k === 'Z' ? jobZ(save) : null, id = jz && save.skillKeys[k] ? jz : save.skillKeys[k];
     if (!id) return { slot: k, name: '', sub: '', color: '', locked: false, empty: true, cd: 0 };
     const i = CLASSES[save.cls].skills.indexOf(id);
     // Z: 채집 도구를 끼면 채집, 맞는 무기가 없으면 주먹질. 다른 칸은 무기가 없으면 못 씀 (잠김)
@@ -347,9 +349,10 @@ export class Hud {
     const sk = SKILLS[id];
     const name = sk.short ?? sk.name;
     if (!learned) return { slot: k, name, sub: `Lv${unlockLevel(save.cls, id)}`, color: '', locked: true, empty: false, cd: 0 };
-    const el = save.learned[id];
-    const e = el ? ELEMENTS[el] : NO_ELEMENT;
     const me = s.me();
+    // 프리마 볼트: 지금 평타 원소 · 엘리멘탈 시프트: 바뀔 다음 원소
+    const el = id === 'el_bolt' ? boltElem(me) : id === 'el_shift' ? EL_ORDER[(me.elemIdx + 1) % EL_ORDER.length] : save.learned[id];
+    const e = el ? ELEMENTS[el] : NO_ELEMENT;
     let cd = sk.cd ? Math.min(1, (me.cd[id] ?? 0) / sk.cd) : 0;
     // 천붕: 회류참 직후에만 쓸 수 있음
     if (id === 'cheonbung') cd = me.cbWindow > 0 ? 0 : 1;
@@ -424,6 +427,7 @@ export class Hud {
     this.menuBlink('char', save.statPts > 0 || canSubUp(save));
     this.menuBlink('skill', save.skillPts > 0);
     const growth = this.els.more.querySelector<HTMLElement>('[data-more="growth"]')!;
+    // 내면의 씨앗은 검사 전용 (마법사 마력석은 아직)
     growth.hidden = !isEmber(save);
 
     const hpTxt = `${Math.ceil(p.hp)} / ${st.maxHp}`;
@@ -460,7 +464,7 @@ export class Hud {
         this.buffEls.set(b.id, el);
       }
       // 단계가 있는 것(마기 오라): 칸 안에 단계 숫자, 이름에도 단계
-      if (b.level) { this.set(`bl${b.id}`, el.querySelector('b')!, 'text', String(b.level)); el.title = `${BUFFS[b.id].name} ${b.level}단계`; }
+      if (b.level) { this.set(`bl${b.id}`, el.querySelector('b')!, 'text', String(b.level)); el.title = `${BUFFS[b.id].name} ${b.level}${BUFFS[b.id].unit ?? '단계'}`; }
       // 지나간 시간만큼 위에서부터 어둡게
       (el.firstChild as HTMLElement).style.height = `${(100 * (1 - b.t / b.max)).toFixed(1)}%`;
     }
