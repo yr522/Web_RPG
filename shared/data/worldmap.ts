@@ -49,7 +49,7 @@ export const MAP_REGIONS: MapRegion[] = [
       { id: 'classroom_magic', x: 820, y: 320, kind: 'indoor' },
       { id: 'classroom_bow', x: 820, y: 490, kind: 'indoor' },
       // 훈련동 (학교 앞마당에서 들어감)
-      { id: 'training_wing', x: 330, y: 540, kind: 'indoor' },
+      { id: 'training_wing', x: 330, y: 540, kind: 'indoor', also: ['training_under'] },
       { id: 'training', x: 150, y: 590, kind: 'indoor' },
       { id: 'training_room', x: 510, y: 590, kind: 'indoor', also: ['training_joint', 'training_joint2'] },
     ],

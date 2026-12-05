@@ -1,0 +1,27 @@
+// 마법사 개인 스토리 1막 「다섯 빛깔의 촉매」 (2026-12-06): 조건과 촉매 자리.
+// 흐름 원본 document/scenario/전직_1막_마법사_초안.md · 대사 document/scenario/전직_1막_마법사_대사초안.md
+// (maps.ts · npcs.ts 가 같이 가져다 씀. 순환을 피하려고 여기는 타입만 가져옴)
+import type { Cond } from './npcs';
+import type { MapId } from './maps';
+
+/** 시작: 마법사 · Lv 20 · 메인스토리 1장 완료, 아직 안 받음 (학교에 들어오면 기숙사 폭발 장면) */
+export const EL_START: Cond = { all: [{ cls: 'mage' }, { level: { gte: 20 } }, { quest: 'c1q17b', state: 'done' }, { quest: 'el1', state: 'none' }] };
+/** 강의실 장면: 루시안이 엘린 교수와 이야기하는 중 */
+export const EL_CLASS: Cond = { all: [{ cls: 'mage' }, { quest: 'el1', state: 'ready' }] };
+/** 엘린 교수가 강의실을 비운 동안 (촉매 보고 뒤 ~ 1막 끝 el_back). 그동안 강의실엔 [교탁] */
+export const EL_AWAY: Cond = { all: [{ cls: 'mage' }, { quest: 'el2', state: 'done' }, { flag: 'el_back', lt: 1 }] };
+/** 훈련동 복도 세 번째 문 → 훈련장 지하 (한 번 열리면 계속) */
+export const EL_UNDER_OPEN: Cond = { all: [{ cls: 'mage' }, { not: { quest: 'el3', state: 'none' } }] };
+
+/** 다섯 원소의 촉매: 지금 있는 맵에 하나씩 (주우면 끝, 플래그 got_<id>) */
+export const EL_CATALYSTS: { id: string; item: string; map: MapId; x: number }[] = [
+  { id: 'el_cat_fire', item: 'cat_fire', map: 'canyon', x: 1000 },
+  { id: 'el_cat_water', item: 'cat_water', map: 'sluice1', x: 900 },
+  { id: 'el_cat_earth', item: 'cat_earth', map: 'mine_mid', x: 700 },
+  { id: 'el_cat_light', item: 'cat_light', map: 'bee_farm', x: 620 },
+  { id: 'el_cat_dark', item: 'cat_dark', map: 'hideout_empty', x: 1160 },
+];
+/** 촉매를 줍는 동안 */
+export const EL_GATHER: Cond = { quest: 'el2', state: 'active' };
+/** 그 맵의 촉매 줍는 자리 (maps.ts pickups) */
+export const elCatalysts = (map: MapId) => EL_CATALYSTS.filter(c => c.map === map).map(({ id, item, x }) => ({ id, item, x, when: EL_GATHER }));
