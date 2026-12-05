@@ -184,6 +184,18 @@ describe('강의실 → 촉매 → 훈련장 지하', () => {
     applyEffect(b, { quest: 'give', id: 'el5' });
     playTalk(b, 'el_gem');
     expect(b.flags.job_elem).toBe(1);
+    // el5 보고 직후 el6 받기 전에 끊김
+    const d = base();
+    playCut(d, 'el_void');
+    applyEffect(d, { quest: 'give', id: 'el5' });
+    d.flags.el_seen = 1;
+    applyEffect(d, { quest: 'report', id: 'el5' });
+    playTalk(d, 'el_gem');
+    expect(d.flags.job_elem).toBe(1);
+    // el6 보고 직후 끝 플래그 전에 끊김: 그래도 엘린 교수는 강의실로
+    d.flags.el_back = 0;
+    expect(ids(d, 'classroom_magic')).toContain('prof');
+    expect(ids(d, 'training_under')).not.toContain('prof_magic');
     // 현실 복귀 도중에 끊김 (el6 하는 중): 보석 또는 엘린 교수
     for (const npc of ['el_gem', 'prof_magic']) {
       const c = base();

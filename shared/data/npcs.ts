@@ -851,6 +851,7 @@ export const TALK_NPCS: Record<string, TalkNpcDef> = {
       // 장면이 끊겼으면 다시 (엘린봇 보고 전에 끊겼으면 보고부터)
       { when: { quest: 'el4', state: 'ready' }, steps: [{ line: '...' }, { do: { quest: 'report', id: 'el4' } }] },
       { when: { quest: 'el5', state: 'active' }, steps: [{ cutscene: 'el_seven' }] },
+      { when: { all: [{ quest: 'el5', state: 'done' }, { quest: 'el6', state: 'none' }] }, steps: [{ line: '...' }, { do: { quest: 'give', id: 'el6' } }, { cutscene: 'el_return' }] },
       { when: { quest: 'el6', state: 'active' }, steps: [{ cutscene: 'el_return' }] },
     ],
   },
