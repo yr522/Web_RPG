@@ -9,7 +9,9 @@ export const EL_START: Cond = { all: [{ cls: 'mage' }, { level: { gte: 20 } }, {
 /** 강의실 장면: 루시안이 엘린 교수와 이야기하는 중 */
 export const EL_CLASS: Cond = { all: [{ cls: 'mage' }, { quest: 'el1', state: 'ready' }] };
 /** 엘린 교수가 강의실을 비운 동안 (촉매 보고 뒤 ~ 1막 끝 el_back). 그동안 강의실엔 [교탁] */
-export const EL_AWAY: Cond = { all: [{ cls: 'mage' }, { quest: 'el2', state: 'done' }, { flag: 'el_back', lt: 1 }] };
+export const EL_AWAY: Cond = { all: [{ cls: 'mage' }, { quest: 'el2', state: 'done' }, { flag: 'el_back', lt: 1 }, { not: { quest: 'el6', state: 'done' } }] };
+/** 1막이 아직 안 끝남 (전직 보고 el6 또는 끝 플래그 el_back 중 하나라도 되면 끝: 그 사이에 끊겨도 엘린 교수는 강의실로) */
+export const EL_NOT_BACK: Cond = { all: [{ flag: 'el_back', lt: 1 }, { not: { quest: 'el6', state: 'done' } }] };
 /** 훈련동 복도 세 번째 문 → 훈련장 지하 (한 번 열리면 계속) */
 export const EL_UNDER_OPEN: Cond = { all: [{ cls: 'mage' }, { not: { quest: 'el3', state: 'none' } }] };
 
@@ -30,7 +32,7 @@ export const EL_TRIAL: Cond = { quest: 'el4', state: 'active' };
 export const ELINBOT = { change: 5, broken: 4 };
 
 /** 미지의 공간: 엘린봇을 쓰러뜨린 뒤 ~ 현실로 돌아오기 전 (일곱 잔상은 화면 밖에서 기다림) */
-export const EL_VOID: Cond = { all: [{ cls: 'mage' }, { not: { quest: 'el4', state: 'none' } }, { not: { quest: 'el4', state: 'active' } }, { flag: 'el_back', lt: 1 }] };
+export const EL_VOID: Cond = { all: [{ cls: 'mage' }, { not: { quest: 'el4', state: 'none' } }, { not: { quest: 'el4', state: 'active' } }, EL_NOT_BACK] };
 /** 일곱 잔상 (대영웅 5인 + 성녀 + 짐꾼): NPC id · 화면 밖 시작 자리 · 둘러설 자리. 그림은 실루엣 (NpcDialog) */
 export const EL_SEVEN: { id: string; from: number; to: number }[] = [
   { id: 'el_porter', from: 40, to: 520 },

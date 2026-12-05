@@ -3,7 +3,7 @@
 import type { Element } from './elements';
 import type { MonsterId } from './monsters';
 import { EM_BARG_VISIT, EM_COLLAPSE, EM_FAREWELL, EM_MASTER, EM_MEDITATE, EM_SEALED, EM_SPAR, EM_SPAR_SECONDS, EM_START, EM_TRIAL, EM_TRIAL2, EM_WAVES, EM_WAVES2, EM_WAVE_SIZE } from './emberStory';
-import { EL_AWAY, EL_CLASS, EL_SEVEN, EL_START, EL_TRIAL, EL_UNDER_OPEN, EL_VOID, VOID_SPACE, elCatalysts } from './elemStory';
+import { EL_AWAY, EL_CLASS, EL_NOT_BACK, EL_SEVEN, EL_START, EL_TRIAL, EL_UNDER_OPEN, EL_VOID, VOID_SPACE, elCatalysts } from './elemStory';
 import { C1_RAID_DONE, C1_RAID_PENDING, MORI_ESCORT, TUT_DONE, type Cond } from './npcs';
 export const GROUND_Y = 470;
 /** 슬라임 숲 배경 (학교 뒷숲·원소 슬라임 서식지). 1672×941, 바닥 풀 윗면이 위에서 768px */
@@ -268,7 +268,7 @@ const EM_ENTER = { when: EM_START, cutscene: 'em_start' };
 /** 학교에 들어오면 마법사 개인 스토리 1막 시작 (기숙사 폭발 장면) */
 const EL_ENTER = { when: EL_START, cutscene: 'el_start' };
 /** 훈련장 지하에 엘린 교수가 있는 동안 */
-const EL_UNDER_ELIN: Cond = { all: [EL_UNDER_OPEN, { flag: 'el_back', lt: 1 }] };
+const EL_UNDER_ELIN: Cond = { all: [EL_UNDER_OPEN, EL_NOT_BACK] };
 /** Q16 하는 중 */
 const Q16: Cond = { quest: 'c1q16', state: 'active' };
 /** 까마귀단 아지트 생활구역: 폭, 외곽 입구에서 들어오는 자리 (오른쪽 끝) */

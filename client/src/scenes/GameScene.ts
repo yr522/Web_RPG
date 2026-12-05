@@ -522,6 +522,17 @@ export class GameScene extends Phaser.Scene implements Stage {
         // 침대: 그림은 배경에 있음. 눈에 안 보이는 NPC (클릭·↑ 자리만)
         continue;
       }
+      if (talk?.prop === 'gem') {
+        // 역광의 작은 보석 (임시 그림, 미지의 공간): 뒤에서 퍼지는 흰 빛(맵 haze 자리) + 공중에 둥둥 뜬 까만 보석
+        const hy = map.haze?.y ?? y - 150;
+        for (let i = 5; i >= 1; i--) g.fillStyle(0xffffff, 0.1 * (6 - i) / 5).fillCircle(x, hy, 40 + i * 70);
+        const gem = this.add.graphics().setPosition(x, hy);
+        gem.fillStyle(0xffffff, 0.95).fillTriangle(-14, 0, 14, 0, 0, -24).fillTriangle(-14, 0, 14, 0, 0, 28);
+        gem.fillStyle(0x0b0b12).fillTriangle(-11, 0, 11, 0, 0, -20).fillTriangle(-11, 0, 11, 0, 0, 24);
+        this.tweens.add({ targets: gem, y: hy - 12, duration: 1400, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+        this.mapLayer.add(gem);
+        continue;
+      }
       if (talk?.avatar) {
         // 동급생: 그 직업 플레이어 그림
         const av = new ClassAvatar(this, talk.avatar), label = this.text(talk.name, 12, '#fff').setOrigin(0.5, 0).setPosition(x, y + 6);
@@ -2728,12 +2739,8 @@ export class GameScene extends Phaser.Scene implements Stage {
     if (solid !== undefined) {
       g.fillStyle(solid).fillRect(0, 0, W, H);
       if (m.haze) {
-        // 미지의 공간: 희뿌연 안개 + 역광 (보석 뒤에서 퍼지는 빛)
-        const hx = m.haze.x - camX, hy = m.haze.y;
+        // 미지의 공간: 희뿌연 안개 (보석 뒤 역광은 맵 그림 쪽, buildMap 의 gem)
         const t = this.time.now * 0.001;
-        for (let i = 5; i >= 1; i--) {
-          g.fillStyle(0xffffff, 0.09 * (6 - i) / 5).fillCircle(hx, hy, 50 + i * 75 + Math.sin(t + i) * 10);
-        }
         for (let i = 0; i < 6; i++) {
           const fx = ((i * 340 + t * (12 + i * 3) - camX * 0.4) % (W + 400) + (W + 400)) % (W + 400) - 200;
           g.fillStyle(0xf2f4f8, 0.16).fillEllipse(fx, H - 70 - (i % 3) * 45, 360, 110);
