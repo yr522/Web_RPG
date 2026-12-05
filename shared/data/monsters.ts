@@ -161,7 +161,7 @@ export const MONSTERS: Record<MonsterId, MonsterDef> = {
     gather: { item: 'honeycomb', becomes: 'angry_bee' } },
   // 훈련장 허수아비 (그림 임시). HP 는 표시용이 아니라 맞은 피해를 세는 그릇 (매 틱 다시 채움)
   // 마법사 1막 시험 보스 (2026-12-06, 수치 임시, 코드 도형 그림): 원소 실드는 World (elemStory.ts ELINBOT)
-  elinbot: { name: '엘린봇 2.0', level: 21, hp: 20000, exp: 1500, touch: 40, gold: [0, 0], w: 138, h: 210, ai: 'walker', speed: [38, 38], chase: 1, boss: true },
+  elinbot: { name: '엘린봇 2.0', level: 21, hp: 15000, exp: 1500, touch: 40, gold: [0, 0], w: 138, h: 210, ai: 'walker', speed: [38, 38], chase: 1, boss: true },
   dummy: { name: '허수아비', hp: 1e9, exp: 0, touch: 0, gold: [0, 0], w: 34, h: 64, ai: 'dummy', speed: [0, 0], chase: 0 },
 };
 

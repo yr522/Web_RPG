@@ -242,6 +242,8 @@ export interface Enemy extends Body {
   /** 엘린봇 2.0 원소 실드: 지금 원소 (null = 깨짐) · 바뀌거나 돌아올 때까지 남은 시간 */
   elShield?: Element | null;
   elShieldT?: number;
+  /** 마지막으로 깨진 실드 원소 (다시 생길 때 같은 원소는 안 나옴) */
+  elShieldLast?: Element;
   /** 정예몹 특성 (없으면 보통) */
   elite?: import('../data/monsters').EliteAffix[];
   /** 분노 특성이 발동함 */

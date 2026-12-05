@@ -383,9 +383,9 @@ export class World implements SkillWorld {
       if (portal && p.onGround) { this.events.push({ type: 'portal', playerId: p.id, to: portal.to, toX: portal.toX, toY: portal.toY, confirm: portal.confirm, boss: portal.boss, choose: portal.choose }); return; }
     }
 
-    // 촉매 시험 (마법사 1막): C = 촉매 전환 (엘리멘탈 시프트와 같음)
+    // 촉매 시험 (마법사 1막): C (모바일·키보드 A 칸도) = 촉매 전환 (엘리멘탈 시프트와 같음)
     const trial = !!this.map.catalyst;
-    if (trial && cmd.swapPressed && !riding) {
+    if (trial && (cmd.swapPressed || cmd.skillPressed.includes('A')) && !riding) {
       if (!p.action && p.lockT <= 0) this.tryStart(p, 'el_shift');
       else p.buffer = { name: 'el_shift', t: this.time, call: false };
     }
@@ -524,8 +524,7 @@ export class World implements SkillWorld {
   /** 촉매 시험: Z 는 지금 평타 원소로 쏘는 마력탄 (프리마 볼트와 같은 동작), 다른 키는 잠김 */
   private trialSkill(p: PlayerState, key: string): string | null {
     if (key !== 'Z') return null;
-    const k = keySkill(p.data, 'Z');
-    return p.data.cls === 'mage' && k !== 'punch' && k !== 'gather' ? 'el_bolt' : k;
+    return p.data.cls === 'mage' ? 'el_bolt' : keySkill(p.data, 'Z');
   }
 
   private tryStart(p: PlayerState, name: string, silent = false, call = false) {
@@ -908,7 +907,7 @@ export class World implements SkillWorld {
     if (e.elShield === undefined) e.elShieldT = 0;
     e.elShieldT = (e.elShieldT ?? 0) - dt;
     if (e.elShieldT > 0) return;
-    const prev = e.elShield ?? e.record, list = EL_ORDER.filter(x => x !== prev);
+    const prev = e.elShield ?? e.elShieldLast, list = EL_ORDER.filter(x => x !== prev);
     e.elShield = list[Math.floor(this.rng() * list.length)];
     e.elShieldT = ELINBOT.change;
     e.record = e.elShield;
@@ -923,10 +922,11 @@ export class World implements SkillWorld {
     if (e.elShield) {
       e.record = e.elShield;
       if (!h.elem || h.noAttach || h.elem === e.elShield || !REACTIONS[reactionKey(e.elShield, h.elem)]) {
-        this.float(cx(e), e.y - 24, '0', '#9a9ab0', 15, 0.5);
+        this.float(cx(e), e.y - 24, '실드', '#9a9ab0', 15, 0.5);
         this.events.push({ type: 'hit', enemyId: e.id, heavy: false, reaction: false });
         return;
       }
+      e.elShieldLast = e.elShield;
       e.elShield = null;
       e.elShieldT = ELINBOT.broken;
       this.float(cx(e), e.y - 44, '실드 파괴', ELEMENTS[h.elem].color, 22, 1.2);
