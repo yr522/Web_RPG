@@ -860,7 +860,11 @@ const ELEM_STORY: Record<string, CutStep[]> = {
     { walk: { who: 'npc:prof_magic', to: 'player', speed: 200 } },
     { face: { who: 'player', dir: 1 } },
     { talk: 'el_scene' },
+    { fade: 'out', time: 0.5 },
     { do: { quest: 'report', id: 'el3' } },
+    { do: { quest: 'give', id: 'el4' } },
+    { go: { map: 'training_trial', x: 400 } },
+    { fade: 'in', time: 0.5 },
   ],
 };
 

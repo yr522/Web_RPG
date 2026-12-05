@@ -3,7 +3,7 @@
 import type { Element } from './elements';
 import type { MonsterId } from './monsters';
 import { EM_BARG_VISIT, EM_COLLAPSE, EM_FAREWELL, EM_MASTER, EM_MEDITATE, EM_SEALED, EM_SPAR, EM_SPAR_SECONDS, EM_START, EM_TRIAL, EM_TRIAL2, EM_WAVES, EM_WAVES2, EM_WAVE_SIZE } from './emberStory';
-import { EL_AWAY, EL_CLASS, EL_START, EL_UNDER_OPEN, elCatalysts } from './elemStory';
+import { EL_AWAY, EL_CLASS, EL_START, EL_TRIAL, EL_UNDER_OPEN, elCatalysts } from './elemStory';
 import { C1_RAID_DONE, C1_RAID_PENDING, MORI_ESCORT, TUT_DONE, type Cond } from './npcs';
 export const GROUND_Y = 470;
 /** 슬라임 숲 배경 (학교 뒷숲·원소 슬라임 서식지). 1672×941, 바닥 풀 윗면이 위에서 768px */
@@ -47,7 +47,7 @@ export type MapId = 'school' | 'field' | 'field2' | 'crossroad' | 'guard_a' | 'g
   | 'hideout_gate' | 'hideout' | 'hideout_back' | 'hideout_store'
   | 'canyon' | 'canyon_trial' | 'canyon_trial2' | 'canyon_rest' | 'maple_path' | 'maple_grove' | 'maple_ridge' | 'maple_spar' | 'maple_mist' | 'maple_deep' | 'outpost' | 'outpost_scene'
   | 'sluice1' | 'sluice2' | 'reservoir' | 'reservoir_scene' | 'hideout_empty'
-  | 'training_under';
+  | 'training_under' | 'training_trial';
 
 export interface MapDef {
   name: string;
@@ -96,6 +96,8 @@ export interface MapDef {
   noMount?: boolean;
   /** 대련: seconds 초를 버티면 flag = 1. 지지 않음 (HP 1 아래로 안 내려감). 상대 mob 은 x 에서 나옴 */
   spar?: { mob: MonsterId; x: number; seconds: number; flag: string };
+  /** 촉매 시험 (마법사 1막): Z = 지금 평타 원소로 쏘는 마력탄, C = 촉매 전환(원소 바꾸기), 다른 스킬은 잠김 */
+  catalyst?: boolean;
   /** 코드로 그리는 임시 배경 (maple = 단풍 협곡) */
   deco?: 'maple';
   /** 던전 방: 몬스터가 웨이브로 나옴 (spawns 대신). 한 웨이브를 다 잡으면 다음, 다 끝나면 afterClear 포탈이 열림 */
@@ -1114,6 +1116,18 @@ export const MAPS: Record<MapId, MapDef> = {
     platforms: [],
     portals: [{ x: 70, to: 'training_wing', toX: WING_DOORS[2], label: '훈련동 복도' }],
     npcs: [{ id: 'prof_magic', x: 1000, when: EL_UNDER_ELIN }], signs: [], spawns: [],
+    becomes: { when: EL_TRIAL, to: 'training_trial' },
+  },
+  // 훈련장 지하 시험 (마법사 1막 el4): 엘린봇 2.0. 촉매 전환(C) + 마력탄만, 다른 스킬 잠김. 엘린 교수는 입구 쪽에서 지켜봄
+  training_trial: {
+    name: '훈련장 지하', width: 1400, indoor: true, noMount: true, catalyst: true, bgColor: 0x1d1a26,
+    circle: { x: 900, color: 0x8a7ad0, size: 360, squash: 0.28 },
+    platforms: [],
+    portals: [{ x: 70, to: 'training_wing', toX: WING_DOORS[2], label: '훈련동 복도' }],
+    npcs: [{ id: 'prof_magic', x: 160 }], signs: [],
+    spawns: [{ x: 1000, mob: 'elinbot', once: true, tag: 'elinbot' }],
+    becomes: { when: { not: EL_TRIAL }, to: 'training_under' },
+    respawn: { map: 'training_wing', x: WING_DOORS[2] },
   },
   // 훈련실: 훈련 인형(Lv 1~2) 상시. 튜토리얼 훈련교관 카일라. 오른쪽 끝 = 합동 훈련실 (튜토리얼 동안만)
   training_room: {
@@ -1175,7 +1189,7 @@ export const MAP_BGM: Partial<Record<MapId, string>> = {
   town: 'Noblesse nostalgia', town_raid: 'Noblesse nostalgia', school: 'Noblesse nostalgia', school_hall: 'Noblesse nostalgia', school_hallway: 'Noblesse nostalgia',
   classroom_sword: 'Noblesse nostalgia', classroom_magic: 'Noblesse nostalgia', classroom_bow: 'Noblesse nostalgia',
   dorm: 'Noblesse nostalgia', my_workshop: 'Noblesse nostalgia', training: 'Noblesse nostalgia',
-  auditorium: 'Noblesse nostalgia', training_wing: 'Noblesse nostalgia', training_room: 'Noblesse nostalgia', training_joint: 'Noblesse nostalgia', training_joint2: 'Noblesse nostalgia', training_under: 'Noblesse nostalgia',
+  auditorium: 'Noblesse nostalgia', training_wing: 'Noblesse nostalgia', training_room: 'Noblesse nostalgia', training_joint: 'Noblesse nostalgia', training_joint2: 'Noblesse nostalgia', training_under: 'Noblesse nostalgia', training_trial: 'GelimerLab',
   // 슬라임 사냥터 3개
   field: 'MoonlightShadow', field2: 'MoonlightShadow', honey_field: 'MoonlightShadow', bee_farm: 'MoonlightShadow', road: 'MoonlightShadow',
   // 공방 안 전부 (던전 잊힌 공방 포함)

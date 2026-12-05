@@ -21,10 +21,12 @@ export interface Command {
   potionPressed: ('hp' | 'mp')[];
   /** 탈것 타기·내리기 (V) */
   mountPressed: boolean;
+  /** 촉매 전환 (C, 촉매 시험 맵에서만) */
+  swapPressed?: boolean;
 }
 
 export const emptyCommand = (): Command => ({
-  move: 0, up: false, down: false, jumpPressed: false, upPressed: false, skillPressed: [], skillHeld: [], potionPressed: [], mountPressed: false,
+  move: 0, up: false, down: false, jumpPressed: false, upPressed: false, skillPressed: [], skillHeld: [], potionPressed: [], mountPressed: false, swapPressed: false,
 });
 
 export type GameEvent =

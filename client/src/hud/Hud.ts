@@ -338,6 +338,13 @@ export class Hud {
 
   private slotView(s: Session, k: SlotKey): SlotView {
     const save = s.save, jz = k === 'Z' ? jobZ(save) : null, id = jz && save.skillKeys[k] ? jz : save.skillKeys[k];
+    // 촉매 시험 (마법사 1막): Z = 지금 원소 마력탄, A = 촉매 전환 (C 와 같음, 다음 원소 색), 나머지 잠김
+    if (s.world.map.catalyst && save.cls === 'mage') {
+      const me = s.me();
+      if (k === 'Z') { const e = ELEMENTS[boltElem(me)]; return { slot: k, name: SKILLS.madan.short ?? SKILLS.madan.name, sub: e.name, color: e.color, locked: false, empty: false, cd: 0 }; }
+      if (k === 'A') { const e = ELEMENTS[EL_ORDER[(me.elemIdx + 1) % EL_ORDER.length]]; return { slot: k, name: '촉매 전환', sub: e.name, color: e.color, locked: false, empty: false, cd: 0 }; }
+      return { slot: k, name: id ? SKILLS[id].short ?? SKILLS[id].name : '', sub: '', color: '', locked: !!id, empty: !id, cd: 0 };
+    }
     if (!id) return { slot: k, name: '', sub: '', color: '', locked: false, empty: true, cd: 0 };
     const i = CLASSES[save.cls].skills.indexOf(id);
     // Z: 채집 도구를 끼면 채집, 맞는 무기가 없으면 주먹질. 다른 칸은 무기가 없으면 못 씀 (잠김)

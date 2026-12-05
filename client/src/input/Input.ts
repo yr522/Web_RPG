@@ -3,7 +3,7 @@
 import { emptyCommand, type Command } from '@shared/sim/types';
 import { SLOT_KEYS, type SlotKey } from '@shared/data/classes';
 
-export type Action = 'left' | 'right' | 'up' | 'down' | 'jump' | `skill${SlotKey}` | 'potionHp' | 'potionMp' | 'mount';
+export type Action = 'left' | 'right' | 'up' | 'down' | 'jump' | `skill${SlotKey}` | 'potionHp' | 'potionMp' | 'mount' | 'swap';
 
 const KEYMAP: Record<string, Action> = {
   ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down',
@@ -27,7 +27,8 @@ export class Input {
       if ((e.target as HTMLElement | null)?.tagName === 'INPUT') return;
       // Ctrl+R 새로고침은 그대로
       if (e.code === 'KeyR' && (e.ctrlKey || e.metaKey)) return;
-      const a = KEYMAP[e.code];
+      // 촉매 시험 맵: C = 촉매 전환 (캐릭터 창 대신)
+      const a = KEYMAP[e.code] ?? (e.code === 'KeyC' && this.swapKey && !this._blocked ? 'swap' : undefined);
       // 컷신 중: 단축키까지 전부 막음
       if (this.cutLock) return;
       if (this._blocked) { if ((e.code === 'KeyC' || e.code === 'KeyI' || e.code === 'KeyU' || e.code === 'KeyJ' || e.code === 'KeyK') && !e.repeat) this.onHotkey(e.code); return; }
@@ -39,7 +40,7 @@ export class Input {
       if (!e.repeat) this.onHotkey(e.code);
     });
     addEventListener('keyup', e => {
-      const a = KEYMAP[e.code];
+      const a = KEYMAP[e.code] ?? (e.code === 'KeyC' ? 'swap' : undefined);
       if (a) { e.preventDefault(); this.set(a, false); }
     });
     const releaseAll = () => { for (const a of [...this.held]) this.set(a, false); };
@@ -56,6 +57,8 @@ export class Input {
 
   isHeld(a: Action) { return this.held.has(a); }
 
+  /** 촉매 시험 맵이면 C 가 촉매 전환 (GameScene 이 맵마다 켬) */
+  swapKey = false;
   private _blocked = false;
   private dialogOpen = false;
   private cutLock = false;
@@ -87,6 +90,7 @@ export class Input {
     if (p.has('potionHp')) c.potionPressed.push('hp');
     if (p.has('potionMp')) c.potionPressed.push('mp');
     c.mountPressed = p.has('mount');
+    c.swapPressed = p.has('swap');
     p.clear();
     return c;
   }

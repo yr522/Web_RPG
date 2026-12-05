@@ -8,6 +8,9 @@ import { applyEffect, checkCond, mapNpcs, mapPortals, pickTalk } from '../shared
 import { questState, questsOnGather, questsOnVisit } from '../shared/rules/quests';
 import { newSave, type SaveData } from '../shared/sim/save';
 import type { ClassId } from '../shared/data/classes';
+import { World, TICK } from '../shared/sim/World';
+import { emptyCommand, type Command } from '../shared/sim/types';
+import { REACTIONS, reactionKey } from '../shared/data/elements';
 
 function chapter1Done(cls: ClassId = 'mage', level = 20): SaveData {
   const s = newSave('t', cls, 'F');
@@ -60,6 +63,58 @@ describe('마법사 1막 시작', () => {
   });
 });
 
+describe('엘린봇 2.0 시험', () => {
+  function trial() {
+    const s = chapter1Done();
+    s.quests.el4 = { active: true, counts: [0], done: false };
+    expect(MAPS.training_under.becomes && checkCond(s, MAPS.training_under.becomes.when)).toBe(true);
+    const w = new World('training_trial', 1);
+    const p = w.addPlayer('p', s, 600);
+    const bot = w.enemies.find(e => e.mob === 'elinbot')!;
+    const step = (c: Command = emptyCommand()) => { p.invT = 5; p.mp = 1e6; w.step(new Map([['p', c]])); };
+    const run = (sec: number, c?: () => Command) => { for (let i = 0; i < Math.round(sec / TICK); i++) step(c?.()); };
+    return { s, w, p, bot, step, run };
+  }
+  const press = (o: Partial<Command>) => ({ ...emptyCommand(), ...o });
+  it('실드 원소와 반응 안 하는 원소는 막히고, 반응하면 깨짐', () => {
+    const { p, bot, step, run } = trial();
+    step();
+    bot.elShield = 'water'; bot.elShieldT = 5; bot.x = p.x + 150; bot.held = true;
+    p.elemIdx = 1; // 물: 막힘
+    step(press({ skillPressed: ['Z'] })); run(1);
+    expect(bot.hp).toBe(bot.maxHp);
+    expect(bot.elShield).toBe('water');
+    p.elemIdx = 0; // 불: 증발 → 깨짐
+    step(press({ skillPressed: ['Z'] })); run(1);
+    expect(bot.elShield).toBeNull();
+    expect(bot.hp).toBeLessThan(bot.maxHp);
+  });
+  it('C 로 평타 원소가 바뀌고, Z 말고는 잠김', () => {
+    const { p, w, step, run } = trial();
+    p.data.learned.gidung = 'fire'; p.data.skillKeys.A = 'gidung';
+    const before = p.elemIdx;
+    step(press({ swapPressed: true })); run(0.6);
+    expect(p.elemIdx).toBe((before + 1) % 5);
+    step(press({ skillPressed: ['A'] })); run(0.1);
+    expect(w.tornadoes).toHaveLength(0);
+  });
+  it('반응만으로 쓰러뜨릴 수 있음 (Lv 20 맨몸 마법사)', () => {
+    const { p, bot, run } = trial();
+    const order = ['fire', 'water', 'earth', 'light', 'dark'];
+    let t = 0;
+    const brain = () => {
+      p.face = bot.x > p.x ? 1 : -1;
+      const sh = bot.elShield, mine = order[p.elemIdx];
+      // 실드가 있는데 지금 원소로 반응이 안 나면 바꿈
+      if (sh && (sh === mine || !REACTIONS[reactionKey(sh, mine as never)])) return press({ swapPressed: !p.action });
+      return press({ skillHeld: ['Z'], skillPressed: ['Z'] });
+    };
+    while (!bot.dead && t < 400) { run(0.1, brain); t += 0.1; p.x = Math.max(200, bot.x - 260); }
+    console.log(`엘린봇 2.0 처치 ${t.toFixed(1)}초`);
+    expect(bot.dead).toBe(true);
+  });
+});
+
 describe('강의실 → 촉매 → 훈련장 지하', () => {
   it('흐름 전체', () => {
     const s = chapter1Done();
@@ -93,6 +148,8 @@ describe('강의실 → 촉매 → 훈련장 지하', () => {
     expect(questState(s, 'el3')).toBe('ready');
     playCut(s, 'el_under');
     expect(questState(s, 'el3')).toBe('done');
+    expect(questState(s, 'el4')).toBe('active');
+    expect(MAPS.training_trial.becomes && checkCond(s, MAPS.training_trial.becomes.when)).toBe(false);
   });
   it('다른 직업 강의실은 그대로', () => {
     const s = chapter1Done('warrior');

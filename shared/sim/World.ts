@@ -29,6 +29,7 @@ import { mulberry32, type Rng } from './rng';
 import { HIT_COMBO, comboExpMult } from '../data/combo';
 import { ALLY, ALLY_AI, NPC_ALLY } from '../data/allies';
 import { CLASSMATE } from '../data/npcs';
+import { ELINBOT } from '../data/elemStory';
 import type { ClassId } from '../data/classes';
 import { SUB } from '../data/substats';
 import { MOUNT, MOUNTS } from '../data/mounts';
@@ -382,13 +383,21 @@ export class World implements SkillWorld {
       if (portal && p.onGround) { this.events.push({ type: 'portal', playerId: p.id, to: portal.to, toX: portal.toX, toY: portal.toY, confirm: portal.confirm, boss: portal.boss, choose: portal.choose }); return; }
     }
 
+    // 촉매 시험 (마법사 1막): C (모바일·키보드 A 칸도) = 촉매 전환 (엘리멘탈 시프트와 같음)
+    const trial = !!this.map.catalyst;
+    if (trial && (cmd.swapPressed || cmd.skillPressed.includes('A')) && !riding) {
+      if (!p.action && p.lockT <= 0) this.tryStart(p, 'el_shift');
+      else p.buffer = { name: 'el_shift', t: this.time, call: false };
+    }
     // 스킬 입력. 공격이 완전히 끝나기 전 입력은 무효, 끝나기 0.2초 전 입력만 끝나자마자 실행(버퍼)
     for (const key of riding ? [] : cmd.skillPressed) {
       const bound = p.data.skillKeys[key];
       if (!bound) continue;
       // 맞는 무기가 없으면(맨손·채집 도구) Z 말고는 못 씀
       if (key !== 'Z' && !hasWeapon(p.data)) continue;
-      const name = keySkill(p.data, key), a = p.action;
+      // 촉매 시험: Z 말고는 잠김
+      if (trial && key !== 'Z') continue;
+      const name = trial ? this.trialSkill(p, key) : keySkill(p.data, key), a = p.action;
       if (!name) { this.warn(p, `Lv ${unlockLevel(p.data.cls, bound)}에 배울 수 있어`); continue; }
       // 원소 기둥 토네이도가 제자리에 있을 때 한 번 더 누르면 바라보는 방향으로 지면을 따라 움직이기 시작
       if (name === 'gidung') { const tn = this.tornadoes.find(o => o.owner === p && o.dir === 0); if (tn) { tn.dir = p.face; continue; } }
@@ -424,7 +433,7 @@ export class World implements SkillWorld {
     }
     // 기본기(기본 공격·일섬·마력탄) 키를 누르고 있으면 연타
     if (!riding && !p.action && p.lockT <= 0 && p.hurt <= 0) {
-      const z = cmd.skillHeld.filter(k => k === 'Z' || hasWeapon(p.data)).map(k => keySkill(p.data, k)).find(n => n && cs.auto.includes(n));
+      const z = cmd.skillHeld.filter(k => k === 'Z' || hasWeapon(p.data)).map(k => (trial ? this.trialSkill(p, k) : keySkill(p.data, k))).find(n => n && cs.auto.includes(n));
       if (z) this.tryStart(p, z, true);
     }
 
@@ -510,6 +519,12 @@ export class World implements SkillWorld {
   /** 오의는 방금 설치한 화륜의 첫 타격이 나온 뒤에 (바로 이어 눌러도 연계가 되게) */
   private holdInput(p: PlayerState, name: string) {
     return name === 'ember_cross' && p.emberCast?.order === 3 && this.wheels.some(o => o.owner === p && o.seq === p.emberCast?.seq && o.n === 0);
+  }
+
+  /** 촉매 시험: Z 는 지금 평타 원소로 쏘는 마력탄 (프리마 볼트와 같은 동작), 다른 키는 잠김 */
+  private trialSkill(p: PlayerState, key: string): string | null {
+    if (key !== 'Z') return null;
+    return p.data.cls === 'mage' ? 'el_bolt' : keySkill(p.data, 'Z');
   }
 
   private tryStart(p: PlayerState, name: string, silent = false, call = false) {
@@ -887,10 +902,35 @@ export class World implements SkillWorld {
     for (const fn of due) fn();
   }
 
+  /** 엘린봇 2.0 원소 실드: 처음 · change 초마다 · 깨진 뒤 broken 초가 지나면 다른 원소로 */
+  private stepElShield(e: Enemy, dt: number) {
+    if (e.elShield === undefined) e.elShieldT = 0;
+    e.elShieldT = (e.elShieldT ?? 0) - dt;
+    if (e.elShieldT > 0) return;
+    const prev = e.elShield ?? e.elShieldLast, list = EL_ORDER.filter(x => x !== prev);
+    e.elShield = list[Math.floor(this.rng() * list.length)];
+    e.elShieldT = ELINBOT.change;
+    e.record = e.elShield;
+  }
+
   private hitEnemy(e: Enemy, h: Attack) {
     if (e.dormant || (e.wakeT && e.wakeT > 0) || MONSTERS[e.mob].ai === 'spar') return;
     const p = h.owner;
     if (MONSTERS[e.mob].gather) this.angerWorker(e);
+    // 엘린봇 2.0 원소 실드: 실드 원소와 반응하는 원소로 맞혀야 깨짐 (그 반응은 아래에서 그대로 터짐), 아니면 막힘
+    if (e.mob === 'elinbot' && e.elShield === undefined) this.stepElShield(e, 0);
+    if (e.elShield) {
+      e.record = e.elShield;
+      if (!h.elem || h.noAttach || h.elem === e.elShield || !REACTIONS[reactionKey(e.elShield, h.elem)]) {
+        this.float(cx(e), e.y - 24, '실드', '#9a9ab0', 15, 0.5);
+        this.events.push({ type: 'hit', enemyId: e.id, heavy: false, reaction: false });
+        return;
+      }
+      e.elShieldLast = e.elShield;
+      e.elShield = null;
+      e.elShieldT = ELINBOT.broken;
+      this.float(cx(e), e.y - 44, '실드 파괴', ELEMENTS[h.elem].color, 22, 1.2);
+    }
     // 기절(취약) 중인 보스는 피해 배수
     const weak = e.groggy && e.groggy > 0 ? GOLEM_AI.groggyMult : e.mob === 'true_corvus' && e.pat === 'tired' && e.phase === 2 && (e.shield ?? 1) <= 0 ? TRUE_CORVUS.tiredMult : 1;
     // 원소 공명 (마법사 패시브): 마지막으로 맞은 원소와 다른 원소
@@ -1397,6 +1437,7 @@ export class World implements SkillWorld {
       if (e.wakeT && e.wakeT > 0) { e.wakeT -= dt; if (e.wakeT <= 0) { e.wakeT = 0; e.held = false; } }
       // 컷신 중 붙잡힘: 제자리에 서 있기 (떨어지는 것만)
       if (e.held) { e.vx = 0; e.leap = 'none'; stepBody(e, dt, this.solids, this.bounds); continue; }
+      if (e.mob === 'elinbot') this.stepElShield(e, dt);
       const target = this.nearestPlayer(e);
       e.leapCd -= dt;
       if (e.stun > 0) {

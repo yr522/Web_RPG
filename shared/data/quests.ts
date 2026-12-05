@@ -459,6 +459,11 @@ export const QUESTS: QuestDef[] = [
     goals: [{ kind: 'visit', map: 'training_under' }], reward: { exp: 1000 },
     readyScene: { map: 'training_under', x: 300, cutscene: 'el_under' },
   },
+  {
+    // 시험: 엘린봇 2.0 (훈련장 지하 → 시험장 training_trial). 촉매 전환(C) + 마력탄만
+    id: 'el4', name: '엘린봇 2.0', main: true, desc: '촉매 전환(C)으로 평타 원소를 바꿔 가며, 원소 반응으로 엘린봇 2.0의 원소 실드를 깨뜨리자.', giver: 'self', where: 'training_under',
+    goals: [{ kind: 'kill', mob: 'elinbot', n: 1, tag: 'elinbot' }], reward: { exp: 3000 },
+  },
 
   // ---- 교수님 일일 퀘스트 (2026-11-21, 예전 반복 퀘스트 q1·q2 대신. 범용 하나: 아무 몬스터나. 마릿수·보상 임시) ----
   {

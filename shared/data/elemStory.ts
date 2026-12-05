@@ -21,6 +21,14 @@ export const EL_CATALYSTS: { id: string; item: string; map: MapId; x: number }[]
   { id: 'el_cat_light', item: 'cat_light', map: 'bee_farm', x: 620 },
   { id: 'el_cat_dark', item: 'cat_dark', map: 'hideout_empty', x: 1160 },
 ];
+/** 엘린봇 2.0 시험 중 (훈련장 지하가 시험장 training_trial 로 바뀜) */
+export const EL_TRIAL: Cond = { quest: 'el4', state: 'active' };
+/**
+ * 엘린봇 2.0 원소 실드 (수치 임시): change 초마다 다른 원소로 바뀜. 실드 원소와 반응하는 원소로 맞히면 깨지고 broken 초 동안 피해가 들어감.
+ * 실드가 있을 땐 피해 0
+ */
+export const ELINBOT = { change: 5, broken: 4 };
+
 /** 촉매를 줍는 동안 */
 export const EL_GATHER: Cond = { quest: 'el2', state: 'active' };
 /** 그 맵의 촉매 줍는 자리 (maps.ts pickups) */
