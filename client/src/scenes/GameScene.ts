@@ -685,6 +685,8 @@ export class GameScene extends Phaser.Scene implements Stage {
     const dt = Math.min(0.25, (nowMs - this.lastFrame) / 1000);
     this.lastFrame = nowMs;
     hud.minimap.draw(session.world, session.save, session.nowMs(), dt);
+    // 촉매 시험 맵: C = 촉매 전환
+    input.swapKey = !!session.world.map.catalyst;
     // 타격감: 맞는 순간 아주 잠깐 멈칫(hitstop)
     this.cut.update(dt);
     const events = this.hitstop > 0 ? [] : session.update(dt, () => this.cut.command() ?? input.readCommand());
@@ -1382,6 +1384,12 @@ export class GameScene extends Phaser.Scene implements Stage {
       // 묶임: 발밑 고리
       if (e.root && e.root > 0 && !e.dead) {
         g.lineStyle(3, hex(ELEMENTS.earth.color), 0.9).strokeEllipse(e.x + e.w / 2, e.y + e.h - 3, e.w + 14, 12);
+      }
+      // 엘린봇 2.0 원소 실드: 몸을 감싸는 원소 색 막 (바뀌기 1초 전부터 깜빡임)
+      if (e.elShield && !e.dead) {
+        const c = hex(ELEMENTS[e.elShield].color), blink = (e.elShieldT ?? 9) < 1 ? 0.5 + 0.5 * Math.abs(Math.sin(this.time.now / 80)) : 1;
+        g.fillStyle(c, 0.16 * blink).fillEllipse(e.x + e.w / 2, e.y + e.h / 2, e.w + 50, e.h + 40);
+        g.lineStyle(4, c, 0.85 * blink).strokeEllipse(e.x + e.w / 2, e.y + e.h / 2, e.w + 50, e.h + 40);
       }
       // 빙결: 몸을 덮는 옅은 얼음 + 머리 위 얼음 조각
       if (e.freeze && e.freeze > 0 && !e.dead) {
@@ -2357,6 +2365,18 @@ export class GameScene extends Phaser.Scene implements Stage {
       const k = f === 1 ? 2 : 0;
       r(8 - k, 30, 8, 12, '#15181d'); r(20 + k, 30, 8, 12, '#15181d');
       r(9 - k, 31, 6, 10, '#6f8f7c'); r(21 + k, 31, 6, 10, '#6f8f7c');
+    });
+    // 엘린봇 2.0 (마법사 1막 보스, 2026-12-06 임시): 보라 훈련용 골렘, 가슴 마력 구슬
+    make('elinbot', 40, 60, (r, f) => {
+      const ol = '#17131f', body = '#6a5a9a', hi = '#9a88d0', k = f === 1 ? 2 : 0;
+      r(10, 2, 20, 14, ol); r(11, 3, 18, 12, body); r(11, 3, 18, 3, hi);
+      r(13, 8, 14, 4, ol); r(14, 9, 12, 2, f === 2 ? '#ffffff' : '#ffe066');
+      r(4, 16, 32, 22, ol); r(5, 17, 30, 20, body); r(5, 17, 30, 4, hi);
+      r(16, 23, 8, 8, ol); r(17, 24, 6, 6, '#c8b8ff');
+      r(0, 18, 6, 18, ol); r(1, 19, 4, 16, hi); r(34, 18, 6, 18, ol); r(35, 19, 4, 16, hi);
+      r(8, 38, 24, 6, ol); r(9, 39, 22, 4, '#4a3f6e');
+      r(8 - k, 44, 9, 16, ol); r(23 + k, 44, 9, 16, ol);
+      r(9 - k, 45, 7, 14, body); r(24 + k, 45, 7, 14, body);
     });
     // 꿀벌 (들꽃 양봉장, 2026-12-01 임시): 노랑·검정 줄무늬 몸 + 날개 + 침. 0·1 날갯짓. 몬스터 그림은 왼쪽을 봄
     // 열받은 꿀벌: 빨간 머리띠·찡그린 눈 / 성실한 꿀벌: 작은 밀짚모자
