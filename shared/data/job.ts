@@ -96,8 +96,11 @@ export const EMBER_CROSS = { coef: 0.8, hits: 4, first: 0.14, every: 0.16, fade:
 // ---------- 엘리멘탈리스트 (수치 전부 임시, 코덱스 수치표 el_balance 오면 바꿈) ----------
 /** 평타·펜타 서클 원소 순서 */
 export const EL_ORDER = ['fire', 'water', 'earth', 'light', 'dark'] as const;
-/** 오원소 공명 (버프 아르카나): 반응 1회 = 1중첩 (시전 한 번에 1까지, 펜타 서클은 제한 없음), 최대 max, 쌓일 때마다 time 초로 갱신. 중첩당 피해 +dmg, 캐스팅 −cast */
-export const EL_RESON = { max: 5, time: 6, dmg: 0.03, cast: 0.04 };
+/**
+ * 오원소 공명 (버프 아르카나): 반응 1회 = 1중첩 (시전 한 번에 1까지, 펜타 서클은 제한 없음), 최대 max, 쌓일 때마다 time 초로 갱신. 중첩당 피해 +dmg, 캐스팅 −cast.
+ * 2026-12-05 유저: 최대 15중첩, 최대 효과는 그대로 (피해 +15%, 캐스팅 −20%)
+ */
+export const EL_RESON = { max: 15, time: 6, dmg: 0.15 / 15, cast: 0.2 / 15 };
 /** 원소의 비의: 원소 피해 +elem (직접 타격), 원소 반응 피해 +react */
 export const EL_MYSTIC = { elem: 0.06, react: 0.12 };
 /**

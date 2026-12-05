@@ -1673,13 +1673,15 @@ export class GameScene extends Phaser.Scene implements Stage {
       // 떨어질 자리 표시
       u.lineStyle(2, hex(ELEMENTS.fire.color), 0.3 + 0.4 * k).strokeEllipse(o.x1, o.y1 - 3, EL_METEOR.r * 2 * (0.4 + 0.6 * k), 18);
     }
-    // 아르카나: 몸 둘레를 도는 중첩 수만큼의 원소 구슬 (임시)
+    // 아르카나: 몸 둘레를 도는 원소 구슬 5개 (구슬 하나 = 3중첩, 차는 만큼 커지고 진해짐. 정확한 수는 버프 칸 숫자) (임시)
     for (const p of world.players.values()) {
       if (p.arcana.n <= 0 || p.downT > 0) continue;
-      const bx = p.x + p.w / 2, by = p.y + p.h / 2, t = this.time.now / 600;
-      for (let i = 0; i < p.arcana.n; i++) {
-        const a = t + i * Math.PI * 2 / EL_RESON.max;
-        g.fillStyle(hex(ELEMENTS[EL_ORDER[i]].color), 0.9).fillCircle(bx + Math.cos(a) * 30, by + Math.sin(a) * 12, 4);
+      const bx = p.x + p.w / 2, by = p.y + p.h / 2, t = this.time.now / 600, per = EL_RESON.max / EL_ORDER.length;
+      for (let i = 0; i < EL_ORDER.length; i++) {
+        const f = Math.max(0, Math.min(1, (p.arcana.n - i * per) / per));
+        if (f <= 0) break;
+        const a = t + i * Math.PI * 2 / EL_ORDER.length;
+        g.fillStyle(hex(ELEMENTS[EL_ORDER[i]].color), 0.35 + 0.6 * f).fillCircle(bx + Math.cos(a) * 30, by + Math.sin(a) * 12, 2 + 3 * f);
       }
     }
     // 불의 검: 몸 앞에 일렁이는 불씨 (임시)

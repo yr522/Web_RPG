@@ -128,8 +128,13 @@ describe('오원소 공명 (아르카나)', () => {
   });
   it('최대치까지만, 시간이 다 되면 한꺼번에 사라짐, 중첩마다 캐스팅이 짧아짐', () => {
     const { p, run, press } = arena(elemSave(), [EL_PENTA.dist]);
+    p.arcana.n = EL_RESON.max - 1;
     press('S'); run(EL_PENTA.first + EL_PENTA.every * 8);
     expect(p.arcana.n).toBe(EL_RESON.max);
+    // 최대 효과: 피해 +15%, 캐스팅 −20%
+    expect(EL_RESON.max).toBe(15);
+    expect(EL_RESON.dmg * EL_RESON.max).toBeCloseTo(0.15, 8);
+    expect(EL_RESON.cast * EL_RESON.max).toBeCloseTo(0.2, 8);
     run(EL_PENTA.life + EL_RESON.time);
     expect(p.arcana.n).toBe(0);
   });
