@@ -224,6 +224,8 @@ export class Hud {
     const cls = this.mode === 'pc' ? 'slot' : `mbtn slot s${k}`;
     const el = h('div', cls, `<span class="key">${k}</span><img class="sk-ico" alt="" draggable="false"><span class="name"></span><small></small><i class="cd"></i>`);
     el.dataset.action = `skill${k}`;
+    const img = el.querySelector<HTMLImageElement>('.sk-ico')!;
+    img.addEventListener('error', () => el.classList.remove('has-ico'));
     this.bindButton(el, `skill${k}`);
     this.slotEls.set(k, el);
     return el;
@@ -498,7 +500,9 @@ export class Hud {
         this.cache['slot' + k] = sig;
         el.querySelector('.name')!.textContent = v.name;
         el.querySelector('small')!.textContent = v.sub;
+        el.title = v.name;
         const img = el.querySelector<HTMLImageElement>('.sk-ico')!;
+        img.alt = v.name;
         if (v.icon) { if (img.getAttribute('src') !== v.icon) img.src = v.icon; }
         else img.removeAttribute('src');
         el.classList.toggle('has-ico', !!v.icon);
