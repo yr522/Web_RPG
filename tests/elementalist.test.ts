@@ -96,6 +96,8 @@ describe('평타 원소 바꾸기', () => {
     }
     expect(seen).toEqual([...EL_ORDER, 'fire']);
     expect(p.elemIdx).toBe(1);
+    // 맵을 옮겨도 그대로
+    expect(new World('field', 1).addPlayer('q', p.data, 300).elemIdx).toBe(1);
   });
 });
 
@@ -164,6 +166,12 @@ describe('스킬 효과', () => {
     // 빛 1.2 × 5번 (원소의 비의 +6%), 반응 없음
     const total = mobs.reduce((n, e) => n + (1e7 - e.hp), 0), one = p.stats.atk * 1.2 * 1.06;
     expect(total / one).toBeCloseTo(5, 1);
+  });
+  it('풀구르: 겹쳐 있어도 고른 적만 맞음', () => {
+    const { p, mobs, run, press } = arena(elemSave(), [80, 80]);
+    press('W'); run(3);
+    const one = p.stats.atk * 1.2 * 1.06, n = mobs.map(e => Math.round((1e7 - e.hp) / one));
+    expect(n[0] + n[1]).toBe(5);
   });
   it('메테오: 떨어지는 길은 원소를 안 묻히고, 땅에 닿을 때 불', () => {
     const { w, mobs, run, press } = arena(elemSave(), [260]);

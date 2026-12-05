@@ -28,6 +28,8 @@ export const ELEMENTALIST_START: Record<string, (w: SkillWorld, p: PlayerState, 
   el_shift(w, p) {
     castAction(p, 'el_shift', EL_SHIFT.cast, () => {
       p.elemIdx = (p.elemIdx + 1) % EL_ORDER.length;
+      // 맵을 옮겨도 그대로
+      p.data.elemIdx = p.elemIdx;
       const c = ELEMENTS[boltElem(p)].color;
       w.fx({ kind: 'ring', x: cx(p), y: cy(p), color: c, r0: 40, r1: 8, life: 0.25 });
       w.fx({ kind: 'charge', x: cx(p), y: cy(p), color: c, r0: 10, r1: 34, life: 0.3 });
@@ -80,7 +82,7 @@ export const ELEMENTALIST_START: Record<string, (w: SkillWorld, p: PlayerState, 
           const list = w.enemies.filter(e => !e.dead && !e.hidden && !e.dormant && Math.hypot(cx(e) - cx(p), cy(e) - cy(p)) <= S.range);
           if (!list.length) return;
           const e = list[Math.floor(w.rng() * list.length)];
-          w.addHB(p, { abs: { x: e.x, y: e.y, w: e.w, h: e.h }, max: 1, coef: S.coef, elem: 'light', kb: 0, launch: -60, life: 0.01, face: 1, skill: 'el_fulgur' });
+          w.addHB(p, { abs: { x: e.x, y: e.y, w: e.w, h: e.h }, only: e.id, max: 1, coef: S.coef, elem: 'light', kb: 0, launch: -60, life: 0.01, face: 1, skill: 'el_fulgur' });
           w.fx({ kind: 'line', x1: cx(e) + (w.rng() - 0.5) * 30, y1: e.y - 420, x2: cx(e), y2: cy(e), color: c, w: 6, life: 0.16 });
           w.fx({ kind: 'ring', x: cx(e), y: cy(e), color: c, r0: 8, r1: 46, life: 0.25 });
         });

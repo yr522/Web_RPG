@@ -157,7 +157,7 @@ export class World implements SkillWorld {
       id, name: data.name, data, stats, x, y: y - 46, w: 28, h: 46, vx: 0, vy: 0, face: 1,
       onGround: false, drop: 0, plat: null, hp: hp ?? stats.maxHp, mp: mp ?? stats.maxMp,
       cmd: emptyCommand(), potionCd: { hp: 0, mp: 0 }, warnCd: 0, action: null, cd: {}, lockT: 0, buffer: null,
-      lastHit: null, hits: 0, hitsT: 0, combo: 0, cbWindow: 0, callStep: 0, callT: 0, callSet: 'base', emberCast: null, fireSwordT: 0, castSeq: 0, elemIdx: 0, arcana: { n: 0, t: 0, used: [] }, invT: 0, downT: 0, hurt: 0, stunT: 0, slowT: 0, rot: 0, hpCut: 0, crouch: false, buffT: 0, chainArrow: null, ropeTo: null, mountCd: 0,
+      lastHit: null, hits: 0, hitsT: 0, combo: 0, cbWindow: 0, callStep: 0, callT: 0, callSet: 'base', emberCast: null, fireSwordT: 0, castSeq: 0, elemIdx: Number.isInteger(data.elemIdx) ? Math.abs(data.elemIdx!) % EL_ORDER.length : 0, arcana: { n: 0, t: 0, used: [] }, invT: 0, downT: 0, hurt: 0, stunT: 0, slowT: 0, rot: 0, hpCut: 0, crouch: false, buffT: 0, chainArrow: null, ropeTo: null, mountCd: 0,
     };
     this.players.set(id, p);
     if (this.map.noMount) data.riding = null;
@@ -743,7 +743,7 @@ export class World implements SkillWorld {
       const list = h.max === undefined ? this.enemies : [...this.enemies].sort((a, b) => Math.hypot(cx(a) - ox, cy(a) - oy) - Math.hypot(cx(b) - ox, cy(b) - oy));
       for (const e of list) {
         if (h.max !== undefined && h.hit.size >= h.max) break;
-        if (e.dead || h.hit.has(e.id) || !overlaps(r, e)) continue;
+        if (e.dead || h.hit.has(e.id) || (h.only && e.id !== h.only) || !overlaps(r, e)) continue;
         if (h.parts && !h.parts.some(q => overlaps(q, e))) continue;
         if (h.r !== undefined && Math.hypot(ox - Math.max(e.x, Math.min(e.x + e.w, ox)), oy - Math.max(e.y, Math.min(e.y + e.h, oy))) > h.r) continue;
         h.hit.add(e.id);

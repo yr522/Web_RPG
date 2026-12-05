@@ -37,6 +37,8 @@ export interface SaveData {
   riding: string | null;
   /** V 키로 탈 탈것 (마지막으로 탄 것) */
   mountPick: string | null;
+  /** 엘리멘탈리스트 평타 원소 순번 (EL_ORDER, 맵을 옮겨도 그대로). 없으면 불 */
+  elemIdx?: number;
   /** 배운 스킬 → 고른 원소 (원소 없는 스킬은 null) */
   learned: Record<string, Element | null>;
   skillLevels: Record<string, number>;

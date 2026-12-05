@@ -351,6 +351,8 @@ export interface Tornado { owner: PlayerState; x: number; by: number; dir: numbe
 export interface Hitbox extends Attack {
   /** 최대 몇 마리까지 (없으면 제한 없음) */
   max?: number;
+  /** 이 몬스터만 맞음 (풀구르) */
+  only?: EntityId;
   /** 고정 위치 판정 (원소 기둥, 화살비 등). 있으면 dx·dy 무시 */
   abs?: Rect;
   /** 원 판정: abs 가운데에서 반지름 r 안 */
