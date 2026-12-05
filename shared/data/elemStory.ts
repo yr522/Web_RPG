@@ -29,6 +29,21 @@ export const EL_TRIAL: Cond = { quest: 'el4', state: 'active' };
  */
 export const ELINBOT = { change: 5, broken: 4 };
 
+/** 미지의 공간: 엘린봇을 쓰러뜨린 뒤 ~ 현실로 돌아오기 전 (일곱 잔상은 화면 밖에서 기다림) */
+export const EL_VOID: Cond = { all: [{ cls: 'mage' }, { not: { quest: 'el4', state: 'none' } }, { not: { quest: 'el4', state: 'active' } }, { flag: 'el_back', lt: 1 }] };
+/** 일곱 잔상 (대영웅 5인 + 성녀 + 짐꾼): NPC id · 화면 밖 시작 자리 · 둘러설 자리. 그림은 실루엣 (NpcDialog) */
+export const EL_SEVEN: { id: string; from: number; to: number }[] = [
+  { id: 'el_porter', from: 40, to: 520 },
+  { id: 'el_hero_earth', from: 70, to: 600 },
+  { id: 'el_hero_fire', from: 100, to: 680 },
+  { id: 'el_saint', from: 1900, to: 960 },
+  { id: 'el_hero_water', from: 1930, to: 1040 },
+  { id: 'el_hero_light', from: 1960, to: 1120 },
+  { id: 'el_hero_dark', from: 1990, to: 1200 },
+];
+/** 미지의 공간: 폭, 플레이어가 걸을 수 있는 곳, 보석 자리 */
+export const VOID_SPACE = { width: 2040, walk: [600, 1440] as [number, number], gem: 820 };
+
 /** 촉매를 줍는 동안 */
 export const EL_GATHER: Cond = { quest: 'el2', state: 'active' };
 /** 그 맵의 촉매 줍는 자리 (maps.ts pickups) */

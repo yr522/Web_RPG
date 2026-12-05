@@ -10,7 +10,8 @@ import { mapNpcs } from './story';
 import { itemDef } from '../data/items';
 import type { SaveData } from '../sim/save';
 import { BAG_FULL, addItem, countItem, removeItem } from './inventory';
-import { completeEmber } from './job';
+import { completeEmber, completeJob } from './job';
+import { ELEMENTALIST } from '../data/job';
 import { gainExp, type ActionResult } from './progress';
 
 /** 퀘스트 상태: 안 받음 / 하는 중 / 보고 가능 / 끝남(반복 안 되는 것) */
@@ -135,7 +136,7 @@ export function reportQuest(s: SaveData, id: string): ActionResult {
   if (r.gold) { s.gold += r.gold; parts.push(`+${r.gold} G`); logs.push({ text: `골드 +${r.gold}`, color: '#ffd84a' }); }
   for (const it of r.items ?? []) { addItem(s, it.id, it.n); parts.push(`${itemDef(it.id)?.name ?? it.id} ×${it.n}`); logs.push({ text: itemLog(it.id, it.n) }); }
   // 전직 (공격력 도약·내면의 씨앗·전직 스킬이 바로 열림)
-  const job = r.job === 'ember' && completeEmber(s);
+  const job = r.job === 'ember' ? completeEmber(s) : r.job === 'elem' ? completeJob(s, ELEMENTALIST) : false;
   if (job) res = { ...res, statsChanged: true, fullHeal: true, banner: q.doneBanner };
   // 다음 퀘스트 바로 받기
   let nextMsg: string | undefined;

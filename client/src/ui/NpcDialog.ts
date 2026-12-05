@@ -60,6 +60,13 @@ import beekeeperPortrait from '../../../assets/img/portrait/beekeeper.png';
 import wandererPortrait from '../../../assets/img/portrait/wanderer.png';
 import bookMerchantPortrait from '../../../assets/img/portrait/book_merchant.png';
 import jangPortrait from '../../../assets/img/portrait/jang.png';
+import heroFirePortrait from '../../../assets/img/portrait/hero_fire.png';
+import heroWaterPortrait from '../../../assets/img/portrait/hero_water.png';
+import heroEarthPortrait from '../../../assets/img/portrait/hero_earth.png';
+import heroDarkPortrait from '../../../assets/img/portrait/hero_dark.png';
+import heroLightPortrait from '../../../assets/img/portrait/hero_light.png';
+import saintPortrait from '../../../assets/img/portrait/saint.png';
+import porterPortrait from '../../../assets/img/portrait/porter.png';
 import standSwordsman from '../../../assets/img/standing/swordsman/swordsman_male_neutral.png';
 import standMagician from '../../../assets/img/standing/magician/magician_female_neutral.png';
 import standArcher from '../../../assets/img/standing/archer/archer_male_neutral.png';
@@ -83,7 +90,13 @@ const NPC_PORTRAIT: Record<string, string> = {
   crow1: crowMalePortrait, crow2: crowFemalePortrait, crow3: crowMalePortrait, crow4: crowFemalePortrait, selena: selenaPortrait, garon: garonPortrait, suna: sunaPortrait,
   // 1장 중부 아지트 (2026-12-01): 단원들은 까마귀단 공용 그림
   crow_guard: crowMalePortrait, crow_folded: crowFemalePortrait, crow_grumble: crowMalePortrait, crow_old: crowMalePortrait, crow_young: crowMalePortrait, crow_supplier: crowMalePortrait, veil: veilPortrait,
-  bram: bramPortrait, bram_game: bramPortrait, corvus: corvusBeforePortrait, corvus_dark: corvusAfterPortrait, true_corvus_v: corvusAfterPortrait, racing_girl: racingGirlPortrait, jang: jangPortrait };
+  bram: bramPortrait, bram_game: bramPortrait, corvus: corvusBeforePortrait, corvus_dark: corvusAfterPortrait, true_corvus_v: corvusAfterPortrait, racing_girl: racingGirlPortrait, jang: jangPortrait,
+  // 마법사 1막 미지의 공간 7인 실루엣 (원본 컬러 저장, 대화창에서 검게 실루엣 처리)
+  el_hero_fire: heroFirePortrait, el_hero_water: heroWaterPortrait, el_hero_earth: heroEarthPortrait,
+  el_hero_dark: heroDarkPortrait, el_hero_light: heroLightPortrait, el_saint: saintPortrait, el_porter: porterPortrait };
+
+/** 역광 실루엣으로 검게 보여 주는 NPC (포트레이트) */
+const SILHOUETTE_NPCS = new Set(['el_hero_fire', 'el_hero_water', 'el_hero_earth', 'el_hero_dark', 'el_hero_light', 'el_saint', 'el_porter']);
 
 /** 퀘스트 창 등에서 쓰는 NPC 그림 (없으면 null) */
 export const npcPortrait = (id: string, cls: ClassId): string | null => (id === 'prof' ? PROF_PORTRAIT[cls] : NPC_PORTRAIT[id]) ?? null;
@@ -116,11 +129,11 @@ export class NpcDialog {
   }
 
   /** 대화창 틀: 왼쪽 포트레이트, 오른쪽 이름·대사·선택지 */
-  private frame(name: string, portrait: string | null, icon: string) {
+  private frame(name: string, portrait: string | null, icon: string, silhouette = false) {
     // 포트레이트가 들어가는 대화창: 왼쪽에 포트레이트 자리를 비우고, 대사창은 그 오른쪽 (대사창 폭은 그대로)
     const box = el('div', 'npc-dlg pic');
     const pic = el('div', 'npc-portrait');
-    if (portrait) { const img = el('img'); img.src = portrait; img.alt = name; pic.appendChild(img); }
+    if (portrait) { const img = el('img'); img.src = portrait; img.alt = name; if (silhouette) img.style.filter = 'brightness(0)'; pic.appendChild(img); }
     else pic.appendChild(el('div', 'npc-portrait-ph', `<span>${icon}</span><small>그림 준비 중</small>`));
     box.appendChild(pic);
     const panel = el('div', 'npc-panel');
@@ -370,17 +383,18 @@ export class NpcDialog {
       return NPC_PORTRAIT[who] ?? null;
     };
     const iconOf = (raw: string) => { const who = resolveWho(raw, cls); return who === 'prof' ? PROF_ICON[cls] : TALK_NPCS[who]?.icon ?? npc.icon; };
-    const box = this.frame(nameOf(id) ?? npc.name, picOf(id), iconOf(id));
+    const isSil = (raw: string) => SILHOUETTE_NPCS.has(resolveWho(raw, cls));
+    const box = this.frame(nameOf(id) ?? npc.name, picOf(id), iconOf(id), isSil(id));
     const body = this.body!, nameEl = box.querySelector<HTMLElement>('.npc-name')!;
     const picEl = box.querySelector<HTMLElement>('.npc-portrait')!;
-    let shownPic = picOf(id), shownIcon = iconOf(id);
+    let shownPic = picOf(id), shownIcon = iconOf(id), shownSil = isSil(id);
     // 말하는 사람이 바뀌면 그림도 바꿈
     const setPic = (who: string) => {
-      const p = picOf(who), ic = iconOf(who);
-      if (p === shownPic && (p || ic === shownIcon)) return;
-      shownPic = p; shownIcon = ic;
+      const p = picOf(who), ic = iconOf(who), sil = isSil(who);
+      if (p === shownPic && sil === shownSil && (p || ic === shownIcon)) return;
+      shownPic = p; shownIcon = ic; shownSil = sil;
       picEl.innerHTML = '';
-      if (p) { const img = el('img'); img.src = p; picEl.appendChild(img); }
+      if (p) { const img = el('img'); img.src = p; if (sil) img.style.filter = 'brightness(0)'; picEl.appendChild(img); }
       else picEl.appendChild(el('div', 'npc-portrait-ph', `<span>${ic}</span><small>그림 준비 중</small>`));
     };
     // 대사 하나 + 데이터 안 위치 (효과를 보낼 때 씀)

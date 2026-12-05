@@ -44,7 +44,7 @@ export interface QuestReward {
   gold?: number;
   items?: { id: string; n: number }[];
   /** 1차 전직 완료 (job.ts) */
-  job?: 'ember';
+  job?: 'ember' | 'elem';
 }
 
 export interface QuestDef {
@@ -463,6 +463,19 @@ export const QUESTS: QuestDef[] = [
     // 시험: 엘린봇 2.0 (훈련장 지하 → 시험장 training_trial). 촉매 전환(C) + 마력탄만
     id: 'el4', name: '엘린봇 2.0', main: true, desc: '촉매 전환(C)으로 평타 원소를 바꿔 가며, 원소 반응으로 엘린봇 2.0의 원소 실드를 깨뜨리자.', giver: 'self', where: 'training_under',
     goals: [{ kind: 'kill', mob: 'elinbot', n: 1, tag: 'elinbot' }], reward: { exp: 3000 },
+    // 쓰러뜨리는 순간 미지의 공간 (el_void)
+    readyScene: { map: 'void_space', x: 700, cutscene: 'el_void' },
+  },
+  {
+    // 미지의 공간: 작은 보석에게 말을 걸면 받음 → 일곱 잔상 (el_seven) 이 보고
+    id: 'el5', name: '나에게로 돌아와', main: true, desc: '희뿌연 안개 속, 역광을 받은 작은 보석이 부른다.', giver: 'el_gem', where: 'void_space',
+    goals: [{ kind: 'flags', flags: ['el_seen'], label: '일곱 개의 잔상', npc: 'el_gem' }], reward: { exp: 2000 },
+  },
+  {
+    // 훈련장 지하로 돌아와 엘린 교수 → 엘리멘탈리스트 전직 (el_seven 안에서 받고 보고)
+    id: 'el6', name: '다섯 원소를 아우르는 자', main: true, desc: '훈련장 지하로 돌아왔다. 엘린 교수님께 이야기하자.', giver: 'self', where: 'training_under',
+    goals: [{ kind: 'flags', flags: ['el_return'], label: '엘린 교수님과 이야기', npc: 'prof_magic' }],
+    reward: { exp: 3000, job: 'elem' }, doneBanner: '엘리멘탈리스트 전직',
   },
 
   // ---- 교수님 일일 퀘스트 (2026-11-21, 예전 반복 퀘스트 q1·q2 대신. 범용 하나: 아무 몬스터나. 마릿수·보상 임시) ----

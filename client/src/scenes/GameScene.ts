@@ -2722,9 +2722,25 @@ export class GameScene extends Phaser.Scene implements Stage {
   private drawBackground(pal: ReturnType<typeof palette>) {
     const g = this.bg, W = this.viewW, H = VIEW_H, camX = this.camX;
     g.clear();
-    // 배경 색만 쓰는 맵 (공방 지하 등)
-    const solid = this.deps.session.world.map.bgColor;
-    if (solid !== undefined) { g.fillStyle(solid).fillRect(0, 0, W, H); return; }
+    // 배경 색만 쓰는 맵 (공방 지하 · 미지의 공간 등)
+    const m = this.deps.session.world.map;
+    const solid = m.bgColor;
+    if (solid !== undefined) {
+      g.fillStyle(solid).fillRect(0, 0, W, H);
+      if (m.haze) {
+        // 미지의 공간: 희뿌연 안개 + 역광 (보석 뒤에서 퍼지는 빛)
+        const hx = m.haze.x - camX, hy = m.haze.y;
+        const t = this.time.now * 0.001;
+        for (let i = 5; i >= 1; i--) {
+          g.fillStyle(0xffffff, 0.09 * (6 - i) / 5).fillCircle(hx, hy, 50 + i * 75 + Math.sin(t + i) * 10);
+        }
+        for (let i = 0; i < 6; i++) {
+          const fx = ((i * 340 + t * (12 + i * 3) - camX * 0.4) % (W + 400) + (W + 400)) % (W + 400) - 200;
+          g.fillStyle(0xf2f4f8, 0.16).fillEllipse(fx, H - 70 - (i % 3) * 45, 360, 110);
+        }
+      }
+      return;
+    }
     g.fillGradientStyle(pal.top, pal.top, pal.mid, pal.mid, 1).fillRect(0, 0, W, H * 0.6);
     g.fillGradientStyle(pal.mid, pal.mid, pal.bot, pal.bot, 1).fillRect(0, H * 0.6, W, H * 0.4);
     if (pal.stars > 0.02) {

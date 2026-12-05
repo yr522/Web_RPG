@@ -45,6 +45,7 @@ import { GROUND_Y, type MapId } from './maps';
 import type { Effect } from './npcs';
 import type { ClassId } from './classes';
 import type { EliteAffix, MonsterId } from './monsters';
+import { EL_SEVEN, VOID_SPACE } from './elemStory';
 
 export type Who = 'player' | `npc:${string}` | `mob:${string}` | `cls:${ClassId}`;
 export type FxKind = 'boom' | 'smoke' | 'pulse' | 'paper' | 'flag' | 'arrow' | 'rift' | 'wave' | 'shot' | 'firework';
@@ -799,8 +800,53 @@ const EMBER_STORY: Record<string, CutStep[]> = {
   ],
 };
 
+/** 미지의 공간: 일곱 잔상이 안개 속에서 걸어 나와 둘러섬 (마지막 한 명만 기다림) */
+const sevenWalk: CutStep[] = EL_SEVEN.map((o, i) => ({ walk: { who: `npc:${o.id}` as Who, to: o.to, speed: 150 }, wait: i === EL_SEVEN.length - 1 ? undefined : false }));
+const sevenFace: CutStep[] = EL_SEVEN.map(o => ({ face: { who: `npc:${o.id}` as Who, dir: (o.to < VOID_SPACE.gem ? 1 : -1) as 1 | -1 } }));
+
 // ---- 마법사 개인 스토리 1막 (2026-12-06). 대사는 npcs.ts 의 el_scene (플래그 el_s) ----
 const ELEM_STORY: Record<string, CutStep[]> = {
+  // 엘린봇을 쓰러뜨리는 순간: 미지의 공간 (안개·역광). 보석에게 말을 걸면 이어짐
+  el_void: [
+    { lock: true },
+    { fade: 'out', time: 0 },
+    { do: { quest: 'report', id: 'el4' } },
+    { face: { who: 'player', dir: 1 } },
+    { fade: 'in', time: 1.6 },
+    { cam: { x: VOID_SPACE.gem, zoom: 1.2, time: 1.2 } },
+    { wait: 1.2 },
+    { cam: 'follow', time: 0.8 },
+  ],
+  // 보석 대화 뒤: 일곱 잔상 → 깨진 말 → 빛 → 훈련장 지하로 돌아와 엘린 교수 → 엘리멘탈리스트 전직
+  el_seven: [
+    { do: { flag: 'el_s', set: 6 } },
+    { lock: true },
+    { ui: false },
+    { walk: { who: 'player', to: 780 } },
+    { face: { who: 'player', dir: 1 } },
+    { cam: { x: 860, zoom: 1.1, time: 1 } },
+    ...sevenWalk,
+    ...sevenFace,
+    { wait: 0.6 },
+    { talk: 'el_scene' },
+    { fx: { kind: 'pulse', at: 'player' } },
+    { wait: 0.8 },
+    { fade: 'out', time: 1 },
+    { do: { flag: 'el_seen', set: 1 } },
+    { do: { quest: 'report', id: 'el5' } },
+    { do: { quest: 'give', id: 'el6' } },
+    { go: { map: 'training_under', x: 500 } },
+    { cam: 'follow', time: 0 },
+    { ui: true },
+    { fade: 'in', time: 1 },
+    { walk: { who: 'npc:prof_magic', to: 'player', speed: 220 } },
+    { face: { who: 'player', dir: 1 } },
+    { talk: 'el_scene' },
+    { do: { flag: 'el_return', set: 1 } },
+    { do: { quest: 'report', id: 'el6' } },
+    // 1막 끝: 엘린 교수는 강의실로 (교탁 대신 다시 교수님)
+    { do: { flag: 'el_back', set: 1 } },
+  ],
   // 학교에 들어오면: 기숙사 → 마력탄이 튀어 작은 폭발 → 동급생 · 훈련교관 둘 → 엘린 교수님께
   el_start: [
     { do: { flag: 'el_s', set: 0 } },

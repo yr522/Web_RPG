@@ -3,7 +3,7 @@
 import type { Element } from './elements';
 import type { MonsterId } from './monsters';
 import { EM_BARG_VISIT, EM_COLLAPSE, EM_FAREWELL, EM_MASTER, EM_MEDITATE, EM_SEALED, EM_SPAR, EM_SPAR_SECONDS, EM_START, EM_TRIAL, EM_TRIAL2, EM_WAVES, EM_WAVES2, EM_WAVE_SIZE } from './emberStory';
-import { EL_AWAY, EL_CLASS, EL_START, EL_TRIAL, EL_UNDER_OPEN, elCatalysts } from './elemStory';
+import { EL_AWAY, EL_CLASS, EL_SEVEN, EL_START, EL_TRIAL, EL_UNDER_OPEN, EL_VOID, VOID_SPACE, elCatalysts } from './elemStory';
 import { C1_RAID_DONE, C1_RAID_PENDING, MORI_ESCORT, TUT_DONE, type Cond } from './npcs';
 export const GROUND_Y = 470;
 /** 슬라임 숲 배경 (학교 뒷숲·원소 슬라임 서식지). 1672×941, 바닥 풀 윗면이 위에서 768px */
@@ -47,7 +47,7 @@ export type MapId = 'school' | 'field' | 'field2' | 'crossroad' | 'guard_a' | 'g
   | 'hideout_gate' | 'hideout' | 'hideout_back' | 'hideout_store'
   | 'canyon' | 'canyon_trial' | 'canyon_trial2' | 'canyon_rest' | 'maple_path' | 'maple_grove' | 'maple_ridge' | 'maple_spar' | 'maple_mist' | 'maple_deep' | 'outpost' | 'outpost_scene'
   | 'sluice1' | 'sluice2' | 'reservoir' | 'reservoir_scene' | 'hideout_empty'
-  | 'training_under' | 'training_trial';
+  | 'training_under' | 'training_trial' | 'void_space';
 
 export interface MapDef {
   name: string;
@@ -96,6 +96,8 @@ export interface MapDef {
   noMount?: boolean;
   /** 대련: seconds 초를 버티면 flag = 1. 지지 않음 (HP 1 아래로 안 내려감). 상대 mob 은 x 에서 나옴 */
   spar?: { mob: MonsterId; x: number; seconds: number; flag: string };
+  /** 희뿌연 안개 + 역광 (마법사 1막 미지의 공간): x, y = 빛 가운데 (보석 자리) */
+  haze?: { x: number; y: number };
   /** 촉매 시험 (마법사 1막): Z = 지금 평타 원소로 쏘는 마력탄, C = 촉매 전환(원소 바꾸기), 다른 스킬은 잠김 */
   catalyst?: boolean;
   /** 코드로 그리는 임시 배경 (maple = 단풍 협곡) */
@@ -1128,6 +1130,15 @@ export const MAPS: Record<MapId, MapDef> = {
     spawns: [{ x: 1000, mob: 'elinbot', once: true, tag: 'elinbot' }],
     becomes: { when: { not: EL_TRIAL }, to: 'training_under' },
     respawn: { map: 'training_wing', x: WING_DOORS[2] },
+  },
+  // 미지의 공간 (마법사 1막 el5): 배경 그림 없이 희뿌연 안개 + 역광 (haze). 역광의 작은 보석, 화면 밖의 일곱 잔상
+  void_space: {
+    name: '???', width: VOID_SPACE.width, walk: VOID_SPACE.walk, indoor: true, safe: true, noMount: true, bgColor: 0xc9c9cf,
+    haze: { x: VOID_SPACE.gem, y: GROUND_Y - 150 },
+    platforms: [], portals: [],
+    npcs: [{ id: 'el_gem', x: VOID_SPACE.gem, when: EL_VOID }, ...EL_SEVEN.map(o => ({ id: o.id, x: o.from, when: EL_VOID }))],
+    signs: [], spawns: [],
+    respawn: { map: 'void_space', x: 700 },
   },
   // 훈련실: 훈련 인형(Lv 1~2) 상시. 튜토리얼 훈련교관 카일라. 오른쪽 끝 = 합동 훈련실 (튜토리얼 동안만)
   training_room: {

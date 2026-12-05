@@ -150,6 +150,20 @@ describe('강의실 → 촉매 → 훈련장 지하', () => {
     expect(questState(s, 'el3')).toBe('done');
     expect(questState(s, 'el4')).toBe('active');
     expect(MAPS.training_trial.becomes && checkCond(s, MAPS.training_trial.becomes.when)).toBe(false);
+    // 엘린봇 처치 후: 미지의 공간(el_void) → 보석 대화(el5) → 7인 실루엣(el_seven) → 엘리멘탈리스트 전직(el6)
+    s.quests.el4.counts[0] = 1;
+    expect(questState(s, 'el4')).toBe('ready');
+    playCut(s, 'el_void');
+    expect(questState(s, 'el4')).toBe('done');
+    expect(ids(s, 'void_space')).toEqual(expect.arrayContaining(['el_gem', 'el_saint', 'el_porter', 'el_hero_fire']));
+    playTalk(s, 'el_gem');
+    expect(questState(s, 'el5')).toBe('done');
+    expect(questState(s, 'el6')).toBe('done');
+    expect(s.flags.job_elem).toBe(1);
+    expect(s.flags.el_back).toBe(1);
+    // 1막 완료 후: 엘린 교수 강의실 복귀
+    expect(ids(s, 'classroom_magic')).toContain('prof');
+    expect(ids(s, 'classroom_magic')).not.toContain('lectern');
   });
   it('다른 직업 강의실은 그대로', () => {
     const s = chapter1Done('warrior');
