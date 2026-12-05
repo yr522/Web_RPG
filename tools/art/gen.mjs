@@ -82,6 +82,8 @@ if (spec.height) {
   const top = ground ? Math.min(Math.max(Math.round(ground * scale) - GROUND_Y, 0), h - H) : Math.floor((h - H) / 2);
   const resized = await sharp(raw).resize(w, h).toBuffer();
   await sharp(resized).extract({ left: Math.floor((w - W) / 2), top, width: W, height: H }).png().toFile(target);
+} else if (spec.size) {
+  await sharp(raw).resize(spec.size, spec.size, { fit: 'cover' }).png().toFile(target);
 } else {
   await sharp(raw).png().toFile(target);
 }

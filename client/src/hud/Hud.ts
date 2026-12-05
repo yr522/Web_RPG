@@ -21,6 +21,7 @@ import type { Session } from '../session/LocalSession';
 import { Minimap } from './Minimap';
 import type { Action, Input } from '../input/Input';
 import { LINE_ICONS } from '../ui/lineIcons';
+import { skillIconUrl } from '../ui/icons';
 import potionHp from '../../../assets/img/icon/item/potion/red_medium.png';
 import potionMp from '../../../assets/img/icon/item/potion/blue_medium.png';
 import icoGold from '../../../assets/UI/menu_icons/2D Icons - Menu Icon Set 1/PNG/128/Icon_Gold.png';
@@ -64,7 +65,7 @@ const MORE = [
 ] as const;
 export type MoreId = (typeof MORE)[number]['id'];
 
-interface SlotView { slot: SlotKey; name: string; sub: string; color: string; locked: boolean; empty: boolean; cd: number; ready?: boolean }
+interface SlotView { slot: SlotKey; name: string; sub: string; color: string; icon: string | null; locked: boolean; empty: boolean; cd: number; ready?: boolean }
 
 const escHtml = (t: string) => t.replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
 
@@ -221,8 +222,10 @@ export class Hud {
 
   private slot(k: SlotKey) {
     const cls = this.mode === 'pc' ? 'slot' : `mbtn slot s${k}`;
-    const el = h('div', cls, `<span class="key">${k}</span><span class="name"></span><small></small><i class="cd"></i>`);
+    const el = h('div', cls, `<span class="key">${k}</span><img class="sk-ico" alt="" draggable="false"><span class="name"></span><small></small><i class="cd"></i>`);
     el.dataset.action = `skill${k}`;
+    const img = el.querySelector<HTMLImageElement>('.sk-ico')!;
+    img.addEventListener('error', () => el.classList.remove('has-ico'));
     this.bindButton(el, `skill${k}`);
     this.slotEls.set(k, el);
     return el;
@@ -341,21 +344,22 @@ export class Hud {
     // 촉매 시험 (마법사 1막): Z = 지금 원소 마력탄, A = 촉매 전환 (C 와 같음, 다음 원소 색), 나머지 잠김
     if (s.world.map.catalyst && save.cls === 'mage') {
       const me = s.me();
-      if (k === 'Z') { const e = ELEMENTS[boltElem(me)]; return { slot: k, name: SKILLS.madan.short ?? SKILLS.madan.name, sub: e.name, color: e.color, locked: false, empty: false, cd: 0 }; }
-      if (k === 'A') { const e = ELEMENTS[EL_ORDER[(me.elemIdx + 1) % EL_ORDER.length]]; return { slot: k, name: '촉매 전환', sub: e.name, color: e.color, locked: false, empty: false, cd: 0 }; }
-      return { slot: k, name: id ? SKILLS[id].short ?? SKILLS[id].name : '', sub: '', color: '', locked: !!id, empty: !id, cd: 0 };
+      if (k === 'Z') { const e = ELEMENTS[boltElem(me)]; return { slot: k, name: SKILLS.madan.short ?? SKILLS.madan.name, sub: e.name, color: e.color, icon: skillIconUrl('madan'), locked: false, empty: false, cd: 0 }; }
+      if (k === 'A') { const e = ELEMENTS[EL_ORDER[(me.elemIdx + 1) % EL_ORDER.length]]; return { slot: k, name: '촉매 전환', sub: e.name, color: e.color, icon: skillIconUrl('el_shift'), locked: false, empty: false, cd: 0 }; }
+      return { slot: k, name: id ? SKILLS[id].short ?? SKILLS[id].name : '', sub: '', color: '', icon: id ? skillIconUrl(id) : null, locked: !!id, empty: !id, cd: 0 };
     }
-    if (!id) return { slot: k, name: '', sub: '', color: '', locked: false, empty: true, cd: 0 };
+    if (!id) return { slot: k, name: '', sub: '', color: '', icon: null, locked: false, empty: true, cd: 0 };
     const i = CLASSES[save.cls].skills.indexOf(id);
     // Z: 채집 도구를 끼면 채집, 맞는 무기가 없으면 주먹질. 다른 칸은 무기가 없으면 못 씀 (잠김)
-    if (k === 'Z' && heldTool(save)) return { slot: k, name: SKILLS.gather.name, sub: '', color: NO_ELEMENT.color, locked: false, empty: false, cd: 0 };
-    if (k === 'Z' && !hasWeapon(save)) return { slot: k, name: SKILLS.punch.name, sub: '무속성', color: NO_ELEMENT.color, locked: false, empty: false, cd: 0 };
-    if (k !== 'Z' && !hasWeapon(save)) { const sk = SKILLS[id]; return { slot: k, name: sk.short ?? sk.name, sub: '', color: '', locked: true, empty: false, cd: 0 }; }
+    if (k === 'Z' && heldTool(save)) return { slot: k, name: SKILLS.gather.name, sub: '', color: NO_ELEMENT.color, icon: skillIconUrl('gather'), locked: false, empty: false, cd: 0 };
+    if (k === 'Z' && !hasWeapon(save)) return { slot: k, name: SKILLS.punch.name, sub: '무속성', color: NO_ELEMENT.color, icon: skillIconUrl('punch'), locked: false, empty: false, cd: 0 };
+    if (k !== 'Z' && !hasWeapon(save)) { const sk = SKILLS[id]; return { slot: k, name: sk.short ?? sk.name, sub: '', color: '', icon: skillIconUrl(id), locked: true, empty: false, cd: 0 }; }
     const learned = hasSkill(save, id);
-    if (!learned && i === 0) return { slot: k, name: SKILLS.basic.name, sub: '무속성', color: NO_ELEMENT.color, locked: false, empty: false, cd: 0 };
+    if (!learned && i === 0) return { slot: k, name: SKILLS.basic.name, sub: '무속성', color: NO_ELEMENT.color, icon: skillIconUrl('basic'), locked: false, empty: false, cd: 0 };
     const sk = SKILLS[id];
     const name = sk.short ?? sk.name;
-    if (!learned) return { slot: k, name, sub: `Lv${unlockLevel(save.cls, id)}`, color: '', locked: true, empty: false, cd: 0 };
+    const icon = skillIconUrl(id);
+    if (!learned) return { slot: k, name, sub: `Lv${unlockLevel(save.cls, id)}`, color: '', icon, locked: true, empty: false, cd: 0 };
     const me = s.me();
     // 프리마 볼트: 지금 평타 원소 · 엘리멘탈 시프트: 바뀔 다음 원소
     const el = id === 'el_bolt' ? boltElem(me) : id === 'el_shift' ? EL_ORDER[(me.elemIdx + 1) % EL_ORDER.length] : save.learned[id];
@@ -364,9 +368,9 @@ export class Hud {
     // 천붕: 회류참 직후에만 쓸 수 있음
     if (id === 'cheonbung') cd = me.cbWindow > 0 ? 0 : 1;
     // 마력 해방 중: 남은 버프 시간
-    if (id === 'haebang' && me.buffT > 0) return { slot: k, name, sub: me.buffT.toFixed(1), color: e.color, locked: false, empty: false, cd: 0 };
+    if (id === 'haebang' && me.buffT > 0) return { slot: k, name, sub: me.buffT.toFixed(1), color: e.color, icon, locked: false, empty: false, cd: 0 };
     const remain = me.cd[id] ?? 0;
-    return { slot: k, name, sub: remain > 0 ? remain.toFixed(1) : `${e.name} Lv${save.skillLevels[id] ?? 1}`, color: e.color, locked: false, empty: false, cd, ready: id === 'cheonbung' && me.cbWindow > 0 };
+    return { slot: k, name, sub: remain > 0 ? remain.toFixed(1) : `${e.name} Lv${save.skillLevels[id] ?? 1}`, color: e.color, icon, locked: false, empty: false, cd, ready: id === 'cheonbung' && me.cbWindow > 0 };
   }
 
   /** 보스 HP 바 뒤로 천천히 따라오는 흰 줄 (지금 줄 안에서 0~1) */
@@ -491,11 +495,17 @@ export class Hud {
 
     for (const k of SLOT_KEYS) {
       const v = this.slotView(s, k), el = this.slotEls.get(k)!;
-      const sig = `${v.name}|${v.sub}|${v.color}|${v.locked}|${v.empty}|${v.ready}`;
+      const sig = `${v.name}|${v.sub}|${v.color}|${v.icon ?? ''}|${v.locked}|${v.empty}|${v.ready}`;
       if (this.cache['slot' + k] !== sig) {
         this.cache['slot' + k] = sig;
         el.querySelector('.name')!.textContent = v.name;
         el.querySelector('small')!.textContent = v.sub;
+        el.title = v.name;
+        const img = el.querySelector<HTMLImageElement>('.sk-ico')!;
+        img.alt = v.name;
+        if (v.icon) { if (img.getAttribute('src') !== v.icon) img.src = v.icon; }
+        else img.removeAttribute('src');
+        el.classList.toggle('has-ico', !!v.icon);
         el.classList.toggle('locked', v.locked);
         el.classList.toggle('empty', v.empty);
         el.classList.toggle('ready', !!v.ready);
