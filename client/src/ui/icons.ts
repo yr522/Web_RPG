@@ -15,6 +15,11 @@ export function iconUrl(id: string): string | null {
   return (img && ICON_URLS[img]) || null;
 }
 
+/** 스킬 아이콘 (assets/img/icon/skill/<id>.png) */
+export function skillIconUrl(id: string): string | null {
+  return ICON_URLS[`skill/${id}`] ?? null;
+}
+
 /** 아이콘 하나 (그림 또는 이모지) */
 export function itemIcon(id: string): HTMLElement {
   const url = iconUrl(id);

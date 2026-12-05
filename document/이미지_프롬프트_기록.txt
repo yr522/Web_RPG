@@ -1272,3 +1272,579 @@ If(같은 캐릭터를 그리거나 특정 옷 자료를 첨부해 참고 자료
 
 ---
 
+- 2026-12-06
+- 스킬 아이콘 샘플: 검사 일섬
+- "Original 2D anime action RPG skill icon with a sharp cel-shaded silhouette, bold energy shapes, and hard white highlights.
+Strict monochrome-plus-accent palette using ONLY the specified main hex color, its lighter highlights, its darker shadows, pure white (#FFFFFF), and deep black (#0B0B10).
+Use a 1:1 square canvas with one centered silhouette spanning 75-80% of the frame, clear margins on all four sides, and the specified dark background color filling the canvas edge to edge.
+Readable at small 48x48 HUD size. NO UI frame, NO border, NO rounded corners, NO text, NO numbers, NO letters, NO watermark.
+
+Palette: Main #E63946, Light #FF8A93, Dark #7A1622, Background #14090C, White #FFFFFF, Black #0B0B10.
+Subject: A sharp diagonal sword slash arc cutting through the air with crisp crimson energy trail and white flash core."
+
+---
+
+- 2026-12-06
+- 스킬 아이콘 샘플: 마법사 메테오
+- "Original 2D anime action RPG skill icon with a sharp cel-shaded silhouette, bold energy shapes, and hard white highlights.
+Strict monochrome-plus-accent palette using ONLY the specified main hex color, its lighter highlights, its darker shadows, pure white (#FFFFFF), and deep black (#0B0B10).
+Use a 1:1 square canvas with one centered silhouette spanning 75-80% of the frame, clear margins on all four sides, and the specified dark background color filling the canvas edge to edge.
+Readable at small 48x48 HUD size. NO UI frame, NO border, NO rounded corners, NO text, NO numbers, NO letters, NO watermark.
+
+Palette: Main #8B5CF6, Light #C4B5FD, Dark #3B1D7A, Background #0E0A1A, White #FFFFFF, Black #0B0B10.
+Subject: A massive blazing meteor descending diagonally from top-left toward bottom-right with a sharp comet tail and impact shockwave."
+
+---
+
+- 2026-12-06
+- 스킬 아이콘 샘플: 궁수 마법 화살
+- "Original 2D anime action RPG skill icon with a sharp cel-shaded silhouette, bold energy shapes, and hard white highlights.
+Strict monochrome-plus-accent palette using ONLY the specified main hex color, its lighter highlights, its darker shadows, pure white (#FFFFFF), and deep black (#0B0B10).
+Use a 1:1 square canvas with one centered silhouette spanning 75-80% of the frame, clear margins on all four sides, and the specified dark background color filling the canvas edge to edge.
+Readable at small 48x48 HUD size. NO UI frame, NO border, NO rounded corners, NO text, NO numbers, NO letters, NO watermark.
+
+Palette: Main #22C55E, Light #86EFAC, Dark #14532D, Background #08140D, White #FFFFFF, Black #0B0B10.
+Subject: A glowing emerald magic arrow streaking diagonally forward with streamlined wind aura and sharp arrowhead flash."
+
+---
+
+- 2026-12-06
+- 스킬 아이콘: basic
+- "Original 2D anime action RPG skill icon with a sharp cel-shaded silhouette, bold energy shapes, and hard white highlights.
+Strict monochrome-plus-accent palette using ONLY the specified main hex color, its lighter highlights, its darker shadows, pure white (#FFFFFF), and deep black (#0B0B10).
+Use a 1:1 square canvas with one centered silhouette spanning 75-80% of the frame, clear margins on all four sides, and the specified dark background color filling the canvas edge to edge.
+Readable at small 48x48 HUD size. NO UI frame, NO border, NO rounded corners, NO text, NO numbers, NO letters, NO watermark.
+
+Palette: Main #94A3B8, Light #E2E8F0, Dark #334155, Background #0B0B10, White #FFFFFF, Black #0B0B10.
+Subject: A clean dynamic sword and impact spark strike silhouette, simple basic weapon swing."
+
+---
+
+- 2026-12-06
+- 스킬 아이콘: punch
+- "Original 2D anime action RPG skill icon with a sharp cel-shaded silhouette, bold energy shapes, and hard white highlights.
+Strict monochrome-plus-accent palette using ONLY the specified main hex color, its lighter highlights, its darker shadows, pure white (#FFFFFF), and deep black (#0B0B10).
+Use a 1:1 square canvas with one centered silhouette spanning 75-80% of the frame, clear margins on all four sides, and the specified dark background color filling the canvas edge to edge.
+Readable at small 48x48 HUD size. NO UI frame, NO border, NO rounded corners, NO text, NO numbers, NO letters, NO watermark.
+
+Palette: Main #94A3B8, Light #E2E8F0, Dark #334155, Background #0B0B10, White #FFFFFF, Black #0B0B10.
+Subject: A heavy forward punch fist surrounded by sharp white impact shockwave lines."
+
+---
+
+- 2026-12-06
+- 스킬 아이콘: gather
+- "Original 2D anime action RPG skill icon with a sharp cel-shaded silhouette, bold energy shapes, and hard white highlights.
+Strict monochrome-plus-accent palette using ONLY the specified main hex color, its lighter highlights, its darker shadows, pure white (#FFFFFF), and deep black (#0B0B10).
+Use a 1:1 square canvas with one centered silhouette spanning 75-80% of the frame, clear margins on all four sides, and the specified dark background color filling the canvas edge to edge.
+Readable at small 48x48 HUD size. NO UI frame, NO border, NO rounded corners, NO text, NO numbers, NO letters, NO watermark.
+
+Palette: Main #94A3B8, Light #E2E8F0, Dark #334155, Background #0B0B10, White #FFFFFF, Black #0B0B10.
+Subject: A crossed sickle and pickaxe silhouette with small crisp resource sparkles."
+
+---
+
+- 2026-12-06
+- 스킬 아이콘: wolcham
+- "Original 2D anime action RPG skill icon with a sharp cel-shaded silhouette, bold energy shapes, and hard white highlights.
+Strict monochrome-plus-accent palette using ONLY the specified main hex color, its lighter highlights, its darker shadows, pure white (#FFFFFF), and deep black (#0B0B10).
+Use a 1:1 square canvas with one centered silhouette spanning 75-80% of the frame, clear margins on all four sides, and the specified dark background color filling the canvas edge to edge.
+Readable at small 48x48 HUD size. NO UI frame, NO border, NO rounded corners, NO text, NO numbers, NO letters, NO watermark.
+
+Palette: Main #E63946, Light #FF8A93, Dark #7A1622, Background #14090C, White #FFFFFF, Black #0B0B10.
+Subject: A huge sweeping crescent moon blade wave slicing horizontally with sharp crimson aura."
+
+---
+
+- 2026-12-06
+- 스킬 아이콘: jilpung
+- "Original 2D anime action RPG skill icon with a sharp cel-shaded silhouette, bold energy shapes, and hard white highlights.
+Strict monochrome-plus-accent palette using ONLY the specified main hex color, its lighter highlights, its darker shadows, pure white (#FFFFFF), and deep black (#0B0B10).
+Use a 1:1 square canvas with one centered silhouette spanning 75-80% of the frame, clear margins on all four sides, and the specified dark background color filling the canvas edge to edge.
+Readable at small 48x48 HUD size. NO UI frame, NO border, NO rounded corners, NO text, NO numbers, NO letters, NO watermark.
+
+Palette: Main #E63946, Light #FF8A93, Dark #7A1622, Background #14090C, White #FFFFFF, Black #0B0B10.
+Subject: A high-speed piercing dash silhouette leaving three sharp horizontal crimson speed streaks and sword tip flash."
+
+---
+
+- 2026-12-06
+- 스킬 아이콘: hoeryu
+- "Original 2D anime action RPG skill icon with a sharp cel-shaded silhouette, bold energy shapes, and hard white highlights.
+Strict monochrome-plus-accent palette using ONLY the specified main hex color, its lighter highlights, its darker shadows, pure white (#FFFFFF), and deep black (#0B0B10).
+Use a 1:1 square canvas with one centered silhouette spanning 75-80% of the frame, clear margins on all four sides, and the specified dark background color filling the canvas edge to edge.
+Readable at small 48x48 HUD size. NO UI frame, NO border, NO rounded corners, NO text, NO numbers, NO letters, NO watermark.
+
+Palette: Main #E63946, Light #FF8A93, Dark #7A1622, Background #14090C, White #FFFFFF, Black #0B0B10.
+Subject: A swirling backward-evade vortex slash pulling crimson wind arcs inward."
+
+---
+
+- 2026-12-06
+- 스킬 아이콘: cheonbung
+- "Original 2D anime action RPG skill icon with a sharp cel-shaded silhouette, bold energy shapes, and hard white highlights.
+Strict monochrome-plus-accent palette using ONLY the specified main hex color, its lighter highlights, its darker shadows, pure white (#FFFFFF), and deep black (#0B0B10).
+Use a 1:1 square canvas with one centered silhouette spanning 75-80% of the frame, clear margins on all four sides, and the specified dark background color filling the canvas edge to edge.
+Readable at small 48x48 HUD size. NO UI frame, NO border, NO rounded corners, NO text, NO numbers, NO letters, NO watermark.
+
+Palette: Main #E63946, Light #FF8A93, Dark #7A1622, Background #14090C, White #FFFFFF, Black #0B0B10.
+Subject: A colossal vertical overhead greatsword cleave slamming down with a shattering ground shockwave."
+
+---
+
+- 2026-12-06
+- 스킬 아이콘: hyeolseom
+- "Original 2D anime action RPG skill icon with a sharp cel-shaded silhouette, bold energy shapes, and hard white highlights.
+Strict monochrome-plus-accent palette using ONLY the specified main hex color, its lighter highlights, its darker shadows, pure white (#FFFFFF), and deep black (#0B0B10).
+Use a 1:1 square canvas with one centered silhouette spanning 75-80% of the frame, clear margins on all four sides, and the specified dark background color filling the canvas edge to edge.
+Readable at small 48x48 HUD size. NO UI frame, NO border, NO rounded corners, NO text, NO numbers, NO letters, NO watermark.
+
+Palette: Main #E63946, Light #FF8A93, Dark #7A1622, Background #14090C, White #FFFFFF, Black #0B0B10.
+Subject: A razor-sharp X-shaped cross slash with falling crimson droplets and laceration streaks."
+
+---
+
+- 2026-12-06
+- 스킬 아이콘: heullyeo
+- "Original 2D anime action RPG skill icon with a sharp cel-shaded silhouette, bold energy shapes, and hard white highlights.
+Strict monochrome-plus-accent palette using ONLY the specified main hex color, its lighter highlights, its darker shadows, pure white (#FFFFFF), and deep black (#0B0B10).
+Use a 1:1 square canvas with one centered silhouette spanning 75-80% of the frame, clear margins on all four sides, and the specified dark background color filling the canvas edge to edge.
+Readable at small 48x48 HUD size. NO UI frame, NO border, NO rounded corners, NO text, NO numbers, NO letters, NO watermark.
+
+Palette: Main #E63946, Light #FF8A93, Dark #7A1622, Background #14090C, White #FFFFFF, Black #0B0B10.
+Subject: A defensive curved blade parry arc deflecting incoming sparks with a crisp white guard flash."
+
+---
+
+- 2026-12-06
+- 스킬 아이콘: geomgil
+- "Original 2D anime action RPG skill icon with a sharp cel-shaded silhouette, bold energy shapes, and hard white highlights.
+Strict monochrome-plus-accent palette using ONLY the specified main hex color, its lighter highlights, its darker shadows, pure white (#FFFFFF), and deep black (#0B0B10).
+Use a 1:1 square canvas with one centered silhouette spanning 75-80% of the frame, clear margins on all four sides, and the specified dark background color filling the canvas edge to edge.
+Readable at small 48x48 HUD size. NO UI frame, NO border, NO rounded corners, NO text, NO numbers, NO letters, NO watermark.
+
+Palette: Main #E63946, Light #FF8A93, Dark #7A1622, Background #14090C, White #FFFFFF, Black #0B0B10.
+Subject: Passive emblem: Two crossed swords framed by a radiant sharp crimson aura crest, centered symmetrical."
+
+---
+
+- 2026-12-06
+- 스킬 아이콘: armor
+- "Original 2D anime action RPG skill icon with a sharp cel-shaded silhouette, bold energy shapes, and hard white highlights.
+Strict monochrome-plus-accent palette using ONLY the specified main hex color, its lighter highlights, its darker shadows, pure white (#FFFFFF), and deep black (#0B0B10).
+Use a 1:1 square canvas with one centered silhouette spanning 75-80% of the frame, clear margins on all four sides, and the specified dark background color filling the canvas edge to edge.
+Readable at small 48x48 HUD size. NO UI frame, NO border, NO rounded corners, NO text, NO numbers, NO letters, NO watermark.
+
+Palette: Main #E63946, Light #FF8A93, Dark #7A1622, Background #14090C, White #FFFFFF, Black #0B0B10.
+Subject: Passive emblem: A heavy stylized knight chestplate shield with glowing crimson super-armor aura lines, centered."
+
+---
+
+- 2026-12-06
+- 스킬 아이콘: ember_slash
+- "Original 2D anime action RPG skill icon with a sharp cel-shaded silhouette, bold energy shapes, and hard white highlights.
+Strict monochrome-plus-accent palette using ONLY the specified main hex color, its lighter highlights, its darker shadows, pure white (#FFFFFF), and deep black (#0B0B10).
+Use a 1:1 square canvas with one centered silhouette spanning 75-80% of the frame, clear margins on all four sides, and the specified dark background color filling the canvas edge to edge.
+Readable at small 48x48 HUD size. NO UI frame, NO border, NO rounded corners, NO text, NO numbers, NO letters, NO watermark.
+
+Palette: Main #E63946, Light #FF8A93, Dark #7A1622, Background #14090C, White #FFFFFF, Black #0B0B10.
+Subject: A fierce horizontal katana slash trailing glowing crimson embers and white spark streaks."
+
+---
+
+- 2026-12-06
+- 스킬 아이콘: ember_wave
+- "Original 2D anime action RPG skill icon with a sharp cel-shaded silhouette, bold energy shapes, and hard white highlights.
+Strict monochrome-plus-accent palette using ONLY the specified main hex color, its lighter highlights, its darker shadows, pure white (#FFFFFF), and deep black (#0B0B10).
+Use a 1:1 square canvas with one centered silhouette spanning 75-80% of the frame, clear margins on all four sides, and the specified dark background color filling the canvas edge to edge.
+Readable at small 48x48 HUD size. NO UI frame, NO border, NO rounded corners, NO text, NO numbers, NO letters, NO watermark.
+
+Palette: Main #E63946, Light #FF8A93, Dark #7A1622, Background #14090C, White #FFFFFF, Black #0B0B10.
+Subject: A soaring flame-edged crescent sword wave flying forward with trailing ember sparks."
+
+---
+
+- 2026-12-06
+- 스킬 아이콘: ember_flash
+- "Original 2D anime action RPG skill icon with a sharp cel-shaded silhouette, bold energy shapes, and hard white highlights.
+Strict monochrome-plus-accent palette using ONLY the specified main hex color, its lighter highlights, its darker shadows, pure white (#FFFFFF), and deep black (#0B0B10).
+Use a 1:1 square canvas with one centered silhouette spanning 75-80% of the frame, clear margins on all four sides, and the specified dark background color filling the canvas edge to edge.
+Readable at small 48x48 HUD size. NO UI frame, NO border, NO rounded corners, NO text, NO numbers, NO letters, NO watermark.
+
+Palette: Main #E63946, Light #FF8A93, Dark #7A1622, Background #14090C, White #FFFFFF, Black #0B0B10.
+Subject: A blinding instantaneous iaido flash cut splitting the center with a sharp horizontal white-hot line."
+
+---
+
+- 2026-12-06
+- 스킬 아이콘: ember_wheel
+- "Original 2D anime action RPG skill icon with a sharp cel-shaded silhouette, bold energy shapes, and hard white highlights.
+Strict monochrome-plus-accent palette using ONLY the specified main hex color, its lighter highlights, its darker shadows, pure white (#FFFFFF), and deep black (#0B0B10).
+Use a 1:1 square canvas with one centered silhouette spanning 75-80% of the frame, clear margins on all four sides, and the specified dark background color filling the canvas edge to edge.
+Readable at small 48x48 HUD size. NO UI frame, NO border, NO rounded corners, NO text, NO numbers, NO letters, NO watermark.
+
+Palette: Main #E63946, Light #FF8A93, Dark #7A1622, Background #14090C, White #FFFFFF, Black #0B0B10.
+Subject: A blazing ring of swirling fire blades forming a circular halo of crimson flame."
+
+---
+
+- 2026-12-06
+- 스킬 아이콘: ember_draw
+- "Original 2D anime action RPG skill icon with a sharp cel-shaded silhouette, bold energy shapes, and hard white highlights.
+Strict monochrome-plus-accent palette using ONLY the specified main hex color, its lighter highlights, its darker shadows, pure white (#FFFFFF), and deep black (#0B0B10).
+Use a 1:1 square canvas with one centered silhouette spanning 75-80% of the frame, clear margins on all four sides, and the specified dark background color filling the canvas edge to edge.
+Readable at small 48x48 HUD size. NO UI frame, NO border, NO rounded corners, NO text, NO numbers, NO letters, NO watermark.
+
+Palette: Main #E63946, Light #FF8A93, Dark #7A1622, Background #14090C, White #FFFFFF, Black #0B0B10.
+Subject: A swift wide-fan quickdraw katana arc exploding from a scabbard flash."
+
+---
+
+- 2026-12-06
+- 스킬 아이콘: ember_cross
+- "Original 2D anime action RPG skill icon with a sharp cel-shaded silhouette, bold energy shapes, and hard white highlights.
+Strict monochrome-plus-accent palette using ONLY the specified main hex color, its lighter highlights, its darker shadows, pure white (#FFFFFF), and deep black (#0B0B10).
+Use a 1:1 square canvas with one centered silhouette spanning 75-80% of the frame, clear margins on all four sides, and the specified dark background color filling the canvas edge to edge.
+Readable at small 48x48 HUD size. NO UI frame, NO border, NO rounded corners, NO text, NO numbers, NO letters, NO watermark.
+
+Palette: Main #E63946, Light #FF8A93, Dark #7A1622, Background #14090C, White #FFFFFF, Black #0B0B10.
+Subject: A massive radiant cross-shaped (+) ultimate sword slash erupting with twin intersecting flame arcs."
+
+---
+
+- 2026-12-06
+- 스킬 아이콘: ember_will
+- "Original 2D anime action RPG skill icon with a sharp cel-shaded silhouette, bold energy shapes, and hard white highlights.
+Strict monochrome-plus-accent palette using ONLY the specified main hex color, its lighter highlights, its darker shadows, pure white (#FFFFFF), and deep black (#0B0B10).
+Use a 1:1 square canvas with one centered silhouette spanning 75-80% of the frame, clear margins on all four sides, and the specified dark background color filling the canvas edge to edge.
+Readable at small 48x48 HUD size. NO UI frame, NO border, NO rounded corners, NO text, NO numbers, NO letters, NO watermark.
+
+Palette: Main #E63946, Light #FF8A93, Dark #7A1622, Background #14090C, White #FFFFFF, Black #0B0B10.
+Subject: Passive emblem: A burning core of eternal crimson ember flames shaped like a beating flame heart, centered."
+
+---
+
+- 2026-12-06
+- 스킬 아이콘: ember_mirror
+- "Original 2D anime action RPG skill icon with a sharp cel-shaded silhouette, bold energy shapes, and hard white highlights.
+Strict monochrome-plus-accent palette using ONLY the specified main hex color, its lighter highlights, its darker shadows, pure white (#FFFFFF), and deep black (#0B0B10).
+Use a 1:1 square canvas with one centered silhouette spanning 75-80% of the frame, clear margins on all four sides, and the specified dark background color filling the canvas edge to edge.
+Readable at small 48x48 HUD size. NO UI frame, NO border, NO rounded corners, NO text, NO numbers, NO letters, NO watermark.
+
+Palette: Main #E63946, Light #FF8A93, Dark #7A1622, Background #14090C, White #FFFFFF, Black #0B0B10.
+Subject: Passive emblem: A calm circular mirror reflection of a katana silhouette and glowing crescent moon, centered."
+
+---
+
+- 2026-12-06
+- 스킬 아이콘: madan
+- "Original 2D anime action RPG skill icon with a sharp cel-shaded silhouette, bold energy shapes, and hard white highlights.
+Strict monochrome-plus-accent palette using ONLY the specified main hex color, its lighter highlights, its darker shadows, pure white (#FFFFFF), and deep black (#0B0B10).
+Use a 1:1 square canvas with one centered silhouette spanning 75-80% of the frame, clear margins on all four sides, and the specified dark background color filling the canvas edge to edge.
+Readable at small 48x48 HUD size. NO UI frame, NO border, NO rounded corners, NO text, NO numbers, NO letters, NO watermark.
+
+Palette: Main #8B5CF6, Light #C4B5FD, Dark #3B1D7A, Background #0E0A1A, White #FFFFFF, Black #0B0B10.
+Subject: A sleek glowing arcane energy orb projectile shooting diagonally with a crisp mana tail."
+
+---
+
+- 2026-12-06
+- 스킬 아이콘: gidung
+- "Original 2D anime action RPG skill icon with a sharp cel-shaded silhouette, bold energy shapes, and hard white highlights.
+Strict monochrome-plus-accent palette using ONLY the specified main hex color, its lighter highlights, its darker shadows, pure white (#FFFFFF), and deep black (#0B0B10).
+Use a 1:1 square canvas with one centered silhouette spanning 75-80% of the frame, clear margins on all four sides, and the specified dark background color filling the canvas edge to edge.
+Readable at small 48x48 HUD size. NO UI frame, NO border, NO rounded corners, NO text, NO numbers, NO letters, NO watermark.
+
+Palette: Main #8B5CF6, Light #C4B5FD, Dark #3B1D7A, Background #0E0A1A, White #FFFFFF, Black #0B0B10.
+Subject: A towering spiraling arcane tornado pillar erupting upward from a ground vortex."
+
+---
+
+- 2026-12-06
+- 스킬 아이콘: pado
+- "Original 2D anime action RPG skill icon with a sharp cel-shaded silhouette, bold energy shapes, and hard white highlights.
+Strict monochrome-plus-accent palette using ONLY the specified main hex color, its lighter highlights, its darker shadows, pure white (#FFFFFF), and deep black (#0B0B10).
+Use a 1:1 square canvas with one centered silhouette spanning 75-80% of the frame, clear margins on all four sides, and the specified dark background color filling the canvas edge to edge.
+Readable at small 48x48 HUD size. NO UI frame, NO border, NO rounded corners, NO text, NO numbers, NO letters, NO watermark.
+
+Palette: Main #8B5CF6, Light #C4B5FD, Dark #3B1D7A, Background #0E0A1A, White #FFFFFF, Black #0B0B10.
+Subject: Successive surging waves of arcane magic flames rising from the ground in a forward chain."
+
+---
+
+- 2026-12-06
+- 스킬 아이콘: teleport
+- "Original 2D anime action RPG skill icon with a sharp cel-shaded silhouette, bold energy shapes, and hard white highlights.
+Strict monochrome-plus-accent palette using ONLY the specified main hex color, its lighter highlights, its darker shadows, pure white (#FFFFFF), and deep black (#0B0B10).
+Use a 1:1 square canvas with one centered silhouette spanning 75-80% of the frame, clear margins on all four sides, and the specified dark background color filling the canvas edge to edge.
+Readable at small 48x48 HUD size. NO UI frame, NO border, NO rounded corners, NO text, NO numbers, NO letters, NO watermark.
+
+Palette: Main #8B5CF6, Light #C4B5FD, Dark #3B1D7A, Background #0E0A1A, White #FFFFFF, Black #0B0B10.
+Subject: A wizard silhouette phasing into sharp geometric light shards and a warp trail."
+
+---
+
+- 2026-12-06
+- 스킬 아이콘: haebang
+- "Original 2D anime action RPG skill icon with a sharp cel-shaded silhouette, bold energy shapes, and hard white highlights.
+Strict monochrome-plus-accent palette using ONLY the specified main hex color, its lighter highlights, its darker shadows, pure white (#FFFFFF), and deep black (#0B0B10).
+Use a 1:1 square canvas with one centered silhouette spanning 75-80% of the frame, clear margins on all four sides, and the specified dark background color filling the canvas edge to edge.
+Readable at small 48x48 HUD size. NO UI frame, NO border, NO rounded corners, NO text, NO numbers, NO letters, NO watermark.
+
+Palette: Main #8B5CF6, Light #C4B5FD, Dark #3B1D7A, Background #0E0A1A, White #FFFFFF, Black #0B0B10.
+Subject: An ancient levitating arcane magic circle halo unleashing surging vertical mana beams."
+
+---
+
+- 2026-12-06
+- 스킬 아이콘: ssiat
+- "Original 2D anime action RPG skill icon with a sharp cel-shaded silhouette, bold energy shapes, and hard white highlights.
+Strict monochrome-plus-accent palette using ONLY the specified main hex color, its lighter highlights, its darker shadows, pure white (#FFFFFF), and deep black (#0B0B10).
+Use a 1:1 square canvas with one centered silhouette spanning 75-80% of the frame, clear margins on all four sides, and the specified dark background color filling the canvas edge to edge.
+Readable at small 48x48 HUD size. NO UI frame, NO border, NO rounded corners, NO text, NO numbers, NO letters, NO watermark.
+
+Palette: Main #8B5CF6, Light #C4B5FD, Dark #3B1D7A, Background #0E0A1A, White #FFFFFF, Black #0B0B10.
+Subject: A crystalline glowing mana seed pulsing with sharp inward and outward starlight spikes."
+
+---
+
+- 2026-12-06
+- 스킬 아이콘: gwedo
+- "Original 2D anime action RPG skill icon with a sharp cel-shaded silhouette, bold energy shapes, and hard white highlights.
+Strict monochrome-plus-accent palette using ONLY the specified main hex color, its lighter highlights, its darker shadows, pure white (#FFFFFF), and deep black (#0B0B10).
+Use a 1:1 square canvas with one centered silhouette spanning 75-80% of the frame, clear margins on all four sides, and the specified dark background color filling the canvas edge to edge.
+Readable at small 48x48 HUD size. NO UI frame, NO border, NO rounded corners, NO text, NO numbers, NO letters, NO watermark.
+
+Palette: Main #8B5CF6, Light #C4B5FD, Dark #3B1D7A, Background #0E0A1A, White #FFFFFF, Black #0B0B10.
+Subject: Three sharp glowing arcane orbs orbiting along intersecting elliptical rings."
+
+---
+
+- 2026-12-06
+- 스킬 아이콘: gongmyeong
+- "Original 2D anime action RPG skill icon with a sharp cel-shaded silhouette, bold energy shapes, and hard white highlights.
+Strict monochrome-plus-accent palette using ONLY the specified main hex color, its lighter highlights, its darker shadows, pure white (#FFFFFF), and deep black (#0B0B10).
+Use a 1:1 square canvas with one centered silhouette spanning 75-80% of the frame, clear margins on all four sides, and the specified dark background color filling the canvas edge to edge.
+Readable at small 48x48 HUD size. NO UI frame, NO border, NO rounded corners, NO text, NO numbers, NO letters, NO watermark.
+
+Palette: Main #8B5CF6, Light #C4B5FD, Dark #3B1D7A, Background #0E0A1A, White #FFFFFF, Black #0B0B10.
+Subject: Passive emblem: Two interlocking magic rings resonating with bright white harmonic sparks, centered."
+
+---
+
+- 2026-12-06
+- 스킬 아이콘: maxmp
+- "Original 2D anime action RPG skill icon with a sharp cel-shaded silhouette, bold energy shapes, and hard white highlights.
+Strict monochrome-plus-accent palette using ONLY the specified main hex color, its lighter highlights, its darker shadows, pure white (#FFFFFF), and deep black (#0B0B10).
+Use a 1:1 square canvas with one centered silhouette spanning 75-80% of the frame, clear margins on all four sides, and the specified dark background color filling the canvas edge to edge.
+Readable at small 48x48 HUD size. NO UI frame, NO border, NO rounded corners, NO text, NO numbers, NO letters, NO watermark.
+
+Palette: Main #8B5CF6, Light #C4B5FD, Dark #3B1D7A, Background #0E0A1A, White #FFFFFF, Black #0B0B10.
+Subject: Passive emblem: A faceted mana crystal flask overflowing with radiant violet arcane energy, centered."
+
+---
+
+- 2026-12-06
+- 스킬 아이콘: el_bolt
+- "Original 2D anime action RPG skill icon with a sharp cel-shaded silhouette, bold energy shapes, and hard white highlights.
+Strict monochrome-plus-accent palette using ONLY the specified main hex color, its lighter highlights, its darker shadows, pure white (#FFFFFF), and deep black (#0B0B10).
+Use a 1:1 square canvas with one centered silhouette spanning 75-80% of the frame, clear margins on all four sides, and the specified dark background color filling the canvas edge to edge.
+Readable at small 48x48 HUD size. NO UI frame, NO border, NO rounded corners, NO text, NO numbers, NO letters, NO watermark.
+
+Palette: Main #8B5CF6, Light #C4B5FD, Dark #3B1D7A, Background #0E0A1A, White #FFFFFF, Black #0B0B10.
+Subject: A primal multi-faceted starlight mana bolt surrounded by five tiny orbital sparks."
+
+---
+
+- 2026-12-06
+- 스킬 아이콘: el_shift
+- "Original 2D anime action RPG skill icon with a sharp cel-shaded silhouette, bold energy shapes, and hard white highlights.
+Strict monochrome-plus-accent palette using ONLY the specified main hex color, its lighter highlights, its darker shadows, pure white (#FFFFFF), and deep black (#0B0B10).
+Use a 1:1 square canvas with one centered silhouette spanning 75-80% of the frame, clear margins on all four sides, and the specified dark background color filling the canvas edge to edge.
+Readable at small 48x48 HUD size. NO UI frame, NO border, NO rounded corners, NO text, NO numbers, NO letters, NO watermark.
+
+Palette: Main #8B5CF6, Light #C4B5FD, Dark #3B1D7A, Background #0E0A1A, White #FFFFFF, Black #0B0B10.
+Subject: A dynamic rotating five-pointed star pentagram with curved directional cycle arrows."
+
+---
+
+- 2026-12-06
+- 스킬 아이콘: el_penta
+- "Original 2D anime action RPG skill icon with a sharp cel-shaded silhouette, bold energy shapes, and hard white highlights.
+Strict monochrome-plus-accent palette using ONLY the specified main hex color, its lighter highlights, its darker shadows, pure white (#FFFFFF), and deep black (#0B0B10).
+Use a 1:1 square canvas with one centered silhouette spanning 75-80% of the frame, clear margins on all four sides, and the specified dark background color filling the canvas edge to edge.
+Readable at small 48x48 HUD size. NO UI frame, NO border, NO rounded corners, NO text, NO numbers, NO letters, NO watermark.
+
+Palette: Main #8B5CF6, Light #C4B5FD, Dark #3B1D7A, Background #0E0A1A, White #FFFFFF, Black #0B0B10.
+Subject: An intricate five-element ritual magic circle with five sharp orbital nodes spinning cleanly."
+
+---
+
+- 2026-12-06
+- 스킬 아이콘: el_frost
+- "Original 2D anime action RPG skill icon with a sharp cel-shaded silhouette, bold energy shapes, and hard white highlights.
+Strict monochrome-plus-accent palette using ONLY the specified main hex color, its lighter highlights, its darker shadows, pure white (#FFFFFF), and deep black (#0B0B10).
+Use a 1:1 square canvas with one centered silhouette spanning 75-80% of the frame, clear margins on all four sides, and the specified dark background color filling the canvas edge to edge.
+Readable at small 48x48 HUD size. NO UI frame, NO border, NO rounded corners, NO text, NO numbers, NO letters, NO watermark.
+
+Palette: Main #8B5CF6, Light #C4B5FD, Dark #3B1D7A, Background #0E0A1A, White #FFFFFF, Black #0B0B10.
+Subject: Three jagged crystalline frost spheres and ice shards bursting forward in a triad."
+
+---
+
+- 2026-12-06
+- 스킬 아이콘: el_radix
+- "Original 2D anime action RPG skill icon with a sharp cel-shaded silhouette, bold energy shapes, and hard white highlights.
+Strict monochrome-plus-accent palette using ONLY the specified main hex color, its lighter highlights, its darker shadows, pure white (#FFFFFF), and deep black (#0B0B10).
+Use a 1:1 square canvas with one centered silhouette spanning 75-80% of the frame, clear margins on all four sides, and the specified dark background color filling the canvas edge to edge.
+Readable at small 48x48 HUD size. NO UI frame, NO border, NO rounded corners, NO text, NO numbers, NO letters, NO watermark.
+
+Palette: Main #8B5CF6, Light #C4B5FD, Dark #3B1D7A, Background #0E0A1A, White #FFFFFF, Black #0B0B10.
+Subject: Twisted thorny ancient tree roots erupting upward from the ground to snare and bind."
+
+---
+
+- 2026-12-06
+- 스킬 아이콘: el_fulgur
+- "Original 2D anime action RPG skill icon with a sharp cel-shaded silhouette, bold energy shapes, and hard white highlights.
+Strict monochrome-plus-accent palette using ONLY the specified main hex color, its lighter highlights, its darker shadows, pure white (#FFFFFF), and deep black (#0B0B10).
+Use a 1:1 square canvas with one centered silhouette spanning 75-80% of the frame, clear margins on all four sides, and the specified dark background color filling the canvas edge to edge.
+Readable at small 48x48 HUD size. NO UI frame, NO border, NO rounded corners, NO text, NO numbers, NO letters, NO watermark.
+
+Palette: Main #8B5CF6, Light #C4B5FD, Dark #3B1D7A, Background #0E0A1A, White #FFFFFF, Black #0B0B10.
+Subject: Five jagged bolts of celestial lightning striking vertically down in a fierce barrage."
+
+---
+
+- 2026-12-06
+- 스킬 아이콘: el_shard
+- "Original 2D anime action RPG skill icon with a sharp cel-shaded silhouette, bold energy shapes, and hard white highlights.
+Strict monochrome-plus-accent palette using ONLY the specified main hex color, its lighter highlights, its darker shadows, pure white (#FFFFFF), and deep black (#0B0B10).
+Use a 1:1 square canvas with one centered silhouette spanning 75-80% of the frame, clear margins on all four sides, and the specified dark background color filling the canvas edge to edge.
+Readable at small 48x48 HUD size. NO UI frame, NO border, NO rounded corners, NO text, NO numbers, NO letters, NO watermark.
+
+Palette: Main #8B5CF6, Light #C4B5FD, Dark #3B1D7A, Background #0E0A1A, White #FFFFFF, Black #0B0B10.
+Subject: A fan-shaped shotgun blast of razor-sharp dark obsidian wedge shards spraying forward."
+
+---
+
+- 2026-12-06
+- 스킬 아이콘: el_reson
+- "Original 2D anime action RPG skill icon with a sharp cel-shaded silhouette, bold energy shapes, and hard white highlights.
+Strict monochrome-plus-accent palette using ONLY the specified main hex color, its lighter highlights, its darker shadows, pure white (#FFFFFF), and deep black (#0B0B10).
+Use a 1:1 square canvas with one centered silhouette spanning 75-80% of the frame, clear margins on all four sides, and the specified dark background color filling the canvas edge to edge.
+Readable at small 48x48 HUD size. NO UI frame, NO border, NO rounded corners, NO text, NO numbers, NO letters, NO watermark.
+
+Palette: Main #8B5CF6, Light #C4B5FD, Dark #3B1D7A, Background #0E0A1A, White #FFFFFF, Black #0B0B10.
+Subject: Passive emblem: Five glowing elemental orbs linked in a crisp luminous pentagon ring, centered."
+
+---
+
+- 2026-12-06
+- 스킬 아이콘: el_mystic
+- "Original 2D anime action RPG skill icon with a sharp cel-shaded silhouette, bold energy shapes, and hard white highlights.
+Strict monochrome-plus-accent palette using ONLY the specified main hex color, its lighter highlights, its darker shadows, pure white (#FFFFFF), and deep black (#0B0B10).
+Use a 1:1 square canvas with one centered silhouette spanning 75-80% of the frame, clear margins on all four sides, and the specified dark background color filling the canvas edge to edge.
+Readable at small 48x48 HUD size. NO UI frame, NO border, NO rounded corners, NO text, NO numbers, NO letters, NO watermark.
+
+Palette: Main #8B5CF6, Light #C4B5FD, Dark #3B1D7A, Background #0E0A1A, White #FFFFFF, Black #0B0B10.
+Subject: Passive emblem: An open ancient grimoire radiating five sharp beams of arcane knowledge, centered."
+
+---
+
+- 2026-12-06
+- 스킬 아이콘: sasl
+- "Original 2D anime action RPG skill icon with a sharp cel-shaded silhouette, bold energy shapes, and hard white highlights.
+Strict monochrome-plus-accent palette using ONLY the specified main hex color, its lighter highlights, its darker shadows, pure white (#FFFFFF), and deep black (#0B0B10).
+Use a 1:1 square canvas with one centered silhouette spanning 75-80% of the frame, clear margins on all four sides, and the specified dark background color filling the canvas edge to edge.
+Readable at small 48x48 HUD size. NO UI frame, NO border, NO rounded corners, NO text, NO numbers, NO letters, NO watermark.
+
+Palette: Main #22C55E, Light #86EFAC, Dark #14532D, Background #08140D, White #FFFFFF, Black #0B0B10.
+Subject: A curved homing arrow weaving along a sharp S-shaped wind trail with chain-like energy links."
+
+---
+
+- 2026-12-06
+- 스킬 아이콘: doyak
+- "Original 2D anime action RPG skill icon with a sharp cel-shaded silhouette, bold energy shapes, and hard white highlights.
+Strict monochrome-plus-accent palette using ONLY the specified main hex color, its lighter highlights, its darker shadows, pure white (#FFFFFF), and deep black (#0B0B10).
+Use a 1:1 square canvas with one centered silhouette spanning 75-80% of the frame, clear margins on all four sides, and the specified dark background color filling the canvas edge to edge.
+Readable at small 48x48 HUD size. NO UI frame, NO border, NO rounded corners, NO text, NO numbers, NO letters, NO watermark.
+
+Palette: Main #22C55E, Light #86EFAC, Dark #14532D, Background #08140D, White #FFFFFF, Black #0B0B10.
+Subject: An agile upward backflip arc firing three sharp arrows downward in a fan."
+
+---
+
+- 2026-12-06
+- 스킬 아이콘: soyong
+- "Original 2D anime action RPG skill icon with a sharp cel-shaded silhouette, bold energy shapes, and hard white highlights.
+Strict monochrome-plus-accent palette using ONLY the specified main hex color, its lighter highlights, its darker shadows, pure white (#FFFFFF), and deep black (#0B0B10).
+Use a 1:1 square canvas with one centered silhouette spanning 75-80% of the frame, clear margins on all four sides, and the specified dark background color filling the canvas edge to edge.
+Readable at small 48x48 HUD size. NO UI frame, NO border, NO rounded corners, NO text, NO numbers, NO letters, NO watermark.
+
+Palette: Main #22C55E, Light #86EFAC, Dark #14532D, Background #08140D, White #FFFFFF, Black #0B0B10.
+Subject: A massive spiraling emerald wind vortex arrow twisting furiously toward the target."
+
+---
+
+- 2026-12-06
+- 스킬 아이콘: hwasalbi
+- "Original 2D anime action RPG skill icon with a sharp cel-shaded silhouette, bold energy shapes, and hard white highlights.
+Strict monochrome-plus-accent palette using ONLY the specified main hex color, its lighter highlights, its darker shadows, pure white (#FFFFFF), and deep black (#0B0B10).
+Use a 1:1 square canvas with one centered silhouette spanning 75-80% of the frame, clear margins on all four sides, and the specified dark background color filling the canvas edge to edge.
+Readable at small 48x48 HUD size. NO UI frame, NO border, NO rounded corners, NO text, NO numbers, NO letters, NO watermark.
+
+Palette: Main #22C55E, Light #86EFAC, Dark #14532D, Background #08140D, White #FFFFFF, Black #0B0B10.
+Subject: A dense vertical rain of glowing emerald arrows pouring down from above."
+
+---
+
+- 2026-12-06
+- 스킬 아이콘: deot
+- "Original 2D anime action RPG skill icon with a sharp cel-shaded silhouette, bold energy shapes, and hard white highlights.
+Strict monochrome-plus-accent palette using ONLY the specified main hex color, its lighter highlights, its darker shadows, pure white (#FFFFFF), and deep black (#0B0B10).
+Use a 1:1 square canvas with one centered silhouette spanning 75-80% of the frame, clear margins on all four sides, and the specified dark background color filling the canvas edge to edge.
+Readable at small 48x48 HUD size. NO UI frame, NO border, NO rounded corners, NO text, NO numbers, NO letters, NO watermark.
+
+Palette: Main #22C55E, Light #86EFAC, Dark #14532D, Background #08140D, White #FFFFFF, Black #0B0B10.
+Subject: A sharp mechanical hunting bear-trap jaws snapping shut with thorny energy sparks."
+
+---
+
+- 2026-12-06
+- 스킬 아이콘: geurimja
+- "Original 2D anime action RPG skill icon with a sharp cel-shaded silhouette, bold energy shapes, and hard white highlights.
+Strict monochrome-plus-accent palette using ONLY the specified main hex color, its lighter highlights, its darker shadows, pure white (#FFFFFF), and deep black (#0B0B10).
+Use a 1:1 square canvas with one centered silhouette spanning 75-80% of the frame, clear margins on all four sides, and the specified dark background color filling the canvas edge to edge.
+Readable at small 48x48 HUD size. NO UI frame, NO border, NO rounded corners, NO text, NO numbers, NO letters, NO watermark.
+
+Palette: Main #22C55E, Light #86EFAC, Dark #14532D, Background #08140D, White #FFFFFF, Black #0B0B10.
+Subject: A piercing shadow-wrapped arrow shooting straight through with a dark-green afterimage trail."
+
+---
+
+- 2026-12-06
+- 스킬 아이콘: jeongryeong
+- "Original 2D anime action RPG skill icon with a sharp cel-shaded silhouette, bold energy shapes, and hard white highlights.
+Strict monochrome-plus-accent palette using ONLY the specified main hex color, its lighter highlights, its darker shadows, pure white (#FFFFFF), and deep black (#0B0B10).
+Use a 1:1 square canvas with one centered silhouette spanning 75-80% of the frame, clear margins on all four sides, and the specified dark background color filling the canvas edge to edge.
+Readable at small 48x48 HUD size. NO UI frame, NO border, NO rounded corners, NO text, NO numbers, NO letters, NO watermark.
+
+Palette: Main #22C55E, Light #86EFAC, Dark #14532D, Background #08140D, White #FFFFFF, Black #0B0B10.
+Subject: Passive emblem: A stylized wind spirit wing and arrow crest swirling gracefully, centered."
+
+---
+
+- 2026-12-06
+- 스킬 아이콘: crit
+- "Original 2D anime action RPG skill icon with a sharp cel-shaded silhouette, bold energy shapes, and hard white highlights.
+Strict monochrome-plus-accent palette using ONLY the specified main hex color, its lighter highlights, its darker shadows, pure white (#FFFFFF), and deep black (#0B0B10).
+Use a 1:1 square canvas with one centered silhouette spanning 75-80% of the frame, clear margins on all four sides, and the specified dark background color filling the canvas edge to edge.
+Readable at small 48x48 HUD size. NO UI frame, NO border, NO rounded corners, NO text, NO numbers, NO letters, NO watermark.
+
+Palette: Main #22C55E, Light #86EFAC, Dark #14532D, Background #08140D, White #FFFFFF, Black #0B0B10.
+Subject: Passive emblem: A razor-sharp arrowhead piercing dead-center through a glowing target reticle, centered."
+
+---
+

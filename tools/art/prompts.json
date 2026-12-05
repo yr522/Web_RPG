@@ -22,5 +22,11 @@
     "refs": ["assets/test/slime.png"],
     "transparent": true,
     "prompt": "Single monster sprite for a 2D side-scrolling RPG. Cute pixel art with a thick dark outline, same art style as the attached reference image if one is attached. Full body, side view facing right, standing on a flat ground, centred. Real transparent background with an alpha channel (never draw a checkerboard). No ground, no shadow, no text, no watermark.\n\nSubject: {subject}"
+  },
+  "skill": {
+    "refs": [],
+    "size": 128,
+    "transparent": false,
+    "prompt": "Original 2D anime action RPG skill icon with a sharp cel-shaded silhouette, bold energy shapes, and hard white highlights.\nStrict monochrome-plus-accent palette using ONLY the specified main hex color, its lighter highlights, its darker shadows, pure white (#FFFFFF), and deep black (#0B0B10).\nUse a 1:1 square canvas with one centered silhouette spanning 75-80% of the frame, clear margins on all four sides, and the specified dark background color filling the canvas edge to edge.\nReadable at small 48x48 HUD size. NO UI frame, NO border, NO rounded corners, NO text, NO numbers, NO letters, NO watermark.\n\n{subject}"
   }
 }

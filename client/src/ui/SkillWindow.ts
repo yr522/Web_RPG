@@ -13,6 +13,7 @@ import type { Session } from '../session/LocalSession';
 import type { Hud } from '../hud/Hud';
 import { PanelWindow } from './PanelWindow';
 import { el, esc } from './Dialog';
+import { skillIconUrl } from './icons';
 
 /** 이만큼(px) 움직이면 끌기 시작 */
 const DRAG_START = 6;
@@ -115,13 +116,17 @@ export class SkillWindow extends PanelWindow {
     return box;
   }
 
-  /** 스킬 칸 하나: 이름 + 아래 레벨. 아래 줄 색 = 배운 원소 */
+  /** 스킬 칸 하나: 아이콘(있으면) 또는 이름 + 아래 레벨. 아래 줄 색 = 배운 원소 */
   private node(id: string, passive: boolean) {
     const s = this.session.save, sk = SKILLS[id], on = learned(s, id);
     const lv = on ? skillLevel(s, id) : 0;
     const badge = sk.fixed ? '' : `<span class="skw-badge">${lv}/${MAX_SKILL_LEVEL}</span>`;
-    const cell = el('div', `skw-node${on ? '' : ' off'}${passive ? ' passive' : ''}${id === this.picked ? ' on' : ''}`,
-      `<span class="skw-name">${esc(sk.short ?? sk.name)}</span>${badge}`);
+    const ico = skillIconUrl(id);
+    const body = ico
+      ? `<img class="skw-ico" src="${ico}" alt="${esc(sk.name)}" draggable="false">${badge}`
+      : `<span class="skw-name">${esc(sk.short ?? sk.name)}</span>${badge}`;
+    const cell = el('div', `skw-node${on ? '' : ' off'}${passive ? ' passive' : ''}${ico ? ' has-ico' : ''}${id === this.picked ? ' on' : ''}`, body);
+    cell.title = sk.name;
     cell.style.setProperty('--ec', this.color(id));
     cell.addEventListener('click', () => { this.picked = id; this.refresh(); });
     if (on && !sk.passive && !isJobZ(id)) this.bindSkillDrag(cell, { skill: id });
@@ -134,8 +139,14 @@ export class SkillWindow extends PanelWindow {
     const lv = on ? skillLevel(s, id) : 0, mine = on ? s.learned[id] : null;
     const box = el('div', 'skw-detail');
     const names = sk.elements.map(e => ELEMENTS[e].name);
-    box.appendChild(el('div', 'skw-title', esc(sk.name)));
-    box.appendChild(el('div', 'skw-sub', sk.fixed ? '패시브' : `Lv ${lv} / ${MAX_SKILL_LEVEL}${sk.passive ? ' · 패시브' : ''}`));
+    const ico = skillIconUrl(id);
+    const head = el('div', 'skw-detail-head');
+    if (ico) { const img = document.createElement('img'); img.className = 'skw-detail-ico'; img.src = ico; img.alt = ''; img.draggable = false; head.appendChild(img); }
+    const titleWrap = el('div', 'skw-detail-titles');
+    titleWrap.appendChild(el('div', 'skw-title', esc(sk.name)));
+    titleWrap.appendChild(el('div', 'skw-sub', sk.fixed ? '패시브' : `Lv ${lv} / ${MAX_SKILL_LEVEL}${sk.passive ? ' · 패시브' : ''}`));
+    head.appendChild(titleWrap);
+    box.appendChild(head);
     if (!sk.passive) {
       const next = lv < MAX_SKILL_LEVEL && !NO_DAMAGE.includes(id) ? `<span class="skw-next">다음 Lv <b>+10%</b></span>` : '';
       box.appendChild(el('div', 'skw-nums', `<span>MP <b>${sk.mp}</b></span><span>재사용 <b>${sk.cd ? `${sk.cd}초` : '없음'}</b></span>${next}`));
@@ -219,8 +230,8 @@ export class SkillWindow extends PanelWindow {
       const id = 'skill' in d.src ? d.src.skill : this.session.save.skillKeys[d.src.key]!;
       if (this.picked !== id) { this.picked = id; this.refresh(); }
       d.on = true;
-      const sk = SKILLS[id];
-      d.ghost = el('div', 'skw-ghost', esc(sk.short ?? sk.name));
+      const sk = SKILLS[id], ico = skillIconUrl(id);
+      d.ghost = el('div', `skw-ghost${ico ? ' has-ico' : ''}`, ico ? `<img class="skw-ico" src="${ico}" alt="" draggable="false">` : esc(sk.short ?? sk.name));
       d.ghost.style.setProperty('--ec', this.color(id));
       d.ghost.style.setProperty('--s', getComputedStyle(this.root).getPropertyValue('--s'));
       document.body.appendChild(d.ghost);
