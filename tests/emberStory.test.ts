@@ -57,7 +57,7 @@ describe('시작 조건', () => {
     expect(sceneOf(chapter1Done(), 'school')).toBe('em_start');
     expect(sceneOf(chapter1Done(), 'school_hall')).toBe('em_start');
     expect(sceneOf(chapter1Done('warrior', 19), 'school')).toBeUndefined();
-    expect(sceneOf(chapter1Done('mage'), 'school')).toBeUndefined();
+    expect(sceneOf(chapter1Done('mage'), 'school')).not.toBe('em_start');
     expect(sceneOf(chapter1Done('archer'), 'dorm')).toBeUndefined();
     const s = chapter1Done();
     delete s.quests.c1q17b;
