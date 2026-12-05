@@ -45,6 +45,7 @@ import { GROUND_Y, type MapId } from './maps';
 import type { Effect } from './npcs';
 import type { ClassId } from './classes';
 import type { EliteAffix, MonsterId } from './monsters';
+import { EL_SEVEN, VOID_SPACE } from './elemStory';
 
 export type Who = 'player' | `npc:${string}` | `mob:${string}` | `cls:${ClassId}`;
 export type FxKind = 'boom' | 'smoke' | 'pulse' | 'paper' | 'flag' | 'arrow' | 'rift' | 'wave' | 'shot' | 'firework';
@@ -799,11 +800,127 @@ const EMBER_STORY: Record<string, CutStep[]> = {
   ],
 };
 
+/** 미지의 공간: 일곱 잔상이 안개 속에서 걸어 나와 둘러섬 (가장 멀리 걷는 잔상이 도착할 때까지 기다림) */
+const farthestSeven = EL_SEVEN.reduce((best, o, i) => (Math.abs(o.to - o.from) > Math.abs(EL_SEVEN[best].to - EL_SEVEN[best].from) ? i : best), 0);
+const sevenWalk: CutStep[] = EL_SEVEN.map((o, i) => ({ walk: { who: `npc:${o.id}` as Who, to: o.to, speed: 150 }, wait: i === farthestSeven ? undefined : false }));
+const sevenFace: CutStep[] = EL_SEVEN.map(o => ({ face: { who: `npc:${o.id}` as Who, dir: (o.to < VOID_SPACE.gem ? 1 : -1) as 1 | -1 } }));
+
+// ---- 마법사 개인 스토리 1막 (2026-12-06). 대사는 npcs.ts 의 el_scene (플래그 el_s) ----
+const ELEM_STORY: Record<string, CutStep[]> = {
+  // 엘린봇을 쓰러뜨리는 순간: 미지의 공간 (안개·역광). 보석에게 말을 걸면 이어짐
+  el_void: [
+    { lock: true },
+    { fade: 'out', time: 0 },
+    { do: { quest: 'report', id: 'el4' } },
+    { face: { who: 'player', dir: 1 } },
+    { fade: 'in', time: 1.6 },
+    { cam: { x: VOID_SPACE.gem, zoom: 1.2, time: 1.2 } },
+    { wait: 1.2 },
+    { cam: 'follow', time: 0.8 },
+  ],
+  // 보석 대화 뒤: 일곱 잔상 → 깨진 말 → 빛 → 훈련장 지하로 돌아와 엘린 교수 → 엘리멘탈리스트 전직
+  el_seven: [
+    { do: { flag: 'el_s', set: 6 } },
+    { lock: true },
+    { ui: false },
+    { walk: { who: 'player', to: 780 } },
+    { face: { who: 'player', dir: 1 } },
+    { cam: { x: 860, zoom: 1.1, time: 1 } },
+    ...sevenWalk,
+    ...sevenFace,
+    { wait: 0.6 },
+    { talk: 'el_scene' },
+    { fx: { kind: 'pulse', at: 'player' } },
+    { wait: 0.8 },
+    { fade: 'out', time: 1 },
+    { do: { flag: 'el_seen', set: 1 } },
+    { do: { quest: 'report', id: 'el5' } },
+    { do: { quest: 'give', id: 'el6' } },
+    { go: { map: 'training_under', x: 500 } },
+    { cam: 'follow', time: 0 },
+    { ui: true },
+    { fade: 'in', time: 1 },
+    { walk: { who: 'npc:prof_magic', to: 'player', speed: 220 } },
+    { face: { who: 'player', dir: 1 } },
+    { talk: 'el_scene' },
+    { do: { flag: 'el_return', set: 1 } },
+    { do: { quest: 'report', id: 'el6' } },
+    // 1막 끝: 엘린 교수는 강의실로 (교탁 대신 다시 교수님)
+    { do: { flag: 'el_back', set: 1 } },
+  ],
+  // 학교에 들어오면: 기숙사 → 마력탄이 튀어 작은 폭발 → 동급생 · 훈련교관 둘 → 엘린 교수님께
+  el_start: [
+    { do: { flag: 'el_s', set: 0 } },
+    { lock: true },
+    { fade: 'out', time: 0.5 },
+    { go: { map: 'dorm', x: 560 } },
+    { face: { who: 'player', dir: 1 } },
+    { face: { who: 'npc:warrior_friend', dir: -1 } },
+    { face: { who: 'npc:archer_friend', dir: -1 } },
+    { fade: 'in', time: 0.6 },
+    { pose: { who: 'player', motion: 'attack' } },
+    { fx: { kind: 'pulse', at: 'player' } },
+    { talk: 'el_scene' },
+    { fx: { kind: 'boom', at: 'player' } },
+    { fx: { kind: 'smoke', at: 'player' } },
+    { wait: 1 },
+    { talk: 'el_scene' },
+    { walk: { who: 'npc:leon', to: 330, speed: 280 }, wait: false },
+    { walk: { who: 'npc:kyla', to: 250, speed: 280 } },
+    { face: { who: 'player', dir: -1 } },
+    { talk: 'el_scene' },
+    { do: { quest: 'give', id: 'el1' } },
+    { walk: { who: 'player', to: 140, speed: 300 }, wait: false },
+    { say: { who: 'npc:warrior_friend', text: '...또 뛰어갔네.', life: 1.8 }, wait: 1.8 },
+    { say: { who: 'npc:archer_friend', text: '별일 아니면 좋겠는데.', life: 2 }, wait: 2 },
+  ],
+  // 마법학과 강의실: 엘린 교수 · 루시안 → 루시안이 나감 → 촉매 이야기
+  el_class: [
+    { do: { flag: 'el_s', set: 3 } },
+    { lock: true },
+    { face: { who: 'player', dir: 1 } },
+    { face: { who: 'npc:lucian', dir: 1 } },
+    { cam: { x: 760, zoom: 1.15, time: 0.8 } },
+    { talk: 'el_scene' },
+    { walk: { who: 'npc:lucian', to: 20, speed: 240 } },
+    { face: { who: 'player', dir: 1 } },
+    { talk: 'el_scene' },
+    { fade: 'out', time: 0.5 },
+    { do: { quest: 'report', id: 'el1' } },
+    { do: { quest: 'give', id: 'el2' } },
+    { go: { map: 'classroom_magic', x: 560 } },
+    { cam: 'follow', time: 0 },
+    { fade: 'in', time: 0.5 },
+  ],
+  // 촉매 보고 뒤: 엘린 교수가 강의실을 나감 → 다시 들어오면 [교탁]
+  el_leave: [
+    { lock: true },
+    { walk: { who: 'npc:prof', to: 70, speed: 220 } },
+    { fade: 'out', time: 0.5 },
+    { go: { map: 'classroom_magic', x: 560 } },
+    { fade: 'in', time: 0.5 },
+  ],
+  // 훈련장 지하: 엘린 교수의 시험 설명
+  el_under: [
+    { do: { flag: 'el_s', set: 5 } },
+    { lock: true },
+    { walk: { who: 'npc:prof_magic', to: 'player', speed: 200 } },
+    { face: { who: 'player', dir: 1 } },
+    { talk: 'el_scene' },
+    { fade: 'out', time: 0.5 },
+    { do: { quest: 'report', id: 'el3' } },
+    { do: { quest: 'give', id: 'el4' } },
+    { go: { map: 'training_trial', x: 400 } },
+    { fade: 'in', time: 0.5 },
+  ],
+};
+
 export const CUTSCENES: Record<string, CutStep[]> = {
   ...MORI,
   ...TUT,
   ...C1,
   ...EMBER_STORY,
+  ...ELEM_STORY,
   mg_steal: steal('npc:mage_friend'),
   // 마법사 직업: 동급생 검사와 함께
   mg_steal_w: steal('npc:warrior_friend'),

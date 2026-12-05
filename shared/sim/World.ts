@@ -19,9 +19,9 @@ import { stepBody, overlaps, JUMP_VELOCITY, GRAVITY, type Bounds, type Solid } f
 import { emptyCommand, type Command, type EntityId, type Fx, type GameEvent } from './types';
 import { deriveStats, type DerivedStats, type SaveData } from './save';
 import { gainExp, keySkill, learned, passiveLv, skillKeyOf, skillLevel } from '../rules/progress';
-import { isEmber } from '../rules/job';
-import { EMBER_CALL, EMBER_CHAIN, EMBER_MIRROR, EMBER_WHEEL, EMBER_WILL, FIRE_SWORD } from '../data/job';
-import type { Ally, Attack, Coin, Enemy, Firework, Hitbox, PlayerState, Projectile, Rect, Tornado, Trap, Vortex, Wheel } from './entities';
+import { isElem, isEmber } from '../rules/job';
+import { EL_METEOR, EL_MYSTIC, EL_ORDER, EL_PENTA, EL_RESON, EMBER_CALL, EMBER_CHAIN, EMBER_MIRROR, EMBER_WHEEL, EMBER_WILL, FIRE_SWORD, FREEZE } from '../data/job';
+import type { Ally, Attack, Coin, Enemy, Firework, Hitbox, Meteor, PentaCircle, PlayerState, Projectile, Rect, Tornado, Trap, Vortex, Wheel } from './entities';
 import type { HitboxSpec, ProjSpec, SkillWorld } from './skills/types';
 import { CLASS_SKILLS } from './skills';
 import { CHARGE_SKILLS, startGrapple } from './skills/archer';
@@ -29,6 +29,7 @@ import { mulberry32, type Rng } from './rng';
 import { HIT_COMBO, comboExpMult } from '../data/combo';
 import { ALLY, ALLY_AI, NPC_ALLY } from '../data/allies';
 import { CLASSMATE } from '../data/npcs';
+import { ELINBOT } from '../data/elemStory';
 import type { ClassId } from '../data/classes';
 import { SUB } from '../data/substats';
 import { MOUNT, MOUNTS } from '../data/mounts';
@@ -67,6 +68,9 @@ export class World implements SkillWorld {
   tornadoes: Tornado[] = [];
   /** 화륜 (불씨지기 설치기) */
   wheels: Wheel[] = [];
+  /** 엘리멘탈리스트 펜타 서클 · 메테오 */
+  pentas: PentaCircle[] = [];
+  meteors: Meteor[] = [];
   traps: Trap[] = [];
   fireworks: Firework[] = [];
   /** 채집물 (맵 gathers). t > 0 = 캔 뒤 다시 생기기까지 남은 시간 (그동안 안 보임) */
@@ -154,7 +158,7 @@ export class World implements SkillWorld {
       id, name: data.name, data, stats, x, y: y - 46, w: 28, h: 46, vx: 0, vy: 0, face: 1,
       onGround: false, drop: 0, plat: null, hp: hp ?? stats.maxHp, mp: mp ?? stats.maxMp,
       cmd: emptyCommand(), potionCd: { hp: 0, mp: 0 }, warnCd: 0, action: null, cd: {}, lockT: 0, buffer: null,
-      lastHit: null, hits: 0, hitsT: 0, combo: 0, cbWindow: 0, callStep: 0, callT: 0, callSet: 'base', emberCast: null, fireSwordT: 0, invT: 0, downT: 0, hurt: 0, stunT: 0, slowT: 0, rot: 0, hpCut: 0, crouch: false, buffT: 0, chainArrow: null, ropeTo: null, mountCd: 0,
+      lastHit: null, hits: 0, hitsT: 0, combo: 0, cbWindow: 0, callStep: 0, callT: 0, callSet: 'base', emberCast: null, fireSwordT: 0, castSeq: 0, elemIdx: Number.isInteger(data.elemIdx) ? Math.abs(data.elemIdx!) % EL_ORDER.length : 0, arcana: { n: 0, t: 0, used: [] }, invT: 0, downT: 0, hurt: 0, stunT: 0, slowT: 0, rot: 0, hpCut: 0, crouch: false, buffT: 0, chainArrow: null, ropeTo: null, mountCd: 0,
     };
     this.players.set(id, p);
     if (this.map.noMount) data.riding = null;
@@ -192,6 +196,8 @@ export class World implements SkillWorld {
     // 이 사람이 건 출혈·씨앗·덫은 같이 사라짐
     this.traps = this.traps.filter(o => o.owner !== p);
     this.wheels = this.wheels.filter(o => o.owner !== p);
+    this.pentas = this.pentas.filter(o => o.owner !== p);
+    this.meteors = this.meteors.filter(o => o.owner !== p);
     for (const e of this.enemies) { if (e.bleed?.owner === p) e.bleed = null; if (e.seed?.owner === p) e.seed = null; if (e.burns) e.burns = e.burns.filter(b => b.owner !== p); }
   }
 
@@ -221,6 +227,9 @@ export class World implements SkillWorld {
     this.timers = this.timers.filter(o => o.owner !== p);
     this.traps = this.traps.filter(o => o.owner !== p);
     this.wheels = this.wheels.filter(o => o.owner !== p);
+    this.pentas = this.pentas.filter(o => o.owner !== p);
+    this.meteors = this.meteors.filter(o => o.owner !== p);
+    p.arcana = { n: 0, t: 0, used: [] };
   }
 
   /**
@@ -281,6 +290,8 @@ export class World implements SkillWorld {
     this.stepAllies(dt);
     // 화륜은 판정을 만든 틱에 바로 맞도록 판정 처리 앞에서
     this.stepWheels(dt);
+    this.stepPentas(dt);
+    this.stepMeteors(dt);
     this.stepHitboxes(dt);
     this.stepProjectiles(dt);
     this.stepVortices(dt);
@@ -329,6 +340,8 @@ export class World implements SkillWorld {
     p.hurt = Math.max(0, p.hurt - dt);
     p.cbWindow = Math.max(0, p.cbWindow - dt);
     p.fireSwordT = Math.max(0, p.fireSwordT - dt);
+    // 아르카나: 시간이 다 되면 중첩이 한꺼번에 사라짐
+    if (p.arcana.t > 0) { p.arcana.t -= dt; if (p.arcana.t <= 0) { p.arcana.t = 0; p.arcana.n = 0; } }
     // 검사 연타 호출: 초식 동작 중에는 시간이 안 줄고, 사이에 평타를 섞어도 이어짐
     if (!p.action || p.action.name === 'ilseom' || p.action.name === 'basic' || p.action.name === 'ember_slash') p.callT = Math.max(0, p.callT - dt);
     // 콤보: 정해진 시간 동안 못 맞히면 끊김
@@ -370,13 +383,21 @@ export class World implements SkillWorld {
       if (portal && p.onGround) { this.events.push({ type: 'portal', playerId: p.id, to: portal.to, toX: portal.toX, toY: portal.toY, confirm: portal.confirm, boss: portal.boss, choose: portal.choose }); return; }
     }
 
+    // 촉매 시험 (마법사 1막): C (모바일·키보드 A 칸도) = 촉매 전환 (엘리멘탈 시프트와 같음)
+    const trial = !!this.map.catalyst;
+    if (trial && (cmd.swapPressed || cmd.skillPressed.includes('A')) && !riding) {
+      if (!p.action && p.lockT <= 0) this.tryStart(p, 'el_shift');
+      else p.buffer = { name: 'el_shift', t: this.time, call: false };
+    }
     // 스킬 입력. 공격이 완전히 끝나기 전 입력은 무효, 끝나기 0.2초 전 입력만 끝나자마자 실행(버퍼)
     for (const key of riding ? [] : cmd.skillPressed) {
       const bound = p.data.skillKeys[key];
       if (!bound) continue;
       // 맞는 무기가 없으면(맨손·채집 도구) Z 말고는 못 씀
       if (key !== 'Z' && !hasWeapon(p.data)) continue;
-      const name = keySkill(p.data, key), a = p.action;
+      // 촉매 시험: Z 말고는 잠김
+      if (trial && key !== 'Z') continue;
+      const name = trial ? this.trialSkill(p, key) : keySkill(p.data, key), a = p.action;
       if (!name) { this.warn(p, `Lv ${unlockLevel(p.data.cls, bound)}에 배울 수 있어`); continue; }
       // 원소 기둥 토네이도가 제자리에 있을 때 한 번 더 누르면 바라보는 방향으로 지면을 따라 움직이기 시작
       if (name === 'gidung') { const tn = this.tornadoes.find(o => o.owner === p && o.dir === 0); if (tn) { tn.dir = p.face; continue; } }
@@ -412,7 +433,7 @@ export class World implements SkillWorld {
     }
     // 기본기(기본 공격·일섬·마력탄) 키를 누르고 있으면 연타
     if (!riding && !p.action && p.lockT <= 0 && p.hurt <= 0) {
-      const z = cmd.skillHeld.filter(k => k === 'Z' || hasWeapon(p.data)).map(k => keySkill(p.data, k)).find(n => n && cs.auto.includes(n));
+      const z = cmd.skillHeld.filter(k => k === 'Z' || hasWeapon(p.data)).map(k => (trial ? this.trialSkill(p, k) : keySkill(p.data, k))).find(n => n && cs.auto.includes(n));
       if (z) this.tryStart(p, z, true);
     }
 
@@ -500,6 +521,12 @@ export class World implements SkillWorld {
     return name === 'ember_cross' && p.emberCast?.order === 3 && this.wheels.some(o => o.owner === p && o.seq === p.emberCast?.seq && o.n === 0);
   }
 
+  /** 촉매 시험: Z 는 지금 평타 원소로 쏘는 마력탄 (프리마 볼트와 같은 동작), 다른 키는 잠김 */
+  private trialSkill(p: PlayerState, key: string): string | null {
+    if (key !== 'Z') return null;
+    return p.data.cls === 'mage' ? 'el_bolt' : keySkill(p.data, 'Z');
+  }
+
   private tryStart(p: PlayerState, name: string, silent = false, call = false) {
     // 연타 호출: 이어지는 중이면 다음 초식
     if (call) name = this.callNext(p, name);
@@ -544,6 +571,8 @@ export class World implements SkillWorld {
         p.callT = p.callStep ? this.comboWindow(p) : 0;
       } else if (name !== 'ilseom' && name !== 'basic' && name !== 'ember_slash') p.callT = 0;
     }
+    // 시전 번호 (오원소 공명: 시전 한 번에 1중첩)
+    p.castSeq = this.nextId++;
     start(this, p, chain);
     return true;
   }
@@ -558,7 +587,7 @@ export class World implements SkillWorld {
   }
   addHB(p: PlayerState, h: HitboxSpec) {
     this.hitboxes.push({
-      dx: 0, dy: 0, w: 0, h: 0, ...h, max: this.basicLimit(p, h.skill)?.max ?? h.max,
+      dx: 0, dy: 0, w: 0, h: 0, cast: p.castSeq, ...h, max: this.basicLimit(p, h.skill)?.max ?? h.max,
       owner: p, face: h.face ?? p.face, order: h.order ?? 0, chain: h.chain ?? false, t: 0, hit: new Set(), sm: this.skillMult(p, h.skill),
     });
   }
@@ -572,7 +601,7 @@ export class World implements SkillWorld {
       id: `j${this.nextId++}`, kind: s.kind, x: s.x, y: s.y, ang: Math.atan2(s.vy, s.vx), speed: Math.hypot(s.vx, s.vy),
       range: s.range, traveled: 0, size: s.size, len: s.len, pierce: s.pierce, hit: new Set(), dead: false,
       owner: p, face: Math.sign(s.vx) || p.face, coef: s.coef, elem: s.elem, order: s.order ?? 0, chain: s.chain ?? false, kb: s.kb,
-      sm: this.skillMult(p, s.skill), skill: s.skill, exec: s.exec, only: s.only, tall: s.tall, max: s.max, seq: s.seq,
+      sm: this.skillMult(p, s.skill), skill: s.skill, exec: s.exec, only: s.only, tall: s.tall, max: s.max, seq: s.seq, cast: p.castSeq,
       splash: L?.splash ? { r: L.splash, n: L.max - 1 } : undefined,
     };
     this.projectiles.push(o);
@@ -580,7 +609,60 @@ export class World implements SkillWorld {
   }
   /** 소용돌이 가운데는 맵 안으로 (화살이 맵 밖에서 터지면 몬스터를 맵 밖으로 끌고 가던 것, 2026-12-01) */
   addVortex(_p: PlayerState, v: Vortex) { v.x = Math.max(this.bounds.l, Math.min(this.bounds.r, v.x)); this.vortices.push(v); }
-  addTornado(t: Tornado) { this.tornadoes.push(t); }
+  addTornado(t: Tornado) { t.cast ??= t.owner.castSeq; this.tornadoes.push(t); }
+  /** 펜타 서클: 내 앞 (몸 높이 그대로), 시전자당 1개 */
+  addPenta(p: PlayerState) {
+    const S = EL_PENTA, x = Math.max(this.bounds.l + S.r, Math.min(this.bounds.r - S.r, cx(p) + p.face * S.dist));
+    this.pentas = this.pentas.filter(o => o.owner !== p);
+    this.pentas.push({ id: `pc${this.nextId++}`, owner: p, x, y: cy(p), t: 0, n: 0, cast: p.castSeq });
+  }
+  /** 펜타 서클: first 뒤 every 초마다 원 안을 때림. 원소는 불부터 순서대로 (오원소 공명 중첩 제한 없음) */
+  private stepPentas(dt: number) {
+    const S = EL_PENTA;
+    for (const o of this.pentas) {
+      o.t += dt;
+      if (o.t < S.life && o.t >= S.first + S.every * o.n - 1e-6) {
+        const elem = EL_ORDER[o.n % EL_ORDER.length];
+        o.n++;
+        this.addHB(o.owner, {
+          abs: { x: o.x - S.r, y: o.y - S.r, w: S.r * 2, h: S.r * 2 }, r: S.r, max: S.max, coef: S.coef, elem, cast: o.cast, freeStack: true,
+          kb: 0, launch: -60, life: 0.01, light: true, face: 1, skill: 'el_penta',
+        });
+        this.fx({ kind: 'ring', x: o.x, y: o.y, color: ELEMENTS[elem].color, r0: S.r * 0.3, r1: S.r, life: 0.3 });
+      }
+    }
+    this.pentas = this.pentas.filter(o => o.t < S.life);
+  }
+  /** 메테오: (x0, y0) 에서 땅 (x1, y1) 로 떨어짐 */
+  addMeteor(p: PlayerState, x1: number, y1: number) {
+    const S = EL_METEOR;
+    this.meteors.push({ id: `mt${this.nextId++}`, owner: p, x0: x1 - p.face * S.back, y0: y1 - S.high, x1, y1, t: 0, n: 0, cast: p.castSeq, face: p.face });
+  }
+  /** 메테오: 떨어지는 동안 every 초마다 지나는 자리를 때림 (원소 안 묻힘), 땅에 닿으면 큰 한 방 */
+  private stepMeteors(dt: number) {
+    const S = EL_METEOR;
+    for (const o of this.meteors) {
+      o.t += dt;
+      const k = Math.min(1, o.t / S.fall), x = o.x0 + (o.x1 - o.x0) * k, y = o.y0 + (o.y1 - o.y0) * k;
+      if (k < 1 && o.t >= S.every * (o.n + 1)) {
+        o.n++;
+        this.addHB(o.owner, {
+          abs: { x: x - S.pathR, y: y - S.pathR, w: S.pathR * 2, h: S.pathR * 2 }, r: S.pathR, coef: S.pathCoef, elem: 'fire', noAttach: true, cast: o.cast,
+          kb: 0, launch: -40, life: 0.01, light: true, face: o.face, skill: 'el_meteor',
+        });
+      }
+      if (k >= 1) {
+        this.addHB(o.owner, {
+          abs: { x: o.x1 - S.r, y: o.y1 - S.r, w: S.r * 2, h: S.r * 2 }, r: S.r, max: S.max, coef: S.coef, elem: 'fire', cast: o.cast,
+          kb: 260, launch: -380, radial: true, life: 0.05, face: o.face, skill: 'el_meteor',
+        });
+        this.fx({ kind: 'ring', x: o.x1, y: o.y1 - 20, color: ELEMENTS.fire.color, r0: 20, r1: S.r * 1.2, life: 0.45 });
+        this.fx({ kind: 'flame', x: o.x1 - S.r, y: o.y1, w: S.r * 2, h: 70, color: ELEMENTS.fire.color, life: 0.6 });
+        this.events.push({ type: 'shake', amount: 7 });
+      }
+    }
+    this.meteors = this.meteors.filter(o => o.t < S.fall);
+  }
   addWheel(p: PlayerState, chain: boolean, seq?: number) {
     this.wheels = this.wheels.filter(o => o.owner !== p);
     this.wheels.push({ id: `w${this.nextId++}`, owner: p, x: cx(p), y: cy(p), t: 0, n: 0, chain, seq });
@@ -618,7 +700,11 @@ export class World implements SkillWorld {
     if (mine.length >= H.max) this.traps = this.traps.filter(o => o !== mine[0]);
     this.traps.push({ id: `t${this.nextId++}`, owner: p, x, y: p.y + p.h, w: 44, elem: this.elemOf(p, 'deot'), t: 0 });
   }
-  later(p: PlayerState, t: number, fn: () => void) { this.timers.push({ t, fn, owner: p }); }
+  /** 나중 타격도 걸어 둔 때의 시전 번호로 (사이에 다른 스킬을 써도) */
+  later(p: PlayerState, t: number, fn: () => void) {
+    const seq = p.castSeq;
+    this.timers.push({ t, owner: p, fn: () => { const cur = p.castSeq; p.castSeq = seq; try { fn(); } finally { p.castSeq = cur; } } });
+  }
   nearestFront(p: PlayerState, range: number) {
     let best: Enemy | null = null, bd = Infinity;
     for (const e of this.enemies) {
@@ -672,7 +758,7 @@ export class World implements SkillWorld {
       const list = h.max === undefined ? this.enemies : [...this.enemies].sort((a, b) => Math.hypot(cx(a) - ox, cy(a) - oy) - Math.hypot(cx(b) - ox, cy(b) - oy));
       for (const e of list) {
         if (h.max !== undefined && h.hit.size >= h.max) break;
-        if (e.dead || h.hit.has(e.id) || !overlaps(r, e)) continue;
+        if (e.dead || h.hit.has(e.id) || (h.only && e.id !== h.only) || !overlaps(r, e)) continue;
         if (h.parts && !h.parts.some(q => overlaps(q, e))) continue;
         if (h.r !== undefined && Math.hypot(ox - Math.max(e.x, Math.min(e.x + e.w, ox)), oy - Math.max(e.y, Math.min(e.y + e.h, oy))) > h.r) continue;
         h.hit.add(e.id);
@@ -701,7 +787,7 @@ export class World implements SkillWorld {
           o.dead = true;
           const col = o.elem ? ELEMENTS[o.elem].color : '#dddddd';
           // 마력탄·마법사 기본 공격: 동그란 몸이 찌그러지며 터짐 (mana_burst). 기본 공격은 작게
-          if (o.kind === 'orb' && (o.skill === 'madan' || o.skill === 'basic')) this.fx({ kind: 'anim', anim: 'mana_burst', x: o.x, y: o.y, face: o.face, color: col, scale: o.skill === 'basic' ? 0.8 : 1, life: 0.4 });
+          if (o.kind === 'orb' && (o.skill === 'madan' || o.skill === 'basic' || o.skill === 'el_bolt')) this.fx({ kind: 'anim', anim: 'mana_burst', x: o.x, y: o.y, face: o.face, color: col, scale: o.skill === 'basic' ? 0.8 : 1, life: 0.4 });
           else this.fx({ kind: 'ring', x: o.x, y: o.y, color: col, r0: 4, r1: 26, life: 0.2 });
           break;
         }
@@ -787,7 +873,7 @@ export class World implements SkillWorld {
       o.tick -= dt;
       if (o.tick <= 0 && o.t < o.life) {
         o.tick += G.tick;
-        if (this.players.has(o.owner.id)) this.addHB(o.owner, { abs: { x: o.x - G.w / 2, y: o.by - G.h, w: G.w, h: G.h }, coef: G.coef, elem: o.elem, kb: 0, launch: G.launch, life: 0.05, light: true, skill: 'gidung' });
+        if (this.players.has(o.owner.id)) this.addHB(o.owner, { abs: { x: o.x - G.w / 2, y: o.by - G.h, w: G.w, h: G.h }, coef: G.coef, elem: o.elem, kb: 0, launch: G.launch, life: 0.05, light: true, skill: 'gidung', cast: o.cast });
       }
     }
     this.tornadoes = this.tornadoes.filter(o => o.t < o.life);
@@ -816,10 +902,35 @@ export class World implements SkillWorld {
     for (const fn of due) fn();
   }
 
+  /** 엘린봇 2.0 원소 실드: 처음 · change 초마다 · 깨진 뒤 broken 초가 지나면 다른 원소로 */
+  private stepElShield(e: Enemy, dt: number) {
+    if (e.elShield === undefined) e.elShieldT = 0;
+    e.elShieldT = (e.elShieldT ?? 0) - dt;
+    if (e.elShieldT > 0) return;
+    const prev = e.elShield ?? e.elShieldLast, list = EL_ORDER.filter(x => x !== prev);
+    e.elShield = list[Math.floor(this.rng() * list.length)];
+    e.elShieldT = ELINBOT.change;
+    e.record = e.elShield;
+  }
+
   private hitEnemy(e: Enemy, h: Attack) {
     if (e.dormant || (e.wakeT && e.wakeT > 0) || MONSTERS[e.mob].ai === 'spar') return;
     const p = h.owner;
     if (MONSTERS[e.mob].gather) this.angerWorker(e);
+    // 엘린봇 2.0 원소 실드: 실드 원소와 반응하는 원소로 맞혀야 깨짐 (그 반응은 아래에서 그대로 터짐), 아니면 막힘
+    if (e.mob === 'elinbot' && e.elShield === undefined) this.stepElShield(e, 0);
+    if (e.elShield) {
+      e.record = e.elShield;
+      if (!h.elem || h.noAttach || h.elem === e.elShield || !REACTIONS[reactionKey(e.elShield, h.elem)]) {
+        this.float(cx(e), e.y - 24, '실드', '#9a9ab0', 15, 0.5);
+        this.events.push({ type: 'hit', enemyId: e.id, heavy: false, reaction: false });
+        return;
+      }
+      e.elShieldLast = e.elShield;
+      e.elShield = null;
+      e.elShieldT = ELINBOT.broken;
+      this.float(cx(e), e.y - 44, '실드 파괴', ELEMENTS[h.elem].color, 22, 1.2);
+    }
     // 기절(취약) 중인 보스는 피해 배수
     const weak = e.groggy && e.groggy > 0 ? GOLEM_AI.groggyMult : e.mob === 'true_corvus' && e.pat === 'tired' && e.phase === 2 && (e.shield ?? 1) <= 0 ? TRUE_CORVUS.tiredMult : 1;
     // 원소 공명 (마법사 패시브): 마지막으로 맞은 원소와 다른 원소
@@ -829,7 +940,9 @@ export class World implements SkillWorld {
     const crit = this.rng() < PASSIVE.crit.chance * critLv + p.stats.crit;
     // 명경지수: 연계로 이은 섬광참·화륜·일륜십자섬
     const mirror = EMBER_MIRROR.skills.includes(h.skill) && learned(p.data, 'ember_mirror') ? EMBER_MIRROR.bonus : 0;
-    let base = (h.skill === 'punch' ? p.stats.punchAtk : p.stats.atk) * h.coef * h.sm * (h.chain ? 1 + this.comboBonus(p) + mirror : 1) * (0.92 + this.rng() * 0.16) * weak * (1 + res) * (crit ? PASSIVE.crit.mult + p.stats.critDmg : 1) * (1 + (MONSTERS[e.mob].boss ? p.stats.boss : p.stats.mob));
+    let base = (h.skill === 'punch' ? p.stats.punchAtk : p.stats.atk) * h.coef * h.sm * (h.chain ? 1 + this.comboBonus(p) + mirror : 1) * (0.92 + this.rng() * 0.16) * weak * (1 + res) * (crit ? PASSIVE.crit.mult + p.stats.critDmg : 1) * (1 + (MONSTERS[e.mob].boss ? p.stats.boss : p.stats.mob))
+      // 아르카나 (오원소 공명): 중첩당 피해 + (반응 피해에도)
+      * (1 + EL_RESON.dmg * p.arcana.n);
     // 그림자 화살: 잃은 HP 비례 추가 피해
     if (h.exec) base += Math.min((e.maxHp - e.hp) * h.exec.pct, p.stats.atk * h.exec.cap) * h.sm;
     // 나보다 레벨이 높은 일반 몬스터: 주는 피해 감소
@@ -863,7 +976,9 @@ export class World implements SkillWorld {
         const rm = elemMult(r.element, e);
         // 원소 공명(부스탯): 반응 피해 +
         const will = r.name === EMBER_WILL.reactionName && isEmber(p.data) ? EMBER_WILL.reaction : 0;
-        const rd = Math.max(1, Math.round(base * 0.5 * rm * (1 + p.stats.react) * (1 + will)));
+        // 원소의 비의: 반응 피해 +
+        const mystic = isElem(p.data) && learned(p.data, 'el_mystic') ? EL_MYSTIC.react : 0;
+        const rd = Math.max(1, Math.round(base * 0.5 * rm * (1 + p.stats.react) * (1 + will) * (1 + mystic)));
         e.hp -= rd;
         dealt += rd;
         const rc = ELEMENTS[r.element].color;
@@ -877,6 +992,7 @@ export class World implements SkillWorld {
           color2: ELEMENTS[e.record].color,
         };
         this.fx({ kind: 'ring', x: cx(e), y: cy(e), color: rc, r0: 10, r1: 70, life: 0.35 });
+        if (isElem(p.data)) this.addArcana(p, h);
       }
     }
     if (h.elem && !h.noAttach) e.record = h.elem;
@@ -895,6 +1011,7 @@ export class World implements SkillWorld {
     }
     // 스킬별 효과
     if (h.root && !MONSTERS[e.mob].boss) { e.root = h.root; e.vx = 0; }
+    if (h.freeze && !MONSTERS[e.mob].boss) e.freeze = Math.max(e.freeze ?? 0, h.freeze);
     if (h.skill === 'hyeolseom') {
       const H = HINT.hyeolseom;
       e.bleed = { t: H.bleedTime + 0.05, tick: H.tick, dmg: Math.max(1, Math.round(p.stats.atk * H.tickCoef * h.sm * this.penaltyOn(p, e))), owner: p, elem: h.elem };
@@ -994,7 +1111,7 @@ export class World implements SkillWorld {
   }
 
   private kill(e: Enemy, p: PlayerState) {
-    e.dead = true; e.deadT = 0; e.bleed = null; e.burns = undefined; e.root = 0;
+    e.dead = true; e.deadT = 0; e.bleed = null; e.burns = undefined; e.root = 0; e.freeze = 0;
     if (e.seed) this.burstSeed(e);
     if (e.mob === 'magi_seal') this.openBarrier(e);
     if (e.mob === 'true_corvus') this.clearCorvusHard();
@@ -1014,9 +1131,22 @@ export class World implements SkillWorld {
     this.float(cx(p), p.y - 10, `+${n} MP`, '#8ab0ff', 16);
   }
 
-  /** 불씨의 의지: 불·빛 피해 + */
+  /** 불씨의 의지: 불·빛 피해 + · 원소의 비의: 원소 피해 + */
   private willBonus(p: PlayerState, elem: Element | null) {
+    if (elem && isElem(p.data) && learned(p.data, 'el_mystic')) return EL_MYSTIC.elem;
     return (elem === 'fire' || elem === 'light') && isEmber(p.data) ? EMBER_WILL[elem] : 0;
+  }
+
+  /** 오원소 공명: 반응이 터지면 아르카나 1중첩. 같은 시전으로는 한 번만 (펜타 서클은 제한 없음) */
+  private addArcana(p: PlayerState, h: Attack) {
+    const A = p.arcana;
+    if (!h.freeStack) {
+      if (h.cast === undefined || A.used.includes(h.cast)) return;
+      A.used.push(h.cast);
+      if (A.used.length > 32) A.used.shift();
+    }
+    A.n = Math.min(EL_RESON.max, A.n + 1);
+    A.t = EL_RESON.time;
   }
 
   /** 화상: 시전자당 하나. 다시 맞으면 남은 시간만 새로 (틱 시계는 그대로) */
@@ -1286,7 +1416,7 @@ export class World implements SkillWorld {
         if (e.deadT > 5 && players.every(p => Math.abs(cx(p) - e.spawnX) > 320)) {
           this.rollRare(e);
           this.resetElite(e); if (!MONSTERS[e.mob].gather) this.rollElite(e);
-          e.dead = false; e.hp = e.maxHp; e.bleed = null; e.burns = undefined; e.seed = null; e.root = 0; e.x = e.spawnX; e.y = e.spawnY - 40; e.vx = e.vy = 0; e.record = null; e.stun = 0; e.leap = 'none'; e.leapCd = this.patternCd(e.mob); e.perch = null;
+          e.dead = false; e.hp = e.maxHp; e.bleed = null; e.burns = undefined; e.seed = null; e.root = 0; e.freeze = 0; e.x = e.spawnX; e.y = e.spawnY - 40; e.vx = e.vy = 0; e.record = null; e.stun = 0; e.leap = 'none'; e.leapCd = this.patternCd(e.mob); e.perch = null;
         }
         continue;
       }
@@ -1295,6 +1425,7 @@ export class World implements SkillWorld {
       // 결계 구체: 허공에 가만히 (안 밀림)
       if (MONSTERS[e.mob].ai === 'seal') { e.vx = 0; e.vy = 0; e.x = e.spawnX; e.y = e.spawnY; continue; }
       if (e.bleed) { this.stepBleed(e, dt); if (e.dead) continue; }
+      if (e.freeze && e.freeze > 0) e.freeze = Math.max(0, e.freeze - dt);
       // 소용돌이에 끌려가는 중: 스스로 움직이지 않음 (stepVortices 가 다음 틱에 다시 끌어당김)
       if (e.pulled) { e.pulled = false; e.perch = null; continue; }
       // 묶임 (땅 덫): 제자리
@@ -1306,6 +1437,7 @@ export class World implements SkillWorld {
       if (e.wakeT && e.wakeT > 0) { e.wakeT -= dt; if (e.wakeT <= 0) { e.wakeT = 0; e.held = false; } }
       // 컷신 중 붙잡힘: 제자리에 서 있기 (떨어지는 것만)
       if (e.held) { e.vx = 0; e.leap = 'none'; stepBody(e, dt, this.solids, this.bounds); continue; }
+      if (e.mob === 'elinbot') this.stepElShield(e, dt);
       const target = this.nearestPlayer(e);
       e.leapCd -= dt;
       if (e.stun > 0) {
@@ -1325,8 +1457,9 @@ export class World implements SkillWorld {
         else if (ai === 'spar') this.sparAi(e, target, dt);
         else this.groundAi(e, target, dt);
       }
-      // 출혈: 스스로 움직이는 옆 이동이 느려짐 (보스 제외, 맞아서 밀려나는 건 그대로)
-      const slow = e.bleed && e.stun <= 0 && !MONSTERS[e.mob].boss ? 1 - HINT.hyeolseom.slow : 1;
+      // 빙결·출혈: 스스로 움직이는 옆 이동이 느려짐 (보스 제외, 맞아서 밀려나는 건 그대로). 둘이 겹치지 않고 빙결이 먼저
+      const boss = !!MONSTERS[e.mob].boss, moving = e.stun <= 0 && !boss;
+      const slow = moving && e.freeze ? 1 - FREEZE.slow : moving && e.bleed ? 1 - HINT.hyeolseom.slow : 1;
       if (e.air) {
         // 하늘에 뜬 보스 (그레이븐): AI 가 직접 움직임
       } else if (MONSTERS[e.mob].ai === 'flyer') {

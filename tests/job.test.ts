@@ -18,7 +18,7 @@ function emberSave(level = 25, learn: string[] = EMBER.skills): SaveData {
   const s = newSave('t', 'warrior', 'M');
   s.level = level;
   completeEmber(s);
-  for (const id of learn) if (id !== EMBER.granted) s.learned[id] = SKILLS[id].elements[0] ?? null;
+  for (const id of learn) if (!EMBER.granted.includes(id)) s.learned[id] = SKILLS[id].elements[0] ?? null;
   s.skillKeys = { Z: 'ilseom', Q: 'ember_wave', W: 'ember_flash', E: 'ember_wheel', R: 'ember_draw', A: 'ember_cross' };
   return s;
 }

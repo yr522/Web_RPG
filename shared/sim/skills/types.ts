@@ -33,6 +33,10 @@ export interface SkillWorld {
   addTornado(t: Tornado): void;
   /** 화륜 설치 (몸 가운데, 시전자당 1개) */
   addWheel(p: PlayerState, chain: boolean, seq?: number): void;
+  /** 펜타 서클 설치 (내 앞, 시전자당 1개) */
+  addPenta(p: PlayerState): void;
+  /** 메테오: 땅 (x, y) 로 떨어짐 */
+  addMeteor(p: PlayerState, x: number, y: number): void;
   /** x 에서 y 아래로 처음 만나는 땅·발판 윗면 높이 (없으면 맵 바닥) */
   surfaceBelow(x: number, y: number): number;
   /** 중심에서 반지름 안 몬스터 모두에게 무속성 피해 한 번 */

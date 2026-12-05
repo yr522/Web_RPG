@@ -34,7 +34,7 @@ export type DialogueStep =
   | { choices: { label: string; reply: DialogueStep[]; end?: boolean }[]; loop?: boolean }
   | { do: Effect }
   | { cutscene: string }
-  | { open: 'coinShop' | 'npcShop' | 'mountShop' | 'shellGame' | 'moriShop' | 'beauty' };
+  | { open: 'coinShop' | 'npcShop' | 'mountShop' | 'shellGame' | 'moriShop' | 'beauty' | 'professor' };
 
 export type Cond =
   /** 플래그 값 비교 (없는 플래그 = 0) */
@@ -71,7 +71,9 @@ export interface TalkNpcDef {
   /** 플레이어가 다가오면 머리 위에 잠깐 뜨는 말풍선 */
   bubble?: { text: string; life: number };
   /** 사람이 아니라 물건 (임시 그림). bed = 배경 그림 속 침대 (안 보임), lever = 코드로 그린 레버, rock = 코드로 그린 너럭바위 */
-  prop?: 'bed' | 'lever' | 'rock';
+  prop?: 'bed' | 'lever' | 'rock' | 'gem';
+  /** 역광 실루엣: 맵에선 까만 그림, 대화창 그림도 까맣게 (마법사 1막 일곱 잔상) */
+  silhouette?: boolean;
   /** 머리에 쓴 것 색 (임시 그림: 후드 모양, 모리 가발 등) */
   hat?: string;
   /** 그림 색 (임시 그림을 어둡게 등) */
@@ -827,6 +829,119 @@ export const TALK_NPCS: Record<string, TalkNpcDef> = {
     ],
   },
   prof_magic: { name: '마법학과 엘린 교수', icon: '🔮', tint: 0xb0a0e0, dialogue: [] },
+  // ---- 마법사 개인 스토리 1막 (2026-12-06, 대사 document/scenario/전직_1막_마법사_대사초안.md: 제미나이 작성 · 코덱스 검토) ----
+  // 엘린 교수가 훈련장 지하에 가 있는 동안 강의실 교탁 (안 보임): 교수님 메뉴를 대신 엶
+  // 미지의 공간: 역광을 받아 까맣게 보이는 작은 보석 (정체 비공개, 코드 그림). 말을 걸면 일곱 잔상 (el_seven)
+  el_gem: {
+    name: '???', icon: '💎', prop: 'gem', dialogue: [],
+    talks: [
+      { when: { all: [{ quest: 'el4', state: 'done' }, { quest: 'el5', state: 'none' }] }, steps: [
+        { line: '나에게로 돌아와, {이름}.' },
+        { line: '어...? 여긴 어디지? 방금까지 분명 훈련장 지하에 있었는데...', who: 'player' },
+        { line: '절대 길을 잃어선 안 돼. 내 손을 꼭 잡아...' },
+        { line: '...이 느낌. 저수조에서 느꼈던 거랑 닮았는데, 훨씬 맑고... 따뜻해. 너무 그리워...', who: 'player' },
+        { line: '혹시... 엄마...? 엄마야? 왜 그렇게 어두워서 안 보여...?', who: 'player' },
+        { do: { quest: 'give', id: 'el5' } },
+        { cutscene: 'el_seven' },
+      ] },
+      // 장면이 끊겼으면 다시
+      { when: { quest: 'el5', state: 'active' }, steps: [{ cutscene: 'el_seven' }] },
+    ],
+  },
+  // 일곱 잔상 (대영웅 5인 + 성녀 + 짐꾼): 이름은 전부 ???, 맵·대화창 그림은 실루엣
+  el_saint: { name: '???', icon: '👤', tint: 0x000000, silhouette: true, dialogue: [] },
+  el_hero_fire: { name: '???', icon: '👤', tint: 0x000000, silhouette: true, dialogue: [] },
+  el_hero_water: { name: '???', icon: '👤', tint: 0x000000, silhouette: true, dialogue: [] },
+  el_hero_earth: { name: '???', icon: '👤', tint: 0x000000, silhouette: true, dialogue: [] },
+  el_hero_dark: { name: '???', icon: '👤', tint: 0x000000, silhouette: true, dialogue: [] },
+  el_hero_light: { name: '???', icon: '👤', tint: 0x000000, silhouette: true, dialogue: [] },
+  el_porter: { name: '???', icon: '👤', tint: 0x000000, silhouette: true, dialogue: [] },
+  lectern: { name: '교탁', icon: '📜', prop: 'bed', dialogue: [{ line: '엘린 교수님은 훈련장 지하에 계신다.' }, { open: 'professor' }] },
+  el_scene: {
+    name: '',
+    icon: '🔮',
+    dialogue: [],
+    talks: [
+      // 기숙사: 마력탄이 제멋대로 (폭발 전)
+      chunk('el_s', 0, [
+        { line: '어, 어어?! 잠깐만! 분명 물 원소로 불렀는데 왜 불이 튀어나와?!', who: 'player' },
+        { line: '침착해, 침착해... 배운 대로, 숨 고르고 마력 회로를 똑바로... 앗—!', who: 'player' },
+      ]),
+      // 폭발 뒤: 동급생 둘
+      chunk('el_s', 1, [
+        { line: '……다쳤어?', who: 'warrior_friend' },
+        { line: '연기가 꽉 찼네. 창문 열게. 무슨 일이야?', who: 'archer_friend' },
+        { line: '콜록, 콜록... 아니야! 그냥 마력탄 하나 쏴 보려던 건데, 저수조 다녀온 뒤로 원소가 내 말을 안 들어!', who: 'player' },
+      ]),
+      // 훈련교관 둘이 들어옴
+      chunk('el_s', 2, [
+        { line: '야, 기숙사에서 또 무슨 폭탄을 터뜨린 거야— 아, 역시 너였구나.', who: 'leon' },
+        { line: '하하, 입학식 날 이후로 조용하다 싶었지. 다친 데는 없고?', who: 'kyla' },
+        { line: '으으... 일부러 그런 게 아니라요! 정말 배운 대로 했는데, 배운 대로 안 된단 말이에요...', who: 'player' },
+        { line: '어이구, 울상 짓지 말고. 마력이 제멋대로 날뛰는 거라면 당연히 전문가부터 찾아가야지!', who: 'leon' },
+        { line: '아...! 엘린 교수님! 맞다, 교수님한테 여쭤보면 되잖아! 다들 미안, 나 먼저 다녀올게!', who: 'player' },
+      ]),
+      // 강의실: 엘린 교수 · 루시안
+      chunk('el_s', 3, [
+        { line: '교수님 강의에서는 아직도 불과 물을 따로 가르치십니까? 학회에선 둘이 언제부터 갈라졌는지 묻고 있습니다만.', who: 'lucian' },
+        { line: '기초를 건너뛴 연구가 얼마나 위험한지, 당신도 잘 알 텐데요, 루시안. 학생들 앞에서 그 오만한 태도는 거두시죠.', who: 'prof' },
+        { line: '호오... 마침 재밌는 학생이 왔군요.', who: 'lucian' },
+        { line: '어? 루시안 님? 교수님, 안녕하세요!', who: 'player' },
+        { line: '저수조에서 코르버스를 상대할 때였지. 네가 마력을 해방하던 순간의 파동, 꽤 흥미로웠어. 무슨 일로 허겁지겁 달려온 거지?', who: 'lucian' },
+        { line: '루시안, 이 아이는 내 제자입니다. 함부로 간섭하지 마세요. 무슨 일이니, 천천히 말해 보렴.', who: 'prof' },
+        { line: '그게... 저수조 다녀온 뒤로 마력탄을 쓰면 원소가 제멋대로 바뀌어 나가요! 불을 쓰려는데 물이 나오고, 땅이 튀어나오고...', who: 'player' },
+        { line: '흥... 역시 그렇군. 잘 들어둬라, 학생. 본래 과거에는 다섯 원소가 하나였고, 누구나 다섯 원소를 다루는 건 대단한 일도 아니었다.', who: 'lucian' },
+        { line: '네?! 다섯 원소가... 하나였다고요?', who: 'player' },
+        { line: '그래. 우리 왕립 마법학회는 다시 그 시대에 도달하기 위해 연구 중이다. 네 증상은 어쩌면 아주 귀한 단서일지도 모르지.', who: 'lucian' },
+        { line: '그 아이의 증상이 학회 연구의 단서인지는 아직 모릅니다, 루시안. 더 이상 검증되지 않은 추측을 불어넣지 말고 돌아가 주세요.', who: 'prof' },
+        { line: '후후, 알겠습니다. 기대하고 있지, 수석 학생. 조만간 학회에서 다시 보게 될지도 모르겠군.', who: 'lucian' },
+      ]),
+      // 루시안이 나간 뒤: 촉매 이야기 → 퀘스트
+      chunk('el_s', 4, [
+        { line: '교수님... 방금 루시안 님 말씀, 진짜예요? 뭔가 머릿속이 번쩍 트이는 기분이 들어요!', who: 'player' },
+        { line: '...후우. 듣기 싫은 말투지만, 다섯 원소가 하나였다는 건 맞아. 300년 전 전쟁으로 마력이 한동안 끊겼고, 돌아왔을 땐 다섯 원소로 나뉘어 있었지.', who: 'prof' },
+        { line: '지금은 누구나 한두 원소만 겨우 다루지만, 네 안에서 다섯 원소가 동시에 깨어나려는 모양이야.', who: 'prof' },
+        { line: '와... 그럼 저, 어떻게 해야 해요? 억지로 막아야 하나요?', who: 'player' },
+        { line: '아니, 억누르면 아까처럼 터질 뿐이야. \'촉매\'를 써서 넘치는 다섯 원소의 흐름을 순서대로 길들이고 안정시켜야 해.', who: 'prof' },
+        { line: '그럼... 추가 훈련인가요?!', who: 'player' },
+        { line: '전에도 느꼈지만, 과제를 내면 눈을 반짝이며 좋아하는 건 너뿐이었어. 기특해... 아니, 기특하다고 해야 할지, 특이한 학생이라고 해야 할지...', who: 'prof' },
+        { line: '좋아. 먼저 다섯 원소의 기운이 깃든 촉매를 하나씩 모아 오렴. 불, 물, 땅, 빛, 어둠. 다섯 개를 전부 모아 오면 본격적으로 시작하자.', who: 'prof' },
+        { line: '네!! 금방 모아 올게요!', who: 'player' },
+      ]),
+      // 미지의 공간: 일곱 잔상의 회상 (원본 대사는 document/scenario/전직_1막_마법사_초안.md 2절, 인게임은 깨진 글자만)
+      chunk('el_s', 6, [
+        { line: '■■... ■■ ■■■■■. ■■, ■■■■ ■ ■■ ■■■.', who: 'el_saint' },
+        { line: '■■■■ ■■ ■. ■■■ ■ ■ ■■■■ ■■■ ■■ ■■.', who: 'el_hero_fire' },
+        { line: '■■■... ■■ ■■■■ ■■. ■■■■ ■!', who: 'el_hero_water' },
+        { line: '■■ ■■ ■■■. ■■, ■■■■!', who: 'el_hero_earth' },
+        { line: '■, ■■ ■■■ ■■■■. ...■■■ ■■.', who: 'el_hero_dark' },
+        { line: '■■ ■■■, ■■■■ ■■ ■ ■■ ■■ ■■.', who: 'el_hero_light' },
+        { line: '■, ■■ ■■■■■! ■ ■■... ■■, ■■ ■■■ ■■ ■■■■...!', who: 'el_porter' },
+        { line: '...■■■, ■■. ■■■... ■■ ■■■.', who: 'el_saint' },
+      ]),
+      // 현실 복귀: 엘린 교수 → 전직
+      chunk('el_s', 7, [
+        { line: '해냈구나! 완벽한 원소 반응이었어— 어? 잠깐, 얼굴이 왜 그렇게 창백해? 어디 불편하니?', who: 'prof_magic' },
+        { line: '...하아... 아니, 괜찮아요. 방금...', who: 'player' },
+        { line: '(그 작은 보석... 그리고 나를 둘러쌌던 일곱 사람. 무슨 말인지 하나도 들리지 않았는데, 왜 이렇게 가슴이 먹먹하지...?)', who: 'player' },
+        { line: '...후! 괜찮아요, 교수님! 방금 감을 완전히 잡았거든요! 이제 다섯 원소를 어떻게 다뤄야 하는지 알 것 같아요!', who: 'player' },
+        { line: '저, 꼭 왕립 마법사가 될 거예요! 왕도에 가면 옛 마법 기록도 볼 수 있겠죠? 다섯 원소가 어떻게 하나였는지, 꼭 제 눈으로 확인할래요!', who: 'player' },
+        { line: '왕립 마법사가 되고 싶구나. 그래. 오늘처럼 궁금한 게 생기면 끝까지 붙들어 보렴. 나도 도울게.', who: 'prof_magic' },
+        { line: '(루시안 그 사람이 마음에 안 드는 거지, 왕립 마법사라는 길 자체가 나쁜 건 아니니까...)', who: 'prof_magic' },
+        { line: '축하해. 오늘부터 넌 다섯 원소를 아우르는 엘리멘탈리스트야. 앞으로도 절대 조급해하지 말고, 네 리듬대로 나아가렴.', who: 'prof_magic' },
+        { line: '네!! 감사합니다, 엘린 교수님!!', who: 'player' },
+      ]),
+      // 훈련장 지하: 시험 설명
+      chunk('el_s', 5, [
+        { line: '잘 왔어. 여기라면 아무리 크게 터져도 학교가 무너질 일은 없을 거야.', who: 'prof_magic' },
+        { line: '우와, 저 커다란 건 뭐예요?! 마법 골렘 같아요!', who: 'player' },
+        { line: '내가 특별히 개조한 훈련용 골렘, \'엘린봇 2.0\'이야. 5초마다 몸을 감싸는 원소 실드가 바뀔 거야.', who: 'prof_magic' },
+        { line: '그냥 때려선 흠집도 안 나. 물 실드엔 불을 맞혀 보렴. 증발처럼 원소 반응이 일어나야만 실드가 깨질 거야.', who: 'prof_magic' },
+        { line: '이번 시험에선 다른 마법은 전부 봉인할게. 내가 준 촉매로 촉매 전환(C)을 써서, 평타 원소만 바꿔 가며 직접 깨뜨려 보렴!', who: 'prof_magic' },
+        { line: '오직 평타 원소 전환으로만...! 재밌겠어요! 해 볼게요!', who: 'player' },
+      ]),
+    ],
+  },
   prof_bow: { name: '궁술과 시엘 교수', icon: '🏹', tint: 0xa0d0a8, dialogue: [] },
   student: { name: '신입생', icon: '🎒', tint: 0x9aa0b0, scale: 0.95, dialogue: [] },
   // 장면 대화 (컷신의 talk 로만 엶, 맵에 없음). 화자는 대사마다 who
@@ -962,6 +1077,18 @@ export const TALK_NPCS: Record<string, TalkNpcDef> = {
     icon: '🧙',
     dialogue: [],
     talks: [
+      {
+        // 마법사 1막: 촉매 다섯 개 보고 → 엘린 교수는 훈련장 지하로 (el_leave)
+        when: { all: [{ cls: 'mage' }, { quest: 'el2', state: 'ready' }] },
+        steps: [
+          { line: '교수님! 불, 물, 땅, 빛, 어둠— 다섯 원소 촉매 전부 모아 왔어요!', who: 'player' },
+          { line: '정말 빠르구나. 상태도 아주 깨끗해. 이 정도면 안전하게 원소 흐름을 묶어 볼 수 있겠어.', who: 'prof' },
+          { line: '강의실에선 또 폭발할지 모르니 자리를 옮기자. 나는 먼저 훈련장 지하에 내려가 준비하고 있을게. 준비되면 훈련장 쪽 포탈로 내려오렴.', who: 'prof' },
+          { line: '훈련장 지하요? 알겠습니다! 바로 갈게요!', who: 'player' },
+          { do: { quest: 'report', id: 'el2' } },
+          { cutscene: 'el_leave' },
+        ],
+      },
       {
         when: { quest: 'mg13', state: 'ready' },
         steps: [

@@ -5,7 +5,8 @@ export type MonsterId = 'training_doll' | 'training_doll_x' | 'slime' | 'slime_e
   | 'swamp_frog' | 'swamp_vine' | 'mine_mole' | 'stone_crab' | 'manaphone'
   | 'corvus_x' | 'canyon_crow' | 'graven' | 'crow_elite' | 'true_corvus' | 'magi_crow' | 'magi_seal'
   | 'angry_bee' | 'worker_bee' | 'shade' | 'shade_fly'
-  | 'maple_boar' | 'maple_wisp' | 'maple_wolf' | 'maple_jangseung' | 'maple_tiger' | 'maple_yacha' | 'jang_spar';
+  | 'maple_boar' | 'maple_wisp' | 'maple_wolf' | 'maple_jangseung' | 'maple_tiger' | 'maple_yacha' | 'jang_spar'
+  | 'elinbot';
 
 /**
  * 움직임 종류
@@ -159,6 +160,8 @@ export const MONSTERS: Record<MonsterId, MonsterDef> = {
   worker_bee: { name: '성실한 꿀벌', level: 8, hp: 166, exp: 0, touch: 0, gold: [0, 0], w: 48, h: 40, ai: 'flyer', speed: [20, 30], chase: 1,
     gather: { item: 'honeycomb', becomes: 'angry_bee' } },
   // 훈련장 허수아비 (그림 임시). HP 는 표시용이 아니라 맞은 피해를 세는 그릇 (매 틱 다시 채움)
+  // 마법사 1막 시험 보스 (2026-12-06, 수치 임시, 코드 도형 그림): 원소 실드는 World (elemStory.ts ELINBOT)
+  elinbot: { name: '엘린봇 2.0', level: 21, hp: 15000, exp: 1500, touch: 40, gold: [0, 0], w: 138, h: 210, ai: 'walker', speed: [38, 38], chase: 1, boss: true },
   dummy: { name: '허수아비', hp: 1e9, exp: 0, touch: 0, gold: [0, 0], w: 34, h: 64, ai: 'dummy', speed: [0, 0], chase: 0 },
 };
 

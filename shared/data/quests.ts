@@ -44,7 +44,7 @@ export interface QuestReward {
   gold?: number;
   items?: { id: string; n: number }[];
   /** 1차 전직 완료 (job.ts) */
-  job?: 'ember';
+  job?: 'ember' | 'elem';
 }
 
 export interface QuestDef {
@@ -433,6 +433,51 @@ export const QUESTS: QuestDef[] = [
     reward: { exp: 2500, job: 'ember' }, doneBanner: '불씨지기 전직',
   },
 
+  // ---- 마법사 개인 스토리 1막 「다섯 빛깔의 촉매」 (2026-12-06, document/scenario/전직_1막_마법사_초안.md). 목표 Lv 20 → 23 ----
+  {
+    // 시작: 학교에 들어오면 기숙사 폭발 장면 el_start → 마법학과 강의실 (엘린 교수 · 루시안 el_class)
+    id: 'el1', name: '제멋대로 튀는 마력', main: true, desc: '마력탄의 원소가 말을 듣지 않는다. 마법학과 강의실의 엘린 교수님을 찾아가자.', giver: 'self', where: 'classroom_magic',
+    goals: [{ kind: 'visit', map: 'classroom_magic' }], reward: { exp: 1000 },
+    readyScene: { map: 'classroom_magic', x: 560, cutscene: 'el_class' },
+  },
+  {
+    // 촉매 5개를 주워 엘린 교수에게 (교수님 대사 → 엘린이 훈련장 지하로, 강의실엔 [교탁])
+    id: 'el2', name: '다섯 빛깔의 촉매', main: true, desc: '불·물·땅·빛·어둠, 다섯 원소의 기운이 깃든 촉매를 하나씩 모아 엘린 교수님께 가져가자.', giver: 'self',
+    goals: [
+      { kind: 'gather', item: 'cat_fire', n: 1 },
+      { kind: 'gather', item: 'cat_water', n: 1 },
+      { kind: 'gather', item: 'cat_earth', n: 1 },
+      { kind: 'gather', item: 'cat_light', n: 1 },
+      { kind: 'gather', item: 'cat_dark', n: 1 },
+      { kind: 'talk', npc: 'prof' },
+    ],
+    reward: { exp: 3000 }, next: 'el3',
+  },
+  {
+    // 훈련동 복도 세 번째 문 → 훈련장 지하 (엘린 교수의 시험 설명 el_under)
+    id: 'el3', name: '훈련장 지하로', main: true, desc: '엘린 교수님이 훈련장 지하에서 기다린다. 훈련동 복도 안쪽 문으로 내려가자.', giver: 'self', where: 'training_under',
+    goals: [{ kind: 'visit', map: 'training_under' }], reward: { exp: 1000 },
+    readyScene: { map: 'training_under', x: 300, cutscene: 'el_under' },
+  },
+  {
+    // 시험: 엘린봇 2.0 (훈련장 지하 → 시험장 training_trial). 촉매 전환(C) + 마력탄만
+    id: 'el4', name: '엘린봇 2.0', main: true, desc: '촉매 전환(C)으로 평타 원소를 바꿔 가며, 원소 반응으로 엘린봇 2.0의 원소 실드를 깨뜨리자.', giver: 'self', where: 'training_under',
+    goals: [{ kind: 'kill', mob: 'elinbot', n: 1, tag: 'elinbot' }], reward: { exp: 3000 },
+    // 쓰러뜨리는 순간 미지의 공간 (el_void)
+    readyScene: { map: 'void_space', x: 700, cutscene: 'el_void' },
+  },
+  {
+    // 미지의 공간: 작은 보석에게 말을 걸면 받음 → 일곱 잔상 (el_seven) 이 보고
+    id: 'el5', name: '나에게로 돌아와', main: true, desc: '희뿌연 안개 속, 역광을 받은 작은 보석이 부른다.', giver: 'el_gem', where: 'void_space',
+    goals: [{ kind: 'flags', flags: ['el_seen'], label: '일곱 개의 잔상', npc: 'el_gem' }], reward: { exp: 2000 },
+  },
+  {
+    // 훈련장 지하로 돌아와 엘린 교수 → 엘리멘탈리스트 전직 (el_seven 안에서 받고 보고)
+    id: 'el6', name: '다섯 원소를 아우르는 자', main: true, desc: '훈련장 지하로 돌아왔다. 엘린 교수님께 이야기하자.', giver: 'self', where: 'training_under',
+    goals: [{ kind: 'flags', flags: ['el_return'], label: '엘린 교수님과 이야기', npc: 'prof_magic' }],
+    reward: { exp: 3000, job: 'elem' }, doneBanner: '엘리멘탈리스트 전직',
+  },
+
   // ---- 교수님 일일 퀘스트 (2026-11-21, 예전 반복 퀘스트 q1·q2 대신. 범용 하나: 아무 몬스터나. 마릿수·보상 임시) ----
   {
     id: 'd_hunt', name: '오늘의 사냥', desc: '아무 몬스터나 50마리 처치', giver: 'prof', daily: true, minLevel: 1,
@@ -478,6 +523,7 @@ export const QUEST_CHAPTERS: { id: string; name: string; prefix: string }[] = [
   { id: 'birthday', name: '영주님의 생일잔치', prefix: 'bd' },
   { id: 'crow1', name: '까마귀의 둥지', prefix: 'c1' },
   { id: 'ember1', name: '흔들리는 검', prefix: 'em' },
+  { id: 'elem1', name: '다섯 빛깔의 촉매', prefix: 'el' },
 ];
 /** 퀘스트가 속한 챕터 (없으면 null = 따로 보임) */
 export const questChapter = (q: { id: string }) => QUEST_CHAPTERS.find(c => q.id.startsWith(c.prefix)) ?? null;

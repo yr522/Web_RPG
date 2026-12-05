@@ -73,6 +73,12 @@ export interface PlayerState extends Body {
   emberCast: { order: number; seq: number; hitT: number } | null;
   /** 불의 검 남은 시간 */
   fireSwordT: number;
+  /** 시전 번호: 스킬을 쓸 때마다 새로. 판정·투사체·나중 타격은 쓴 때의 번호를 가짐 (오원소 공명 1중첩 제한) */
+  castSeq: number;
+  /** 엘리멘탈리스트: 지금 평타 원소 (EL_ORDER 순번) */
+  elemIdx: number;
+  /** 오원소 공명 (버프 아르카나): 중첩 · 남은 시간 · 이미 중첩을 준 시전 번호 (최근 것만) */
+  arcana: { n: number; t: number; used: number[] };
   /** 맞은 뒤 무적 시간 */
   invT: number;
   /** 땅에서 ↓ 를 누르고 앉아 있음 (이동 멈춤) */
@@ -231,6 +237,13 @@ export interface Enemy extends Body {
   seed?: { owner: PlayerState; dmg: number; elem: Element | null } | null;
   /** 묶임 (땅 덫): 남은 시간 동안 못 움직임 */
   root?: number;
+  /** 빙결 (프로스트 트라이어드): 남은 시간 동안 느려짐. 출혈 둔화와 안 겹치고 빙결이 먼저 */
+  freeze?: number;
+  /** 엘린봇 2.0 원소 실드: 지금 원소 (null = 깨짐) · 바뀌거나 돌아올 때까지 남은 시간 */
+  elShield?: Element | null;
+  elShieldT?: number;
+  /** 마지막으로 깨진 실드 원소 (다시 생길 때 같은 원소는 안 나옴) */
+  elShieldLast?: Element;
   /** 정예몹 특성 (없으면 보통) */
   elite?: import('../data/monsters').EliteAffix[];
   /** 분노 특성이 발동함 */
@@ -286,7 +299,18 @@ export interface Attack {
   noAttach?: boolean;
   /** 때린 사람 바깥쪽으로 밀어냄 */
   radial?: boolean;
+  /** 시전 번호 (PlayerState.castSeq) */
+  cast?: number;
+  /** 오원소 공명 중첩 제한 없음 (펜타 서클) */
+  freeStack?: boolean;
+  /** 맞은 일반 몬스터를 이 시간(초)만큼 빙결 */
+  freeze?: number;
 }
+
+/** 펜타 서클 마법진 (x, y = 가운데). n = 지금까지 때린 횟수 (원소 = EL_ORDER[n % 5]) */
+export interface PentaCircle { id: EntityId; owner: PlayerState; x: number; y: number; t: number; n: number; cast: number }
+/** 메테오: 떨어지는 화염구. (x0, y0) → (x1, y1) 을 t / fall 만큼 지남. n = 지나며 때린 횟수 */
+export interface Meteor { id: EntityId; owner: PlayerState; x0: number; y0: number; x1: number; y1: number; t: number; n: number; cast: number; face: number }
 
 /** 화륜: 설치한 자리 (x, y = 가운데), n = 지금까지 때린 횟수 */
 export interface Wheel { id: EntityId; owner: PlayerState; x: number; y: number; t: number; n: number; chain: boolean; seq?: number }
@@ -327,11 +351,13 @@ export interface Projectile extends Attack {
 export interface Vortex { x: number; y: number; r: number; t: number; life: number; color: string }
 
 /** 원소 기둥 토네이도 (설치기): x = 가운데, by = 바닥. dir 0 = 제자리, ±1 = 지면을 따라 이동 중 (벽·발판 끝에서 방향 바뀜) */
-export interface Tornado { owner: PlayerState; x: number; by: number; dir: number; t: number; life: number; tick: number; elem: Element | null; color: string }
+export interface Tornado { owner: PlayerState; x: number; by: number; dir: number; t: number; life: number; tick: number; elem: Element | null; color: string; cast?: number }
 
 export interface Hitbox extends Attack {
   /** 최대 몇 마리까지 (없으면 제한 없음) */
   max?: number;
+  /** 이 몬스터만 맞음 (풀구르) */
+  only?: EntityId;
   /** 고정 위치 판정 (원소 기둥, 화살비 등). 있으면 dx·dy 무시 */
   abs?: Rect;
   /** 원 판정: abs 가운데에서 반지름 r 안 */

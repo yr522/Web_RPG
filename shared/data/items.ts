@@ -186,6 +186,12 @@ const ITEM_LIST = {
   mini_statue: { name: '대 장장이의 미니 동상', kind: 'etc', icon: '🗿', desc: '' },
   mori_book: { name: '모리의 마법 입문서', kind: 'etc', icon: '📕', desc: '' },
   elem_fire: { name: '원소 불꽃', kind: 'etc', icon: '🎇', desc: '' },
+  // 마법사 개인 스토리 1막 (2026-12-06): 다섯 원소의 촉매 (아이콘 그림 없음 → 이모지)
+  cat_fire: { name: '불의 촉매', kind: 'etc', icon: '🔥', desc: '' },
+  cat_water: { name: '물의 촉매', kind: 'etc', icon: '💧', desc: '' },
+  cat_earth: { name: '땅의 촉매', kind: 'etc', icon: '🪨', desc: '' },
+  cat_light: { name: '빛의 촉매', kind: 'etc', icon: '✨', desc: '' },
+  cat_dark: { name: '어둠의 촉매', kind: 'etc', icon: '🌑', desc: '' },
   // 1장 끝 (Q17): 파말이 주는 증표. 영주님이 직접 이름을 새김
   ross_badge: { name: '로스 영지 협력자 증표', kind: 'etc', icon: '🎖️', desc: '' },
   // 튜토리얼 벌청소 (학교 홀·마법 학교에 떨어진 것을 주움, 2026-11-25)

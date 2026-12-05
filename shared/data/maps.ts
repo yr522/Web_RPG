@@ -3,6 +3,7 @@
 import type { Element } from './elements';
 import type { MonsterId } from './monsters';
 import { EM_BARG_VISIT, EM_COLLAPSE, EM_FAREWELL, EM_MASTER, EM_MEDITATE, EM_SEALED, EM_SPAR, EM_SPAR_SECONDS, EM_START, EM_TRIAL, EM_TRIAL2, EM_WAVES, EM_WAVES2, EM_WAVE_SIZE } from './emberStory';
+import { EL_AWAY, EL_CLASS, EL_SEVEN, EL_START, EL_TRIAL, EL_UNDER_OPEN, EL_VOID, VOID_SPACE, elCatalysts } from './elemStory';
 import { C1_RAID_DONE, C1_RAID_PENDING, MORI_ESCORT, TUT_DONE, type Cond } from './npcs';
 export const GROUND_Y = 470;
 /** 슬라임 숲 배경 (학교 뒷숲·원소 슬라임 서식지). 1672×941, 바닥 풀 윗면이 위에서 768px */
@@ -45,7 +46,8 @@ export type MapId = 'school' | 'field' | 'field2' | 'crossroad' | 'guard_a' | 'g
   | 'swamp' | 'mine_entry' | 'mine_mid' | 'refinery'
   | 'hideout_gate' | 'hideout' | 'hideout_back' | 'hideout_store'
   | 'canyon' | 'canyon_trial' | 'canyon_trial2' | 'canyon_rest' | 'maple_path' | 'maple_grove' | 'maple_ridge' | 'maple_spar' | 'maple_mist' | 'maple_deep' | 'outpost' | 'outpost_scene'
-  | 'sluice1' | 'sluice2' | 'reservoir' | 'reservoir_scene' | 'hideout_empty';
+  | 'sluice1' | 'sluice2' | 'reservoir' | 'reservoir_scene' | 'hideout_empty'
+  | 'training_under' | 'training_trial' | 'void_space';
 
 export interface MapDef {
   name: string;
@@ -94,6 +96,10 @@ export interface MapDef {
   noMount?: boolean;
   /** 대련: seconds 초를 버티면 flag = 1. 지지 않음 (HP 1 아래로 안 내려감). 상대 mob 은 x 에서 나옴 */
   spar?: { mob: MonsterId; x: number; seconds: number; flag: string };
+  /** 희뿌연 안개 + 역광 (마법사 1막 미지의 공간): x, y = 빛 가운데 (보석 자리) */
+  haze?: { x: number; y: number };
+  /** 촉매 시험 (마법사 1막): Z = 지금 평타 원소로 쏘는 마력탄, C = 촉매 전환(원소 바꾸기), 다른 스킬은 잠김 */
+  catalyst?: boolean;
   /** 코드로 그리는 임시 배경 (maple = 단풍 협곡) */
   deco?: 'maple';
   /** 던전 방: 몬스터가 웨이브로 나옴 (spawns 대신). 한 웨이브를 다 잡으면 다음, 다 끝나면 afterClear 포탈이 열림 */
@@ -259,6 +265,10 @@ export const JANG_SEAT = { x: 900, y: 140 };
 const RIDGE_PLATFORMS: Platform[] = [{ x: 420, y: 360, w: 240 }, { x: 620, y: 250, w: 200 }, { x: 780, y: JANG_SEAT.y, w: 320 }, { x: 1300, y: 360, w: 300 }];
 /** 학교에 들어오면 검사 개인 스토리 1막 시작 */
 const EM_ENTER = { when: EM_START, cutscene: 'em_start' };
+/** 학교에 들어오면 마법사 개인 스토리 1막 시작 (기숙사 폭발 장면) */
+const EL_ENTER = { when: EL_START, cutscene: 'el_start' };
+/** 훈련장 지하에 엘린 교수가 있는 동안 */
+const EL_UNDER_ELIN: Cond = { all: [EL_UNDER_OPEN, { flag: 'el_back', lt: 1 }] };
 /** Q16 하는 중 */
 const Q16: Cond = { quest: 'c1q16', state: 'active' };
 /** 까마귀단 아지트 생활구역: 폭, 외곽 입구에서 들어오는 자리 (오른쪽 끝) */
@@ -276,11 +286,14 @@ const classroom = (name: string, door: number, cls: 'warrior' | 'mage' | 'archer
   name, width: 1367, safe: true, indoor: true, bg: { img: 'school_classroom', groundY: 791 },
   platforms: [],
   portals: [{ x: 70, to: 'school_hallway', toX: HALLWAY_DOORS[door], label: '학교 복도' }],
-  ...(cls === 'warrior' ? { enterScene: [EM_ENTER] } : {}),
+  ...(cls === 'warrior' ? { enterScene: [EM_ENTER] } : cls === 'mage' ? { enterScene: [EL_ENTER] } : {}),
   // 교수님(내 학과 교수님)은 내 학과 강의실 교탁 앞에만 서 있음
   // 「모리의 서당개 프로젝트」 도강 작전: 앞줄 빈자리 · 변장한 모리 (2026-12-04)
+  // 마법사 1막: 루시안이 엘린 교수와 이야기 중 (el_class) · 엘린 교수가 훈련장 지하에 간 동안은 [교탁]이 교수님 메뉴를 대신
   npcs: [
-    { id: 'prof', x: CLASSROOM_PROF_X, when: { cls } },
+    { id: 'prof', x: CLASSROOM_PROF_X, when: { all: [{ cls }, { not: EL_AWAY }] } },
+    { id: 'lectern', x: CLASSROOM_PROF_X, when: { all: [{ cls }, EL_AWAY] } },
+    { id: 'lucian', x: 740, when: { all: [{ cls }, EL_CLASS] } },
     { id: 'class_seat', x: 620, when: { all: [{ cls }, MORI_ESCORT] } },
     { id: 'mori_d', x: 520, when: { all: [{ cls }, MORI_ESCORT] } },
   ], signs: [], spawns: [],
@@ -302,7 +315,7 @@ export const MAPS: Record<MapId, MapDef> = {
       // 2026-11-25: 훈련장 → 훈련동 복도 (개인 훈련장 · 훈련실)
       { x: SCHOOL_TRAINING_X, to: 'training_wing', toX: 90, label: '훈련동' },
     ],
-    enterScene: [EM_ENTER],
+    enterScene: [EM_ENTER, EL_ENTER],
     npcs: [
       // 2026-12-02: 이야기 테스트 NPC 둘 자리에 야바위 체험 브람 (테스터용)
       { id: 'bram_game', x: 420 }, { id: 'shop', x: 1160, when: { not: MORI_ESCORT } }, { id: 'smith', x: 1400 },
@@ -425,6 +438,7 @@ export const MAPS: Record<MapId, MapDef> = {
     platforms: [{ x: 85, y: 360, w: 360 }, { x: 170, y: 250, w: 270 }],
     portals: [{ x: 1040, to: 'honey_field', toX: 140, label: '꿀 슬라임 서식지' }],
     npcs: [{ id: 'beekeeper', x: 935 }],
+    pickups: elCatalysts('bee_farm'),
     signs: [],
     spawns: ([[430, 395], [330, 305], [200, 205], [80, 395]] as const)
       .flatMap(([x, y]) => [0, 54, 108].map(dx => ({ x: x + dx, y, mob: 'angry_bee' as const, rare: { mob: 'worker_bee' as const, chance: { morning: 0.2, day: 0.05 } } }))),
@@ -543,7 +557,7 @@ export const MAPS: Record<MapId, MapDef> = {
     signs: [], spawns: [],
     pickups: [trash('trash1', 380), trash('trash2', 600), trash('trash3', 1060)],
     // 새 캐릭터의 입학식 첫 장면(tu_open)은 동급생한테 말 걸면 시작 (npcs.ts)
-    enterScene: [EM_ENTER],
+    enterScene: [EM_ENTER, EL_ENTER],
   },
   // 강당 (2026-11-25, 입학식): 학교 홀 오른쪽 포탈에서 고름. 입학식(tu1) 동안 영주님·교수님 셋·신입생
   auditorium: {
@@ -585,11 +599,16 @@ export const MAPS: Record<MapId, MapDef> = {
     platforms: [],
     portals: [{ x: 126, to: 'school_hall', toX: HALL_DORM_X - 80, label: '학교 홀' }],
     // 장롱 (「모리의 서당개 프로젝트」, 그림 속 장롱 자리)
-    npcs: [{ id: 'bed', x: 413 }, { id: 'wardrobe', x: 866 }],
+    // 마법사 1막 기숙사 폭발 장면 (el_start): 동급생 검사·궁수, 문밖(화면 밖)에서 들어오는 훈련교관 레온·카일라
+    npcs: [
+      { id: 'bed', x: 413 }, { id: 'wardrobe', x: 866 },
+      { id: 'warrior_friend', x: 800, when: EL_START }, { id: 'archer_friend', x: 940, when: EL_START },
+      { id: 'leon', x: 30, when: EL_START }, { id: 'kyla', x: 10, when: EL_START },
+    ],
     signs: [],
     spawns: [],
     // 튜토리얼: 처음 들어오면 혼잣말
-    enterScene: [{ when: { all: [{ quest: 'tu3', state: 'active' }, { flag: 'tu_dorm', lt: 1 }] }, cutscene: 'tu_dorm' }, EM_ENTER],
+    enterScene: [{ when: { all: [{ quest: 'tu3', state: 'active' }, { flag: 'tu_dorm', lt: 1 }] }, cutscene: 'tu_dorm' }, EM_ENTER, EL_ENTER],
   },
   // 개인 공방 (2026-11-21): 이 맵에서만 제작(J). 배경 school_workshop (기숙사와 같은 틀, 왼쪽 문 = 나가는 포탈)
   // 채집 공간 (임시, 2026-11-22): 배경 없음. 1·3층 = 푸른나비초, 2·4층 = 주석. 포탈 옆 세발토끼 채집가 (낫·곡괭이)
@@ -649,6 +668,7 @@ export const MAPS: Record<MapId, MapDef> = {
     signs: [],
     // 3마리씩 4무리: 땅 2 · 2층 1 · 3층 1
     spawns: packs('stone_crab', 70, [[1080, GROUND_Y], [1290, GROUND_Y], [1120, 360], [1260, 250]]),
+    pickups: elCatalysts('mine_mid'),
     // Q8 하는 중에 다시 들어오면 마나폰이 다시 나옴
     enterScene: [{ when: { quest: 'c1q8', state: 'active' }, cutscene: 'c1_phone_fight' }],
   },
@@ -716,6 +736,7 @@ export const MAPS: Record<MapId, MapDef> = {
       ...[420, 640, 1060, 1250].map(x => ({ id: 'hideout_crow', x })),
       { id: 'hideout_crow', x: 860, y: 360 },
     ],
+    pickups: elCatalysts('hideout_empty'),
     signs: [],
     spawns: [],
   },
@@ -771,6 +792,7 @@ export const MAPS: Record<MapId, MapDef> = {
     npcs: [{ id: 'em_rock', ...CANYON_SEAT, when: EM_MEDITATE }],
     signs: [],
     becomes: { when: EM_TRIAL, to: 'canyon_trial' },
+    pickups: elCatalysts('canyon'),
     // 3마리씩 6무리: 땅 3 · 1층 발판 2 · 2층 발판 1
     spawns: packs('canyon_crow', 70, [[300, GROUND_Y], [920, GROUND_Y], [1500, GROUND_Y], [260, 360], [1030, 360], [660, 250]]),
     allyNpcs: [{ npc: 'nox', when: { quest: 'c1q15', state: 'active' } }],
@@ -911,6 +933,7 @@ export const MAPS: Record<MapId, MapDef> = {
       { x: 1530, to: 'sluice2', toX: 140, label: '지하 통로', when: { flag: 'c1_sluice', gte: 1 } },
     ],
     npcs: [{ id: 'sluice_lever', x: 1420 }],
+    pickups: elCatalysts('sluice1'),
     signs: [],
     spawns: [
       ...[420, 700, 980, 1200].map(x => ({ x, mob: 'crow_elite' as const })),
@@ -1082,9 +1105,40 @@ export const MAPS: Record<MapId, MapDef> = {
       { x: 70, to: 'school', toX: SCHOOL_TRAINING_X, label: '마법 학교' },
       { x: WING_DOORS[0], to: 'training', toX: 120, label: '개인 훈련장' },
       { x: WING_DOORS[1], to: 'training_room', toX: 120, label: '훈련실' },
-      { x: WING_DOORS[2], to: 'training_wing', toX: WING_DOORS[2], label: '', closed: '지금은 들어갈 수 없다.' },
+      { x: WING_DOORS[2], to: 'training_wing', toX: WING_DOORS[2], label: '', closed: '지금은 들어갈 수 없다.', when: { not: EL_UNDER_OPEN } },
+      // 마법사 1막: 엘린 교수가 내려간 뒤 열림
+      { x: WING_DOORS[2], to: 'training_under', toX: 120, label: '훈련장 지하', when: EL_UNDER_OPEN },
     ],
     npcs: [], signs: [], spawns: [],
+  },
+  // 훈련장 지하 (마법사 1막, 2026-12-06): 배경 그림 없음 (임시). 엘린 교수의 시험 자리
+  training_under: {
+    name: '훈련장 지하', width: 1400, indoor: true, safe: true, bgColor: 0x1d1a26,
+    circle: { x: 900, color: 0x8a7ad0, size: 360, squash: 0.28 },
+    platforms: [],
+    portals: [{ x: 70, to: 'training_wing', toX: WING_DOORS[2], label: '훈련동 복도' }],
+    npcs: [{ id: 'prof_magic', x: 1000, when: EL_UNDER_ELIN }], signs: [], spawns: [],
+    becomes: { when: EL_TRIAL, to: 'training_trial' },
+  },
+  // 훈련장 지하 시험 (마법사 1막 el4): 엘린봇 2.0. 촉매 전환(C) + 마력탄만, 다른 스킬 잠김. 엘린 교수는 입구 쪽에서 지켜봄
+  training_trial: {
+    name: '훈련장 지하', width: 1400, indoor: true, noMount: true, catalyst: true, bgColor: 0x1d1a26,
+    circle: { x: 900, color: 0x8a7ad0, size: 360, squash: 0.28 },
+    platforms: [],
+    portals: [{ x: 70, to: 'training_wing', toX: WING_DOORS[2], label: '훈련동 복도' }],
+    npcs: [{ id: 'prof_magic', x: 160 }], signs: [],
+    spawns: [{ x: 1000, mob: 'elinbot', once: true, tag: 'elinbot' }],
+    becomes: { when: { not: EL_TRIAL }, to: 'training_under' },
+    respawn: { map: 'training_wing', x: WING_DOORS[2] },
+  },
+  // 미지의 공간 (마법사 1막 el5): 배경 그림 없이 희뿌연 안개 + 역광 (haze). 역광의 작은 보석, 화면 밖의 일곱 잔상
+  void_space: {
+    name: '???', width: VOID_SPACE.width, walk: VOID_SPACE.walk, indoor: true, safe: true, noMount: true, bgColor: 0xc9c9cf,
+    haze: { x: VOID_SPACE.gem, y: GROUND_Y - 150 },
+    platforms: [], portals: [],
+    npcs: [{ id: 'el_gem', x: VOID_SPACE.gem, when: EL_VOID }, ...EL_SEVEN.map(o => ({ id: o.id, x: o.from, when: EL_VOID }))],
+    signs: [], spawns: [],
+    respawn: { map: 'void_space', x: 700 },
   },
   // 훈련실: 훈련 인형(Lv 1~2) 상시. 튜토리얼 훈련교관 카일라. 오른쪽 끝 = 합동 훈련실 (튜토리얼 동안만)
   training_room: {
@@ -1146,7 +1200,7 @@ export const MAP_BGM: Partial<Record<MapId, string>> = {
   town: 'Noblesse nostalgia', town_raid: 'Noblesse nostalgia', school: 'Noblesse nostalgia', school_hall: 'Noblesse nostalgia', school_hallway: 'Noblesse nostalgia',
   classroom_sword: 'Noblesse nostalgia', classroom_magic: 'Noblesse nostalgia', classroom_bow: 'Noblesse nostalgia',
   dorm: 'Noblesse nostalgia', my_workshop: 'Noblesse nostalgia', training: 'Noblesse nostalgia',
-  auditorium: 'Noblesse nostalgia', training_wing: 'Noblesse nostalgia', training_room: 'Noblesse nostalgia', training_joint: 'Noblesse nostalgia', training_joint2: 'Noblesse nostalgia',
+  auditorium: 'Noblesse nostalgia', training_wing: 'Noblesse nostalgia', training_room: 'Noblesse nostalgia', training_joint: 'Noblesse nostalgia', training_joint2: 'Noblesse nostalgia', training_under: 'Noblesse nostalgia', training_trial: 'GelimerLab',
   // 슬라임 사냥터 3개
   field: 'MoonlightShadow', field2: 'MoonlightShadow', honey_field: 'MoonlightShadow', bee_farm: 'MoonlightShadow', road: 'MoonlightShadow',
   // 공방 안 전부 (던전 잊힌 공방 포함)

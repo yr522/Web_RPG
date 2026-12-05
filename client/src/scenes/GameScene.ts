@@ -3,7 +3,7 @@ import Phaser from 'phaser';
 import { GROUND_Y, JANG_SEAT, MAP_BGM } from '@shared/data/maps';
 import { drawMapleBackdrop, drawMapleTree, drawRidgeShelter } from './mapleArt';
 import { CLASSES, DOYAK, GIDUNG, HINT, SOYONG_VISUAL_R } from '@shared/data/classes';
-import { EMBER_WHEEL } from '@shared/data/job';
+import { EL_METEOR, EL_ORDER, EL_PENTA, EL_RESON, EMBER_WHEEL } from '@shared/data/job';
 import type { Session } from '../session/LocalSession';
 import type { Input } from '../input/Input';
 import type { Hud } from '../hud/Hud';
@@ -685,6 +685,8 @@ export class GameScene extends Phaser.Scene implements Stage {
     const dt = Math.min(0.25, (nowMs - this.lastFrame) / 1000);
     this.lastFrame = nowMs;
     hud.minimap.draw(session.world, session.save, session.nowMs(), dt);
+    // 촉매 시험 맵: C = 촉매 전환
+    input.swapKey = !!session.world.map.catalyst;
     // 타격감: 맞는 순간 아주 잠깐 멈칫(hitstop)
     this.cut.update(dt);
     const events = this.hitstop > 0 ? [] : session.update(dt, () => this.cut.command() ?? input.readCommand());
@@ -1383,6 +1385,18 @@ export class GameScene extends Phaser.Scene implements Stage {
       if (e.root && e.root > 0 && !e.dead) {
         g.lineStyle(3, hex(ELEMENTS.earth.color), 0.9).strokeEllipse(e.x + e.w / 2, e.y + e.h - 3, e.w + 14, 12);
       }
+      // 엘린봇 2.0 원소 실드: 몸을 감싸는 원소 색 막 (바뀌기 1초 전부터 깜빡임)
+      if (e.elShield && !e.dead) {
+        const c = hex(ELEMENTS[e.elShield].color), blink = (e.elShieldT ?? 9) < 1 ? 0.5 + 0.5 * Math.abs(Math.sin(this.time.now / 80)) : 1;
+        g.fillStyle(c, 0.16 * blink).fillEllipse(e.x + e.w / 2, e.y + e.h / 2, e.w + 50, e.h + 40);
+        g.lineStyle(4, c, 0.85 * blink).strokeEllipse(e.x + e.w / 2, e.y + e.h / 2, e.w + 50, e.h + 40);
+      }
+      // 빙결: 몸을 덮는 옅은 얼음 + 머리 위 얼음 조각
+      if (e.freeze && e.freeze > 0 && !e.dead) {
+        g.fillStyle(0xa8e0ff, 0.28).fillRect(e.x, e.y, e.w, e.h);
+        const fx = e.x + e.w / 2 + 2, fy = e.y - 20;
+        g.fillStyle(0xbfeaff).fillTriangle(fx, fy - 7, fx - 5, fy, fx + 5, fy).fillTriangle(fx - 5, fy, fx + 5, fy, fx, fy + 7);
+      }
     }
     // 보스 방 보안장치 (푸른 오브): 조준 중이면 고정된 방향으로 조준선, 탄
     // 보스 패턴 예고: 반투명 상자 (끝날수록 진해짐, 테두리 깜빡임)
@@ -1640,6 +1654,42 @@ export class GameScene extends Phaser.Scene implements Stage {
         const a = rot + i * Math.PI / 2;
         g.lineStyle(7, col, 0.85 * al).beginPath().arc(o.x, o.y, r - 6, a, a + 0.8).strokePath();
         g.lineStyle(2, 0xffe0a0, al).beginPath().arc(o.x, o.y, r - 6, a + 0.3, a + 0.8).strokePath();
+      }
+    }
+    // 펜타 서클: 도는 오각형 마법진, 꼭짓점마다 원소 색. 다음에 때릴 원소 꼭짓점이 크게 (임시)
+    for (const o of world.pentas) {
+      const S = EL_PENTA, al = Math.min(1, (S.life - o.t) / 0.4, o.t / 0.2), rot = o.t * 1.6, next = o.n % EL_ORDER.length;
+      u.fillStyle(0xe8c8ff, 0.08 * al).fillCircle(o.x, o.y, S.r);
+      u.lineStyle(2, 0xe8c8ff, 0.6 * al).strokeCircle(o.x, o.y, S.r).strokeCircle(o.x, o.y, S.r * 0.82);
+      const pt = (i: number) => { const a = rot + i * Math.PI * 2 / 5 - Math.PI / 2; return { x: o.x + Math.cos(a) * S.r * 0.82, y: o.y + Math.sin(a) * S.r * 0.82 }; };
+      for (let i = 0; i < 5; i++) {
+        const a = pt(i), b = pt((i + 2) % 5);
+        u.lineStyle(2, 0xe8c8ff, 0.45 * al).lineBetween(a.x, a.y, b.x, b.y);
+      }
+      for (let i = 0; i < 5; i++) {
+        const a = pt(i);
+        g.fillStyle(hex(ELEMENTS[EL_ORDER[i]].color), al).fillCircle(a.x, a.y, i === next ? 9 : 5);
+      }
+    }
+    // 메테오: 떨어지는 화염구와 꼬리 (임시)
+    for (const o of world.meteors) {
+      const k = Math.min(1, o.t / EL_METEOR.fall), x = o.x0 + (o.x1 - o.x0) * k, y = o.y0 + (o.y1 - o.y0) * k;
+      const dx = (o.x1 - o.x0), dy = (o.y1 - o.y0), len = Math.hypot(dx, dy) || 1;
+      for (let i = 6; i >= 1; i--) g.fillStyle(i % 2 ? 0xffd84a : hex(ELEMENTS.fire.color), 0.12 * (7 - i)).fillCircle(x - dx / len * i * 16, y - dy / len * i * 16, 30 - i * 3);
+      g.fillStyle(hex(ELEMENTS.fire.color), 0.95).fillCircle(x, y, 34);
+      g.fillStyle(0xffd84a, 0.9).fillCircle(x + 6, y - 6, 16);
+      // 떨어질 자리 표시
+      u.lineStyle(2, hex(ELEMENTS.fire.color), 0.3 + 0.4 * k).strokeEllipse(o.x1, o.y1 - 3, EL_METEOR.r * 2 * (0.4 + 0.6 * k), 18);
+    }
+    // 아르카나: 몸 둘레를 도는 원소 구슬 5개 (구슬 하나 = 3중첩, 차는 만큼 커지고 진해짐. 정확한 수는 버프 칸 숫자) (임시)
+    for (const p of world.players.values()) {
+      if (p.arcana.n <= 0 || p.downT > 0) continue;
+      const bx = p.x + p.w / 2, by = p.y + p.h / 2, t = this.time.now / 600, per = EL_RESON.max / EL_ORDER.length;
+      for (let i = 0; i < EL_ORDER.length; i++) {
+        const f = Math.max(0, Math.min(1, (p.arcana.n - i * per) / per));
+        if (f <= 0) break;
+        const a = t + i * Math.PI * 2 / EL_ORDER.length;
+        g.fillStyle(hex(ELEMENTS[EL_ORDER[i]].color), 0.35 + 0.6 * f).fillCircle(bx + Math.cos(a) * 30, by + Math.sin(a) * 12, 2 + 3 * f);
       }
     }
     // 불의 검: 몸 앞에 일렁이는 불씨 (임시)
@@ -2316,6 +2366,18 @@ export class GameScene extends Phaser.Scene implements Stage {
       r(8 - k, 30, 8, 12, '#15181d'); r(20 + k, 30, 8, 12, '#15181d');
       r(9 - k, 31, 6, 10, '#6f8f7c'); r(21 + k, 31, 6, 10, '#6f8f7c');
     });
+    // 엘린봇 2.0 (마법사 1막 보스, 2026-12-06 임시): 보라 훈련용 골렘, 가슴 마력 구슬
+    make('elinbot', 40, 60, (r, f) => {
+      const ol = '#17131f', body = '#6a5a9a', hi = '#9a88d0', k = f === 1 ? 2 : 0;
+      r(10, 2, 20, 14, ol); r(11, 3, 18, 12, body); r(11, 3, 18, 3, hi);
+      r(13, 8, 14, 4, ol); r(14, 9, 12, 2, f === 2 ? '#ffffff' : '#ffe066');
+      r(4, 16, 32, 22, ol); r(5, 17, 30, 20, body); r(5, 17, 30, 4, hi);
+      r(16, 23, 8, 8, ol); r(17, 24, 6, 6, '#c8b8ff');
+      r(0, 18, 6, 18, ol); r(1, 19, 4, 16, hi); r(34, 18, 6, 18, ol); r(35, 19, 4, 16, hi);
+      r(8, 38, 24, 6, ol); r(9, 39, 22, 4, '#4a3f6e');
+      r(8 - k, 44, 9, 16, ol); r(23 + k, 44, 9, 16, ol);
+      r(9 - k, 45, 7, 14, body); r(24 + k, 45, 7, 14, body);
+    });
     // 꿀벌 (들꽃 양봉장, 2026-12-01 임시): 노랑·검정 줄무늬 몸 + 날개 + 침. 0·1 날갯짓. 몬스터 그림은 왼쪽을 봄
     // 열받은 꿀벌: 빨간 머리띠·찡그린 눈 / 성실한 꿀벌: 작은 밀짚모자
     const bee = (key: string, angry: boolean) => make(key, 24, 20, (r, f) => {
@@ -2660,9 +2722,25 @@ export class GameScene extends Phaser.Scene implements Stage {
   private drawBackground(pal: ReturnType<typeof palette>) {
     const g = this.bg, W = this.viewW, H = VIEW_H, camX = this.camX;
     g.clear();
-    // 배경 색만 쓰는 맵 (공방 지하 등)
-    const solid = this.deps.session.world.map.bgColor;
-    if (solid !== undefined) { g.fillStyle(solid).fillRect(0, 0, W, H); return; }
+    // 배경 색만 쓰는 맵 (공방 지하 · 미지의 공간 등)
+    const m = this.deps.session.world.map;
+    const solid = m.bgColor;
+    if (solid !== undefined) {
+      g.fillStyle(solid).fillRect(0, 0, W, H);
+      if (m.haze) {
+        // 미지의 공간: 희뿌연 안개 + 역광 (보석 뒤에서 퍼지는 빛)
+        const hx = m.haze.x - camX, hy = m.haze.y;
+        const t = this.time.now * 0.001;
+        for (let i = 5; i >= 1; i--) {
+          g.fillStyle(0xffffff, 0.09 * (6 - i) / 5).fillCircle(hx, hy, 50 + i * 75 + Math.sin(t + i) * 10);
+        }
+        for (let i = 0; i < 6; i++) {
+          const fx = ((i * 340 + t * (12 + i * 3) - camX * 0.4) % (W + 400) + (W + 400)) % (W + 400) - 200;
+          g.fillStyle(0xf2f4f8, 0.16).fillEllipse(fx, H - 70 - (i % 3) * 45, 360, 110);
+        }
+      }
+      return;
+    }
     g.fillGradientStyle(pal.top, pal.top, pal.mid, pal.mid, 1).fillRect(0, 0, W, H * 0.6);
     g.fillGradientStyle(pal.mid, pal.mid, pal.bot, pal.bot, 1).fillRect(0, H * 0.6, W, H * 0.4);
     if (pal.stars > 0.02) {
