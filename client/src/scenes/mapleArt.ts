@@ -1,10 +1,8 @@
 import type Phaser from 'phaser';
-import { GROUND_Y } from '@shared/data/maps';
 
 type Graphics = Phaser.GameObjects.Graphics;
 const LEAVES = [0xb2452d, 0xd25b30, 0xe47b35, 0xec9e49];
 const ORCHARD_LEAVES = [0x677748, 0x8a8145, 0xa19a55, 0xb6ae68];
-const SKY = [0x927271, 0xaa8077, 0xc59279, 0xdba480, 0xefb984];
 
 export function drawMapleTree(g: Graphics, x: number, y: number, scale: number, persimmon?: { ripe: boolean }) {
   const px = (n: number) => x + n * scale;
@@ -20,28 +18,6 @@ export function drawMapleTree(g: Graphics, x: number, y: number, scale: number, 
   for (const [dx, dy] of [[-31, -82], [-15, -95], [9, -91], [30, -87], [13, -110]]) {
     g.fillStyle(0x844327).fillCircle(px(dx), py(dy), 6 * scale);
     g.fillStyle(0xf39535).fillCircle(px(dx - 1), py(dy - 1), 4.5 * scale);
-  }
-}
-
-export function drawMapleBackdrop(g: Graphics, width: number) {
-  g.fillStyle(SKY[0]).fillRect(0, -900, width, GROUND_Y + 900);
-  for (let i = 1; i < SKY.length; i++) {
-    const y = i * 86 - 45;
-    g.fillStyle(SKY[i]).fillRect(0, y, width, GROUND_Y - y);
-  }
-  g.fillStyle(0xffd2a1, 0.72).fillCircle(width * 0.73, 118, 55);
-  for (const [layer, color, base, height] of [[0, 0xb38577, 365, 220], [1, 0x996457, 414, 176], [2, 0x774d44, 464, 130]]) {
-    const points = [{ x: 0, y: GROUND_Y }];
-    for (let x = 0; x <= width + 60; x += 60) {
-      const ridge = 0.5 + 0.29 * Math.sin(x / 170 + layer * 2) + 0.19 * Math.cos(x / 53 - layer);
-      points.push({ x, y: base - ridge * height });
-    }
-    points.push({ x: width + 60, y: GROUND_Y });
-    g.fillStyle(color).fillPoints(points, true);
-  }
-  for (let i = 0; i < 16; i++) {
-    const x = i * 117 + 25;
-    drawMapleTree(g, x, GROUND_Y + 5, 0.45 + 0.24 * (1 + Math.sin(i * 2.1)));
   }
 }
 

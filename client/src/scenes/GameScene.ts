@@ -1,7 +1,7 @@
 // 게임 화면. Session 의 상태를 읽어서 그리기만 한다 (게임 규칙은 shared/ 에).
 import Phaser from 'phaser';
 import { GROUND_Y, JANG_SEAT, MAP_BGM } from '@shared/data/maps';
-import { drawMapleBackdrop, drawMapleTree, drawRidgeShelter } from './mapleArt';
+import { drawMapleTree, drawRidgeShelter } from './mapleArt';
 import { CLASSES, DOYAK, GIDUNG, HINT, SOYONG_VISUAL_R } from '@shared/data/classes';
 import { EL_METEOR, EL_ORDER, EL_PENTA, EL_RESON, EMBER_WHEEL } from '@shared/data/job';
 import type { Session } from '../session/LocalSession';
@@ -428,14 +428,13 @@ export class GameScene extends Phaser.Scene implements Stage {
     }
     const g = this.add.graphics();
     this.mapLayer.add(g);
-    if (map.deco === 'maple') drawMapleBackdrop(g, map.width);
 
     for (const p of world.solids) {
       // 배경 그림 맵은 땅이 그림에 있음 (그림 밖은 위에서 그림 뒤에 칠함)
       if (p.ground && (map.bgTime || map.bg)) continue;
       if (p.ground) {
         // 화면이 맵보다 넓을 때(아주 넓은 화면) 양옆이 비지 않게 땅을 맵 밖까지 그린다
-        const [body, edge] = map.deco === 'maple' ? [0x5a3a2a, 0xbd6640] : [0x2b2a3f, 0x4a7a4a];
+        const [body, edge] = [0x2b2a3f, 0x4a7a4a];
         g.fillStyle(body).fillRect(-EDGE, p.y, map.width + EDGE * 2, p.h);
         g.fillStyle(edge).fillRect(-EDGE, p.y, map.width + EDGE * 2, 6);
       }
@@ -447,10 +446,6 @@ export class GameScene extends Phaser.Scene implements Stage {
       const [body, edge] = map.platColor ?? [0x6b5640, 0x8fae6a];
       plat.fillStyle(body).fillRect(p.x, p.y, p.w, p.h);
       plat.fillStyle(edge).fillRect(p.x, p.y, p.w, 4);
-      if (map.deco === 'maple') {
-        for (let x = p.x + 12; x < p.x + p.w - 18; x += 28)
-          plat.fillStyle(0x81543e).fillRect(x, p.y + 8, 15, 3);
-      }
     }
     if (world.mapId === 'maple_ridge') drawRidgeShelter(plat, JANG_SEAT.x, JANG_SEAT.y);
     this.mapLayer.add(plat);

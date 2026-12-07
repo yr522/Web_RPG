@@ -100,8 +100,6 @@ export interface MapDef {
   haze?: { x: number; y: number };
   /** 촉매 시험 (마법사 1막): Z = 지금 평타 원소로 쏘는 마력탄, C = 촉매 전환(원소 바꾸기), 다른 스킬은 잠김 */
   catalyst?: boolean;
-  /** 코드로 그리는 임시 배경 (maple = 단풍 협곡) */
-  deco?: 'maple';
   /** 던전 방: 몬스터가 웨이브로 나옴 (spawns 대신). 한 웨이브를 다 잡으면 다음, 다 끝나면 afterClear 포탈이 열림 */
   waves?: Spawn[][];
   /**
@@ -258,7 +256,7 @@ const SHADE_WAVE: Spawn[] = ([[250, 390], [520, 180], [760, 400], [900, 60], [10
 /** 단풍 벼랑길 ~ 깊은 골짜기 (검사 1막 후반). 배경 그림 + 낙엽 연출 */
 const MAPLE = { width: 1800 };
 const maple = (name: string, img: string, platforms: Platform[]) => ({
-  name, width: MAPLE.width, bgColor: 0x7a3f2a, bg: { img, groundY: 819 }, deco: 'maple' as const, platforms, platColor: [0x5a3a2a, 0xe0702a] as [number, number],
+  name, width: MAPLE.width, bgColor: 0x7a3f2a, bg: { img, groundY: 819 }, platforms, platColor: [0x5a3a2a, 0xe0702a] as [number, number],
 });
 /** 수련터 상층: 계단 발판 2개 위의 장일도 거점 (3층) */
 export const JANG_SEAT = { x: 900, y: 140 };
